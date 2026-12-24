@@ -1617,41 +1617,41 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
       camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 180);
       camera.position.set(0, 0, 12);
 
-      // Clean studio 3-point lighting
-      scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-      const keyLight = new THREE.DirectionalLight(0xffffff, 1.9);
-      keyLight.position.set(6, 9, 14);
+      // Clean neutral studio 3-point lighting (prevents unnatural red/pink tint on dark metal!)
+      scene.add(new THREE.AmbientLight(0xdce6f5, 0.78));
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 2.05);
+      keyLight.position.set(7, 10, 14);
       scene.add(keyLight);
 
-      const rimBack = new THREE.DirectionalLight(0xff5763, 1.1);
-      rimBack.position.set(-8, 4, -10);
+      const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.85);
+      fillLight.position.set(-9, -3, 10);
+      scene.add(fillLight);
+
+      const rimBack = new THREE.DirectionalLight(0xffffff, 0.95);
+      rimBack.position.set(-4, 6, -14);
       scene.add(rimBack);
 
-      const p1 = new THREE.PointLight(0xe6323e, 46, 36);
-      p1.position.set(-4, 2, 4);
-      scene.add(p1);
+      // Subtle localized neutral accent lights down the tunnel (no harsh red floodlights!)
+      [-24, -41, -58].forEach((lz) => {
+        const spot = new THREE.PointLight(0xeef2ff, 18, 26);
+        spot.position.set(0, 3.2, lz + 5.5);
+        scene.add(spot);
+      });
 
-      const p2 = new THREE.PointLight(0xff5763, 44, 42);
-      p2.position.set(5, -2, -26);
-      scene.add(p2);
-
-      const p3 = new THREE.PointLight(0xe6323e, 54, 46);
-      p3.position.set(-4, 3, -42);
-      scene.add(p3);
-
-      const p4 = new THREE.PointLight(0xe6323e, 52, 46);
-      p4.position.set(4, 2, -60);
-      scene.add(p4);
-
-      // Shared curated PBR materials (tight 3-color palette)
-      const carbonMat = new THREE.MeshStandardMaterial({ color: 0x171a24, metalness: 0.72, roughness: 0.28 });
-      const gunmetalMat = new THREE.MeshStandardMaterial({ color: 0x2b3040, metalness: 0.85, roughness: 0.22 });
-      const visorGlass = new THREE.MeshStandardMaterial({ color: 0x05070c, metalness: 0.92, roughness: 0.08 });
-      const crimsonMat = new THREE.MeshStandardMaterial({ color: 0xe6323e, metalness: 0.35, roughness: 0.24, emissive: 0x4a080f });
-      const crimsonGlowMat = new THREE.MeshBasicMaterial({ color: 0xff5763 });
-      const whiteGloss = new THREE.MeshStandardMaterial({ color: 0xf5f4f0, metalness: 0.15, roughness: 0.18 });
+      // Shared curated PBR materials (authentic matte black, brushed silver, ceramic white & crimson accents)
+      const carbonMat = new THREE.MeshStandardMaterial({ color: 0x161922, metalness: 0.42, roughness: 0.48 });
+      const shroudMat = new THREE.MeshStandardMaterial({ color: 0x1c202b, metalness: 0.35, roughness: 0.42 });
+      const aluminumMat = new THREE.MeshStandardMaterial({ color: 0x9aa3b2, metalness: 0.82, roughness: 0.28 });
+      const gunmetalMat = new THREE.MeshStandardMaterial({ color: 0x323846, metalness: 0.65, roughness: 0.34 });
+      const pcbMat = new THREE.MeshStandardMaterial({ color: 0x10131a, metalness: 0.2, roughness: 0.65 });
+      const visorGlass = new THREE.MeshStandardMaterial({ color: 0x06080e, metalness: 0.65, roughness: 0.14 });
+      const crimsonMat = new THREE.MeshStandardMaterial({ color: 0xe6323e, metalness: 0.18, roughness: 0.32, emissive: 0x2b0408 });
+      const crimsonGlowMat = new THREE.MeshBasicMaterial({ color: 0xff4554 });
+      const whiteGloss = new THREE.MeshStandardMaterial({ color: 0xf0efe9, metalness: 0.08, roughness: 0.28 });
       const whiteGlowMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-      const copperMat = new THREE.MeshStandardMaterial({ color: 0xd97746, metalness: 0.88, roughness: 0.22 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4a442, metalness: 0.85, roughness: 0.26 });
+      const copperMat = new THREE.MeshStandardMaterial({ color: 0xc87444, metalness: 0.82, roughness: 0.28 });
 
       // A. CIRCUIT TUNNEL RINGS & LONGITUDINAL FILAMENTS
       const ringGeo = new THREE.TorusGeometry(6.45, 0.028, 8, 48);
@@ -1728,187 +1728,327 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
         stickerMeshes.push(mesh);
       }
 
+      // Helper: crisp chamfered square/rectangular prism (zero round blobs, catches clean studio highlights)
+      function makeChamferBox(w, h, d, ch = 0.06, mat = whiteGloss) {
+        const hw = w / 2, hh = h / 2;
+        const s = new THREE.Shape();
+        s.moveTo(-hw + ch, -hh);
+        s.lineTo(hw - ch, -hh);
+        s.lineTo(hw, -hh + ch);
+        s.lineTo(hw, hh - ch);
+        s.lineTo(hw - ch, hh);
+        s.lineTo(-hw + ch, hh);
+        s.lineTo(-hw, hh - ch);
+        s.lineTo(-hw, -hh + ch);
+        s.closePath();
+        const geo = new THREE.ExtrudeGeometry(s, {
+          depth: Math.max(0.02, d - 0.04),
+          bevelEnabled: true,
+          bevelThickness: 0.02,
+          bevelSize: 0.02,
+          bevelSegments: 1
+        });
+        geo.center();
+        return new THREE.Mesh(geo, mat);
+      }
+
       // =========================================================================
-      // C. ARTIFACT 1 — SCULPTED 3D CUSTOM GPU (pcbuilder.ma @ z = -24, ZERO OVERLAP)
+      // C. ARTIFACT 1 — ANATOMICALLY REAL 2.5-SLOT TRIPLE-FAN GPU (RX 9070 XT STYLE)
+      //    Real recessed circular fan cutouts, internal fin stack & heatpipes,
+      //    brushed I/O bracket, dual 8-pin power, and proper PCB + PCIe x16 edge!
       // =========================================================================
       gpuObj = new THREE.Group();
-      // Main core body (z: -0.22..+0.22)
-      const gpuBody = new THREE.Mesh(new THREE.BoxGeometry(4.1, 1.72, 0.44), carbonMat);
-      gpuObj.add(gpuBody);
 
-      // Separate rear metallic backplate cleanly behind body (z: -0.27..-0.23)
-      const backplate = new THREE.Mesh(new THREE.BoxGeometry(4.06, 1.68, 0.04), gunmetalMat);
-      backplate.position.z = -0.25;
+      // 1) Matte-black full-length backplate (z: -0.34..-0.29)
+      const backplate = new THREE.Mesh(new THREE.BoxGeometry(4.46, 1.62, 0.05), carbonMat);
+      backplate.position.z = -0.315;
       gpuObj.add(backplate);
 
-      // Top glowing crimson accent bar cleanly ABOVE body (y: +0.92, never coplanar)
-      const gpuTopStrip = new THREE.Mesh(new THREE.BoxGeometry(3.85, 0.09, 0.14), crimsonGlowMat);
-      gpuTopStrip.position.set(0, 0.91, 0.14);
-      gpuObj.add(gpuTopStrip);
+      // 2) Shorter modern PCB + bottom PCIe x16 gold edge connector (z: -0.25..-0.21)
+      const pcb = new THREE.Mesh(new THREE.BoxGeometry(3.25, 1.54, 0.04), pcbMat);
+      pcb.position.set(-0.56, -0.02, -0.23);
+      gpuObj.add(pcb);
 
-      // 16 distinct heatsink fins along the top-rear edge (spaced cleanly with air gaps)
-      const finGeo = new THREE.BoxGeometry(0.05, 0.18, 0.24);
-      for (let f = 0; f < 16; f++) {
-        const fin = new THREE.Mesh(finGeo, gunmetalMat);
-        fin.position.set(-1.65 + f * 0.22, 0.95, -0.08);
+      const pcieTab = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.16, 0.04), pcbMat);
+      pcieTab.position.set(-0.95, -0.87, -0.23);
+      gpuObj.add(pcieTab);
+
+      const pcieGold = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.08, 0.052), goldMat);
+      pcieGold.position.set(-0.95, -0.91, -0.23);
+      gpuObj.add(pcieGold);
+
+      // Small PCIe retention latch tab on the right of the connector
+      const pcieLatch = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.04), pcbMat);
+      pcieLatch.position.set(0.02, -0.85, -0.23);
+      gpuObj.add(pcieLatch);
+
+      // 3) Exposed dense aluminum heatsink fin stack inside the shroud (z: -0.20..+0.04)
+      const finGeo = new THREE.BoxGeometry(0.032, 1.52, 0.24);
+      for (let f = 0; f < 26; f++) {
+        const fin = new THREE.Mesh(finGeo, aluminumMat);
+        fin.position.set(-2.02 + f * 0.163, 0, -0.08);
         gpuObj.add(fin);
       }
 
-      // Curved copper heatpipe running cleanly across the top
-      const hpCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-1.8, 0.92, -0.05),
-        new THREE.Vector3(-0.6, 1.07, -0.05),
-        new THREE.Vector3(0.6, 1.07, -0.05),
-        new THREE.Vector3(1.8, 0.92, -0.05)
-      ]);
-      gpuObj.add(new THREE.Mesh(new THREE.TubeGeometry(hpCurve, 24, 0.045, 10, false), copperMat));
+      // 3 horizontal copper heatpipes threaded INSIDE the fin stack (never floating above!)
+      const hpGeo = new THREE.CylinderGeometry(0.036, 0.036, 3.96, 12);
+      hpGeo.rotateZ(Math.PI / 2);
+      [-0.42, 0, 0.42].forEach((hy) => {
+        const pipe = new THREE.Mesh(hpGeo, copperMat);
+        pipe.position.set(0.04, hy, -0.08);
+        gpuObj.add(pipe);
+      });
 
-      // PCIe gold edge connector cleanly below body
-      const pcieSlot = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.16, 0.06), copperMat);
-      pcieSlot.position.set(-0.6, -0.94, 0);
-      gpuObj.add(pcieSlot);
+      // 4) Front Shroud with 3 REAL RECESSED CIRCULAR FAN CUTOUTS (z: +0.06..+0.32)
+      const shroudW = 4.5, shroudH = 1.66, ch = 0.09;
+      const shroudShape = new THREE.Shape();
+      shroudShape.moveTo(-shroudW / 2 + ch, -shroudH / 2);
+      shroudShape.lineTo(shroudW / 2 - ch, -shroudH / 2);
+      shroudShape.lineTo(shroudW / 2, -shroudH / 2 + ch);
+      shroudShape.lineTo(shroudW / 2, shroudH / 2 - ch);
+      shroudShape.lineTo(shroudW / 2 - ch, shroudH / 2);
+      shroudShape.lineTo(-shroudW / 2 + ch, shroudH / 2);
+      shroudShape.lineTo(-shroudW / 2, shroudH / 2 - ch);
+      shroudShape.lineTo(-shroudW / 2, -shroudH / 2 + ch);
+      shroudShape.closePath();
 
-      // Dual recessed spinning fans cleanly forward of front face (z = +0.26..+0.30)
-      [-0.98, 0.98].forEach((fx) => {
-        const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.055, 14, 36), crimsonMat);
-        bezel.position.set(fx, 0, 0.26);
-        gpuObj.add(bezel);
+      const fanPositions = [-1.38, 0, 1.38];
+      const holeRadius = 0.59;
+      fanPositions.forEach((fx) => {
+        const hole = new THREE.Path();
+        hole.absarc(fx, 0, holeRadius, 0, Math.PI * 2, true);
+        shroudShape.holes.push(hole);
+      });
 
+      const shroudGeo = new THREE.ExtrudeGeometry(shroudShape, {
+        depth: 0.22,
+        bevelEnabled: true,
+        bevelThickness: 0.025,
+        bevelSize: 0.025,
+        bevelSegments: 2
+      });
+      const shroudMesh = new THREE.Mesh(shroudGeo, shroudMat);
+      shroudMesh.position.z = 0.07; // occupies z = +0.045..+0.315
+      gpuObj.add(shroudMesh);
+
+      // 5) Triple spinning fans RECESSED INSIDE the circular wells (z = +0.16, strictly behind front face +0.315!)
+      fanPositions.forEach((fx) => {
         const fanHub = new THREE.Group();
-        fanHub.position.set(fx, 0, 0.27);
-        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 22), whiteGloss);
-        cap.rotation.x = Math.PI / 2;
-        fanHub.add(cap);
+        fanHub.position.set(fx, 0, 0.16);
+
+        const hubCore = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.19, 0.09, 24), gunmetalMat);
+        hubCore.rotation.x = Math.PI / 2;
+        fanHub.add(hubCore);
+
+        const hubRing = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.015, 10, 24), crimsonMat);
+        hubRing.position.z = 0.048;
+        fanHub.add(hubRing);
+
+        // 9 angled blades fitting cleanly inside the 0.59 cutout (max radius ~0.53)
         for (let b = 0; b < 9; b++) {
-          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.095, 0.025), gunmetalMat);
-          const ang = (b / 9) * Math.PI * 2;
-          blade.position.set(Math.cos(ang) * 0.34, Math.sin(ang) * 0.34, 0);
-          blade.rotation.z = ang + 0.42;
-          blade.rotation.y = 0.22;
-          fanHub.add(blade);
+          const bladePivot = new THREE.Group();
+          bladePivot.rotation.z = (b / 9) * Math.PI * 2;
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.095, 0.022), carbonMat);
+          blade.position.set(0.34, 0, 0);
+          blade.rotation.x = 0.42; // realistic airflow pitch
+          blade.rotation.z = 0.18;
+          bladePivot.add(blade);
+          fanHub.add(bladePivot);
         }
+
+        // Outer fan stabilizer ring (like modern Axial-tech / Radeon fans)
+        const outerRing = new THREE.Mesh(new THREE.TorusGeometry(0.525, 0.016, 8, 32), carbonMat);
+        fanHub.add(outerRing);
+
         gpuObj.add(fanHub);
         gpuFans.push(fanHub);
       });
+
+      // 6) Brushed steel dual-slot I/O bracket on the left end (x = -2.29)
+      const ioPlate = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.88, 0.64), aluminumMat);
+      ioPlate.position.set(-2.29, -0.04, -0.01);
+      gpuObj.add(ioPlate);
+
+      const ioFlange = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.05, 0.64), aluminumMat);
+      ioFlange.position.set(-2.40, 0.88, -0.01);
+      gpuObj.add(ioFlange);
+
+      // 4 display output cutouts (3× DisplayPort + 1× HDMI) on outer bracket face
+      [-0.42, -0.14, 0.14, 0.42].forEach((py) => {
+        const port = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.16, 0.09), visorGlass);
+        port.position.set(-2.32, py, -0.16);
+        gpuObj.add(port);
+      });
+
+      // 7) Dual 8-pin PCIe power connectors recessed on top-right edge + crisp crimson Radeon side strip
+      [0.85, 1.32].forEach((px) => {
+        const pwrHousing = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.16), carbonMat);
+        pwrHousing.position.set(px, 0.85, -0.14);
+        gpuObj.add(pwrHousing);
+        const pwrPins = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.03, 0.10), whiteGloss);
+        pwrPins.position.set(px, 0.925, -0.14);
+        gpuObj.add(pwrPins);
+      });
+
+      // Subtle glowing Radeon crimson accent bar cleanly inset on the top front shroud edge
+      const radeonBar = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.055, 0.055), crimsonGlowMat);
+      radeonBar.position.set(-0.55, 0.855, 0.25);
+      gpuObj.add(radeonBar);
 
       gpuObj.position.set(2.45, 0.05, -24);
       scene.add(gpuObj);
 
       // =========================================================================
-      // D. ARTIFACT 2 — SCULPTED 3D CYBER-BOT COMPANION WITH HEADPHONES & CTF FLAG
-      //    (Replaces blocky cube! All smooth spheres, capsules, cylinders & torus)
+      // D. ARTIFACT 2 — CRISP SQUARE/BOXY CYBER-BOT WITH HEADPHONES & RECTANGULAR CTF FLAG
+      //    100% square/chamfered architectural design — zero rounded egg, zero triangles!
       // =========================================================================
       botObj = new THREE.Group();
 
-      // 1) Floating rounded torso pod (smooth LatheGeometry silhouette)
-      const torsoPts = [
-        new THREE.Vector2(0.01, -0.75),
-        new THREE.Vector2(0.32, -0.68),
-        new THREE.Vector2(0.56, -0.35),
-        new THREE.Vector2(0.66, 0.15),
-        new THREE.Vector2(0.58, 0.52),
-        new THREE.Vector2(0.34, 0.62),
-        new THREE.Vector2(0.01, 0.64)
-      ];
-      const torsoMesh = new THREE.Mesh(new THREE.LatheGeometry(torsoPts, 32), whiteGloss);
-      torsoMesh.position.y = -0.92;
-      botObj.add(torsoMesh);
+      // 1) Square chamfered mechanical torso (w=1.22, h=1.12, d=0.86)
+      const torsoBox = makeChamferBox(1.22, 1.12, 0.86, 0.07, whiteGloss);
+      torsoBox.position.y = -0.68;
+      botObj.add(torsoBox);
 
-      // Glowing chest core ring cleanly offset on front of torso
-      const chestRing = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.045, 14, 32), crimsonGlowMat);
-      chestRing.position.set(0, -0.82, 0.63);
-      botObj.add(chestRing);
-      const chestInner = new THREE.Mesh(new THREE.SphereGeometry(0.14, 18, 18), carbonMat);
-      chestInner.position.set(0, -0.82, 0.58);
-      botObj.add(chestInner);
+      // Recessed dark chest console panel + crimson activity bar + intake vents
+      const chestPanel = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.40, 0.06), visorGlass);
+      chestPanel.position.set(0, -0.44, 0.43);
+      botObj.add(chestPanel);
 
-      // Hover thruster halo under torso
-      const hoverHalo = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 12, 32), crimsonGlowMat);
-      hoverHalo.rotation.x = Math.PI / 2;
-      hoverHalo.position.y = -1.78;
-      botObj.add(hoverHalo);
+      const chestBar = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.07, 0.03), crimsonGlowMat);
+      chestBar.position.set(-0.08, -0.44, 0.465);
+      botObj.add(chestBar);
 
-      // Neck collar
-      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.22, 24), gunmetalMat);
-      neck.position.y = -0.18;
+      const chestDot = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 0.03), whiteGlowMat);
+      chestDot.position.set(0.30, -0.44, 0.465);
+      botObj.add(chestDot);
+
+      // 3 crisp rectangular lower chest ventilation louvers
+      [-0.80, -0.92, -1.04].forEach((vy) => {
+        const vent = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.045, 0.04), gunmetalMat);
+        vent.position.set(0, vy, 0.43);
+        botObj.add(vent);
+      });
+
+      // Boxy dark-metal neck block
+      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.24, 0.44), gunmetalMat);
+      neck.position.y = -0.02;
       botObj.add(neck);
 
-      // 2) Sculpted rounded droid head group
+      // Square waist block + twin stubby square leg pods underneath (solid boxy stance!)
+      const waist = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.20, 0.66), gunmetalMat);
+      waist.position.y = -1.34;
+      botObj.add(waist);
+
+      [-0.31, 0.31].forEach((lx) => {
+        const leg = makeChamferBox(0.36, 0.46, 0.50, 0.04, carbonMat);
+        leg.position.set(lx, -1.68, 0.02);
+        botObj.add(leg);
+        const bootTrim = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.06, 0.52), crimsonMat);
+        bootTrim.position.set(lx, -1.89, 0.02);
+        botObj.add(bootTrim);
+      });
+
+      // 2) Square CRT Monitor Head Group (at y = +0.72)
       botHead = new THREE.Group();
-      botHead.position.y = 0.56;
+      botHead.position.y = 0.72;
       botObj.add(botHead);
 
-      // Smooth ovoid ceramic-white shell
-      const headShell = new THREE.Mesh(new THREE.SphereGeometry(0.86, 36, 28), whiteGloss);
-      headShell.scale.set(1.16, 0.92, 0.96);
-      botHead.add(headShell);
+      // Outer boxy ceramic-white monitor casing (w=1.60, h=1.24, d=1.12)
+      const headMain = makeChamferBox(1.60, 1.24, 1.12, 0.08, whiteGloss);
+      botHead.add(headMain);
 
-      // Glossy dark curved visor embedded cleanly on front
-      const visor = new THREE.Mesh(new THREE.SphereGeometry(0.83, 32, 24), visorGlass);
-      visor.scale.set(0.98, 0.64, 0.65);
-      visor.position.set(0, -0.02, 0.36);
-      botHead.add(visor);
+      // Crisp dark bezel frame protruding cleanly on the front (z = +0.55)
+      const screenBacking = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.88, 0.06), visorGlass);
+      screenBacking.position.set(0, 0.04, 0.56);
+      botHead.add(screenBacking);
 
-      // Expressive glowing capsule eyes (blink smoothly!)
-      [-0.31, 0.31].forEach((ex) => {
-        const eye = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.14, 10, 18), crimsonGlowMat);
-        eye.position.set(ex, 0.02, 0.92);
+      // Thin mechanical bezel borders framing the square CRT screen
+      const topBez = new THREE.Mesh(new THREE.BoxGeometry(1.40, 0.06, 0.09), gunmetalMat);
+      topBez.position.set(0, 0.50, 0.57);
+      const botBez = topBez.clone();
+      botBez.position.y = -0.42;
+      const leftBez = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.96, 0.09), gunmetalMat);
+      leftBez.position.set(-0.68, 0.04, 0.57);
+      const rightBez = leftBez.clone();
+      rightBez.position.x = 0.68;
+      botHead.add(topBez, botBez, leftBez, rightBez);
+
+      // Expressive sharp square pixel LED eyes (blink smoothly!) + square digital mouth prompt
+      [-0.30, 0.30].forEach((ex) => {
+        const eye = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.26, 0.03), crimsonGlowMat);
+        eye.position.set(ex, 0.12, 0.60);
         botHead.add(eye);
         botEyes.push(eye);
       });
+      const mouthBar = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.055, 0.03), whiteGlowMat);
+      mouthBar.position.set(0, -0.18, 0.60);
+      botHead.add(mouthBar);
 
-      // Sculpted studio headphones (crimson headband arch + dark metallic earcups + glowing rings)
-      const bandGeo = new THREE.TorusGeometry(1.02, 0.075, 16, 40, Math.PI);
-      const band = new THREE.Mesh(bandGeo, crimsonMat);
-      band.position.y = 0.06;
-      botHead.add(band);
+      // Boxy angular over-ear studio headphones (square-U crimson bridge + rectangular earcups)
+      const hbTop = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.12, 0.24), crimsonMat);
+      hbTop.position.set(0, 0.72, 0);
+      const hbLeft = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.74, 0.22), crimsonMat);
+      hbLeft.position.set(-0.88, 0.38, 0);
+      const hbRight = hbLeft.clone();
+      hbRight.position.x = 0.88;
+      botHead.add(hbTop, hbLeft, hbRight);
 
-      [-1.02, 1.02].forEach((sx) => {
-        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.24, 28), carbonMat);
-        cup.rotation.z = Math.PI / 2;
-        cup.position.set(sx, 0.02, 0);
-        botHead.add(cup);
+      [-0.92, 0.92].forEach((sx) => {
+        const earCup = makeChamferBox(0.24, 0.62, 0.58, 0.04, carbonMat);
+        earCup.position.set(sx, 0.02, 0);
+        botHead.add(earCup);
 
-        const cupTrim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.032, 12, 28), crimsonGlowMat);
-        cupTrim.rotation.y = Math.PI / 2;
-        cupTrim.position.set(sx + (sx > 0 ? 0.13 : -0.13), 0.02, 0);
-        botHead.add(cupTrim);
+        const earLed = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.36, 0.08), crimsonGlowMat);
+        earLed.position.set(sx + (sx > 0 ? 0.13 : -0.13), 0.02, 0);
+        botHead.add(earLed);
       });
 
-      // Small angled antenna on top-right
-      const antStem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.42, 12), gunmetalMat);
-      antStem.position.set(0.42, 0.94, -0.1);
-      antStem.rotation.z = -0.25;
-      botHead.add(antStem);
-      const antTip = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 16), crimsonGlowMat);
-      antTip.position.set(0.48, 1.15, -0.1);
-      botHead.add(antTip);
+      // Vertical square-base radio antenna on top-right
+      const antBase = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.16), gunmetalMat);
+      antBase.position.set(0.46, 0.65, -0.24);
+      const antMast = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.44, 0.045), aluminumMat);
+      antMast.position.set(0.46, 0.88, -0.24);
+      const antCube = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.11), crimsonGlowMat);
+      antCube.position.set(0.46, 1.12, -0.24);
+      botHead.add(antBase, antMast, antCube);
 
-      // 3) Floating rounded hands — right hand holding a glowing CTF FLAG!
-      botLeftHand = new THREE.Mesh(new THREE.SphereGeometry(0.2, 22, 22), carbonMat);
-      botLeftHand.position.set(-1.02, -0.82, 0.35);
+      // 3) Boxy articulated arms + rectangular CTF flag banner (zero triangles!)
+      botLeftHand = new THREE.Group();
+      botLeftHand.position.set(-0.84, -0.58, 0.05);
+      const lShoulder = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.34), gunmetalMat);
+      const lArm = makeChamferBox(0.24, 0.64, 0.26, 0.03, whiteGloss);
+      lArm.position.set(-0.04, -0.44, 0.08);
+      const lHand = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.28), carbonMat);
+      lHand.position.set(-0.04, -0.82, 0.12);
+      botLeftHand.add(lShoulder, lArm, lHand);
       botObj.add(botLeftHand);
 
       botRightHand = new THREE.Group();
-      botRightHand.position.set(1.06, -0.72, 0.38);
-      botRightHand.add(new THREE.Mesh(new THREE.SphereGeometry(0.2, 22, 22), carbonMat));
+      botRightHand.position.set(0.84, -0.58, 0.05);
+      const rShoulder = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.34), gunmetalMat);
+      const rArm = makeChamferBox(0.24, 0.60, 0.26, 0.03, whiteGloss);
+      rArm.position.set(0.06, -0.36, 0.16);
+      rArm.rotation.x = -0.35;
+      const rHand = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.28), carbonMat);
+      rHand.position.set(0.08, -0.64, 0.32);
+      botRightHand.add(rShoulder, rArm, rHand);
 
-      // CTF Flag pole + crimson pennant
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.85, 12), gunmetalMat);
-      pole.position.set(0, 0.72, 0);
+      // Vertical pole + CRISP RECTANGULAR CRIMSON CTF FLAG (no triangle!)
+      const pole = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.92, 0.05), aluminumMat);
+      pole.position.set(0.08, 0.14, 0.32);
       botRightHand.add(pole);
 
-      const flagShape = new THREE.Shape();
-      flagShape.moveTo(0, 0);
-      flagShape.lineTo(0.88, 0.24);
-      flagShape.lineTo(0, 0.5);
-      flagShape.closePath();
-      botFlag = new THREE.Mesh(
-        new THREE.ExtrudeGeometry(flagShape, { depth: 0.04, bevelEnabled: false }),
-        crimsonMat
-      );
-      botFlag.position.set(0.03, 1.12, -0.02);
-      botRightHand.add(botFlag);
+      const flagGroup = new THREE.Group();
+      flagGroup.position.set(0.11, 0.86, 0.32);
+      const flagRect = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.48, 0.04), crimsonMat);
+      flagRect.position.x = 0.42;
+      const flagEmblem = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.052), whiteGloss);
+      flagEmblem.position.set(0.42, 0, 0);
+      const flagCore = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, 0.06), carbonMat);
+      flagCore.position.set(0.42, 0, 0);
+      flagGroup.add(flagRect, flagEmblem, flagCore);
+      botFlag = flagGroup;
+      botRightHand.add(flagGroup);
       botObj.add(botRightHand);
 
       botObj.position.set(window.innerWidth < 1000 ? -2.85 : -2.55, 0.22, -41);
@@ -2295,25 +2435,22 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
           gpuFans.forEach((f) => { f.rotation.z -= dt * 7.8; });
         }
 
-        // Artifact 2: Sculpted Headphone Security Bot with blinking eyes + waving CTF flag
+        // Artifact 2: Square Boxy Security Bot with blinking pixel eyes + waving rectangular CTF flag
         if (botObj) {
-          botObj.position.y = 0.22 + Math.sin(elapsed * 1.8) * 0.2;
-          botObj.rotation.y = 0.34 + Math.sin(elapsed * 0.9) * 0.2;
+          botObj.position.y = 0.22 + Math.sin(elapsed * 1.8) * 0.16;
+          botObj.rotation.y = 0.36 + Math.sin(elapsed * 0.85) * 0.22;
           if (botHead) {
-            botHead.rotation.y = mouse.x * 0.25;
-            botHead.rotation.x = mouse.y * 0.14;
-            botHead.rotation.z = Math.sin(elapsed * 1.3) * 0.06;
+            botHead.rotation.y = mouse.x * 0.22;
+            botHead.rotation.x = mouse.y * 0.12;
+            botHead.rotation.z = Math.sin(elapsed * 1.2) * 0.04;
           }
           // Periodic blink every ~3.6 seconds
           const blinkPhase = elapsed % 3.6;
           const eyeScaleY = blinkPhase > 3.46 ? 0.12 : 1.0;
           botEyes.forEach((e) => { e.scale.y = eyeScaleY; });
-          if (botLeftHand) botLeftHand.position.y = -0.82 + Math.sin(elapsed * 2.4) * 0.09;
-          if (botRightHand) {
-            botRightHand.position.y = -0.72 + Math.cos(elapsed * 2.4) * 0.09;
-            botRightHand.rotation.z = Math.sin(elapsed * 2.2) * 0.08;
-          }
-          if (botFlag) botFlag.rotation.y = Math.sin(elapsed * 5.2) * 0.18;
+          if (botLeftHand) botLeftHand.rotation.x = Math.sin(elapsed * 2.1) * 0.12;
+          if (botRightHand) botRightHand.rotation.z = Math.sin(elapsed * 1.9) * 0.06;
+          if (botFlag) botFlag.rotation.y = Math.sin(elapsed * 4.8) * 0.16;
         }
 
         // Artifact 3: Clean Open-Frame Server Rack (zero Z-fighting!)
