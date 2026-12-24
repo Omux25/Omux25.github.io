@@ -793,6 +793,10 @@
       z-index: 2;
     }
 
+    #board-track.rail-gliding {
+      transition: transform 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
     .board-rail-hud {
       display: none;
     }
@@ -938,13 +942,51 @@
       letter-spacing: 0.05em;
     }
 
-    /* Living hanging units anchored to the top crimson rail — drop in & swing with damped pendulum physics! */
+    /* Pure GPU compositor-native hanging units (ZERO per-frame JS mutation — locked 144fps!) */
     .hang-unit {
       flex: 0 0 clamp(295px, min(25vw, 43vh), 520px);
       display: flex;
       flex-direction: column;
       align-items: center;
       transform-origin: 50% 0%;
+    }
+
+    #board-layer.board-entered .hang-unit {
+      animation: cardHangDrop 0.78s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation-delay: calc(var(--idx, 0) * 65ms);
+    }
+
+    .hang-unit.swing-next {
+      animation: cardSwingNext 0.58s cubic-bezier(0.22, 1, 0.36, 1) !important;
+      animation-delay: 0ms !important;
+    }
+
+    .hang-unit.swing-prev {
+      animation: cardSwingPrev 0.58s cubic-bezier(0.22, 1, 0.36, 1) !important;
+      animation-delay: 0ms !important;
+    }
+
+    @keyframes cardHangDrop {
+      0%   { opacity: 0; transform: translate3d(0, -48px, 0) rotate(-2.8deg); }
+      54%  { opacity: 1; transform: translate3d(0, 4px, 0) rotate(1.4deg); }
+      80%  { opacity: 1; transform: translate3d(0, -1px, 0) rotate(-0.45deg); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg); }
+    }
+
+    @keyframes cardSwingNext {
+      0%   { transform: rotate(0deg); }
+      28%  { transform: rotate(3.2deg); }
+      62%  { transform: rotate(-1.35deg); }
+      84%  { transform: rotate(0.45deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    @keyframes cardSwingPrev {
+      0%   { transform: rotate(0deg); }
+      28%  { transform: rotate(-3.2deg); }
+      62%  { transform: rotate(1.35deg); }
+      84%  { transform: rotate(-0.45deg); }
+      100% { transform: rotate(0deg); }
     }
 
     .hang-unit.active-card .card-poster {
@@ -962,10 +1004,10 @@
     .hang-unit .pv-bar-fill {
       transform-origin: left center;
       transform: scaleX(0);
-      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+      transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
     }
 
-    .hang-unit.in-view .pv-bar-fill {
+    #board-layer.board-entered .hang-unit .pv-bar-fill {
       transform: scaleX(1);
     }
 
@@ -1030,8 +1072,7 @@
       justify-content: space-between;
       padding: clamp(18px, 2vh, 28px);
       color: #FFFFFF;
-      transform-style: preserve-3d;
-      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
     }
 
     .card-poster.tilting {
@@ -2103,7 +2144,7 @@
         </div>
 
         <!-- CARD 1: PCBUILDER.MA -->
-        <div class="hang-unit" style="--wire: 10vh; --mult: 1.0;">
+        <div class="hang-unit" style="--wire: 10vh; --idx: 0;">
           <div class="hang-wire"></div>
           <button class="hang-card" type="button" data-dossier="pcbuilder">
             <div class="card-poster">
@@ -2139,7 +2180,7 @@
         </div>
 
         <!-- CARD 2: GEMINI DESKTOP -->
-        <div class="hang-unit" style="--wire: 17vh; --mult: 1.24;">
+        <div class="hang-unit" style="--wire: 17vh; --idx: 1;">
           <div class="hang-wire"></div>
           <button class="hang-card" type="button" data-dossier="gemini">
             <div class="card-poster">
@@ -2175,7 +2216,7 @@
         </div>
 
         <!-- CARD 3: CTFS & CYBERSECURITY -->
-        <div class="hang-unit" style="--wire: 12vh; --mult: 0.94;">
+        <div class="hang-unit" style="--wire: 12vh; --idx: 2;">
           <div class="hang-wire"></div>
           <button class="hang-card" type="button" data-dossier="ctf">
             <div class="card-poster">
@@ -2211,7 +2252,7 @@
         </div>
 
         <!-- CARD 4: IJOIN -->
-        <div class="hang-unit" style="--wire: 19vh; --mult: 1.3;">
+        <div class="hang-unit" style="--wire: 19vh; --idx: 3;">
           <div class="hang-wire"></div>
           <button class="hang-card" type="button" data-dossier="ijoin">
             <div class="card-poster">
@@ -2246,7 +2287,7 @@
         </div>
 
         <!-- CARD 5: CRAFTED SYMFONY & SYSTEMS -->
-        <div class="hang-unit" style="--wire: 13vh; --mult: 1.05;">
+        <div class="hang-unit" style="--wire: 13vh; --idx: 4;">
           <div class="hang-wire"></div>
           <button class="hang-card" type="button" data-dossier="core">
             <div class="card-poster">
@@ -2281,7 +2322,7 @@
         </div>
 
         <!-- CARD 6: THE BENCH (CACHYOS + RIG) -->
-        <div class="hang-unit" style="--wire: 16vh; --mult: 1.16;">
+        <div class="hang-unit" style="--wire: 16vh; --idx: 5;">
           <div class="hang-wire"></div>
           <button class="hang-card" type="button" data-dossier="bench">
             <div class="card-poster">
@@ -2376,7 +2417,7 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v3.4</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v3.5</span>
     </footer>
   </section>
 
@@ -2666,7 +2707,17 @@
     const drawerDots = document.getElementById('dr-dots');
     const quickModal = document.getElementById('quick-modal');
     let overlayOpen = false;
-    const drawerRailSync = { active: false, curX: 0, targetX: 0, targetSy: 0 };
+    const drawerRailSync = { active: false, targetSy: 0 };
+
+    function triggerCardSwing(idx, dir) {
+      const units = document.querySelectorAll('.hang-unit');
+      const u = units[idx];
+      if (!u) return;
+      u.classList.remove('swing-next', 'swing-prev');
+      // Force clean restart for one-shot GPU swing keyframe
+      void u.offsetWidth;
+      u.classList.add(dir >= 0 ? 'swing-next' : 'swing-prev');
+    }
 
     // Build clickable dot strip inside drawer header
     if (drawerDots) {
@@ -2715,17 +2766,19 @@
       const finalSy = drawerRailSync.targetSy;
       drawerRailSync.active = false;
       overlayOpen = false;
+      boardTrack.classList.remove('rail-gliding');
       updateActiveCardHighlight(-1);
       backdrop.classList.remove('open');
       drawer.classList.remove('open');
       drawer.setAttribute('aria-hidden', 'true');
       quickModal.classList.remove('open');
       quickModal.setAttribute('aria-hidden', 'true');
-      if (hadSync) {
-        // Keep page scroll parked seamlessly on the exact card you navigated to inside the drawer!
-        lenis.scrollTo(finalSy, { immediate: true, force: true });
-      }
       lenis.start();
+      if (hadSync) {
+        // Align native + Lenis scroll cleanly AFTER starting Lenis so closing never snaps back!
+        window.scrollTo(0, finalSy);
+        lenis.scrollTo(finalSy, { immediate: true });
+      }
     }
 
     function openDossier(key, dir = 0) {
@@ -2797,16 +2850,21 @@
 
       updateActiveCardHighlight(idx);
 
-      // Sync the physical hanging board rail behind the drawer so you SEE cards glide & swing as you step Prev/Next!
+      // Pure GPU compositor glide on #board-track behind the drawer + one-shot swing on the focused card!
       if (!boardHidden) {
         const tgt = computeCardTarget(idx, true);
         if (tgt) {
-          if (!drawerRailSync.active) drawerRailSync.curX = lastBoardX > -90000 ? lastBoardX : tgt.trackX;
           drawerRailSync.active = true;
-          drawerRailSync.targetX = tgt.trackX;
           drawerRailSync.targetSy = tgt.sy;
-          // Give the newly focused hanging card a crisp physical pendulum impulse!
-          if (hangPhysics[idx]) hangPhysics[idx].angVel += (dir >= 0 ? 18 : -18);
+          boardTrack.classList.add('rail-gliding');
+          boardTrack.style.transform = `translate3d(${tgt.trackX.toFixed(2)}px, 0, 0)`;
+          lastBoardX = tgt.trackX;
+          if (boardHudFill) boardHudFill.style.transform = `scaleX(${(metrics.maxSlide > 0 ? clamp(-tgt.trackX / metrics.maxSlide, 0, 1) : 0).toFixed(4)})`;
+          if (boardHudCount) {
+            lastHudCard = idx + 1;
+            boardHudCount.textContent = `0${idx + 1} / 0${dossierKeys.length}`;
+          }
+          if (alreadyOpen) triggerCardSwing(idx, dir);
         }
       }
 
@@ -2880,7 +2938,10 @@
         const curIdx = Math.max(0, (lastHudCard > 0 ? lastHudCard - 1 : 0));
         const nextIdx = clamp(curIdx + delta, 0, dossierKeys.length - 1);
         const tgt = computeCardTarget(nextIdx, false);
-        if (tgt) lenis.scrollTo(tgt.sy, { lerp: 0.1 });
+        if (tgt) {
+          lenis.scrollTo(tgt.sy, { lerp: 0.1 });
+          triggerCardSwing(nextIdx, delta);
+        }
       };
       hudPrev.addEventListener('click', () => glideMobileCard(-1));
       hudNext.addEventListener('click', () => glideMobileCard(1));
@@ -4266,34 +4327,18 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
 
     let portalHidden = false;
     let boardHidden = true;
+    let boardEntered = false;
     let lastOnDark = false;
     let lastBoardX = -99999;
     let lastBoardY = -99999;
     let lastVoxelSnap = -1;
     let lastHudCard = -1;
-    let prevTrackX = 0;
-    let filtTrackVel = 0;
     const beatHidden = beats.map(() => true);
     const hasHoverPointer = !!(window.matchMedia && window.matchMedia('(hover: hover)').matches);
     const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 
-    // Living hanging-card spring physics: top-rail drop-in + smooth damped pendulum sway!
-    const hangPhysics = Array.from(document.querySelectorAll('.hang-unit')).map((el, i) => ({
-      el,
-      idx: i,
-      left: 0,
-      width: 320,
-      entered: false,
-      enterDelay: 0,
-      dropY: -78,
-      dropVel: 0,
-      angle: 0,
-      angVel: 0,
-      stiffness: 38 + (i % 3) * 6,   // organic phase differences by wire length
-      damping: 4.7 + (i % 2) * 0.5,  // silky underdamped pendulum (zero jiggle!)
-      breezeFreq: 0.85 + i * 0.13,
-      phase: i * 1.15
-    }));
+    // Cached card geometry for exact mobile HUD counter (zero per-frame DOM reads!)
+    const cardOffsets = Array.from(document.querySelectorAll('.hang-unit')).map((el) => ({ el, left: 0, width: 320 }));
 
     function measureAll() {
       const prevT = Math.max(0, portalState.lastT);
@@ -4328,9 +4373,9 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
       metrics.railHeight = railLine ? railLine.clientHeight : 400;
 
       // Cache hanging unit horizontal layout positions once on measure/resize (zero per-frame layout reads!)
-      for (let i = 0; i < hangPhysics.length; i++) {
-        hangPhysics[i].left = hangPhysics[i].el.offsetLeft;
-        hangPhysics[i].width = hangPhysics[i].el.offsetWidth;
+      for (let i = 0; i < cardOffsets.length; i++) {
+        cardOffsets[i].left = cardOffsets[i].el.offsetLeft;
+        cardOffsets[i].width = cardOffsets[i].el.offsetWidth;
       }
 
       boardTrack.style.transform = prevTransform;
@@ -4444,7 +4489,7 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
         }
       }
 
-      // 3) VERTICAL SLIDE-UP #board-layer + LIVING TOP-RAIL DROP-IN & PENDULUM PHYSICS
+      // 3) VERTICAL SLIDE-UP #board-layer (SINGLE GPU LAYER — ZERO PER-FRAME CARD MUTATIONS!)
       const vh = metrics.vh;
       const vw = metrics.vw;
       const showBoard = boardRelTop < vh + 2 && contactRelTop > -2;
@@ -4453,29 +4498,15 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
           boardLayer.style.visibility = 'hidden';
           boardHidden = true;
         }
-        // Reset card drop-in when scrolled back above #board so re-entering replays the crisp rail drop!
-        if (boardRelTop > vh + 40) {
-          for (let i = 0; i < hangPhysics.length; i++) {
-            const hp = hangPhysics[i];
-            if (hp.entered || hp.enterDelay > 0) {
-              hp.entered = false;
-              hp.enterDelay = 0;
-              hp.dropY = -78;
-              hp.dropVel = 0;
-              hp.angle = 0;
-              hp.angVel = 0;
-              hp.el.classList.remove('in-view');
-              hp.el.style.transform = 'translate3d(0, -78px, 0)';
-              hp.el.style.opacity = '0';
-            }
-          }
+        // Reset pure-CSS drop-in ONLY when scrolled cleanly back above #board (never clips cards when scrolling up from #contact!)
+        if (boardRelTop > vh + 80 && boardEntered) {
+          boardEntered = false;
+          boardLayer.classList.remove('board-entered');
         }
       } else {
         if (boardHidden) {
           boardLayer.style.visibility = 'visible';
           boardHidden = false;
-          prevTrackX = drawerRailSync.active ? drawerRailSync.curX : -clamp((sy - metrics.boardTop) / metrics.boardRange, 0, 1) * metrics.maxSlide;
-          filtTrackVel = 0;
         }
         let boardY = 0;
         if (boardRelTop > 0) {
@@ -4488,92 +4519,34 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
           lastBoardY = boardY;
         }
 
-        // Track X is driven by smooth Lenis scroll normally, OR glides live when stepping Prev/Next inside the right drawer!
-        let boardX;
-        let boardP;
-        if (drawerRailSync.active) {
-          drawerRailSync.curX += (drawerRailSync.targetX - drawerRailSync.curX) * Math.min(1, dt * 8.5);
-          boardX = drawerRailSync.curX;
-          boardP = metrics.maxSlide > 0 ? clamp(-boardX / metrics.maxSlide, 0, 1) : 0;
-        } else {
-          boardP = clamp((sy - metrics.boardTop) / metrics.boardRange, 0, 1);
-          boardX = -boardP * metrics.maxSlide;
+        // Trigger one-shot GPU cascade drop-in + swing settle once #board-layer clears 25% into view
+        if (!boardEntered && boardY < vh * 0.75) {
+          boardEntered = true;
+          boardLayer.classList.add('board-entered');
         }
 
-        if (Math.abs(boardX - lastBoardX) > 0.04) {
-          boardTrack.style.transform = `translate3d(${boardX.toFixed(2)}px, 0, 0)`;
-          lastBoardX = boardX;
-          if (boardHudFill) boardHudFill.style.transform = `scaleX(${boardP.toFixed(4)})`;
-          if (boardHudCount && hangPhysics.length) {
-            let bestIdx = 0;
-            let bestDist = Infinity;
-            const screenMid = vw * 0.5;
-            for (let i = 0; i < hangPhysics.length; i++) {
-              const dist = Math.abs((hangPhysics[i].left + hangPhysics[i].width * 0.5 + boardX) - screenMid);
-              if (dist < bestDist) { bestDist = dist; bestIdx = i; }
+        // Normal scroll drives #board-track 1:1 (when drawer is open, pure CSS .rail-gliding handles the glide with 0 JS frames!)
+        if (!drawerRailSync.active) {
+          const boardP = clamp((sy - metrics.boardTop) / metrics.boardRange, 0, 1);
+          const boardX = -boardP * metrics.maxSlide;
+          if (Math.abs(boardX - lastBoardX) > 0.04) {
+            boardTrack.style.transform = `translate3d(${boardX.toFixed(2)}px, 0, 0)`;
+            lastBoardX = boardX;
+            if (boardHudFill) boardHudFill.style.transform = `scaleX(${boardP.toFixed(4)})`;
+            if (boardHudCount && cardOffsets.length) {
+              let bestIdx = 0;
+              let bestDist = Infinity;
+              const screenMid = vw * 0.5;
+              for (let i = 0; i < cardOffsets.length; i++) {
+                const dist = Math.abs((cardOffsets[i].left + cardOffsets[i].width * 0.5 + boardX) - screenMid);
+                if (dist < bestDist) { bestDist = dist; bestIdx = i; }
+              }
+              const cardNum = bestIdx + 1;
+              if (cardNum !== lastHudCard) {
+                lastHudCard = cardNum;
+                boardHudCount.textContent = `0${cardNum} / 0${cardOffsets.length}`;
+              }
             }
-            const cardNum = bestIdx + 1;
-            if (cardNum !== lastHudCard) {
-              lastHudCard = cardNum;
-              boardHudCount.textContent = `0${cardNum} / 0${hangPhysics.length}`;
-            }
-          }
-        }
-
-        // Smooth filtered horizontal track velocity drives natural hanging pendulum physics (ZERO jiggle!)
-        const physDt = Math.min(dt, 0.033);
-        const instVelX = (boardX - prevTrackX) / Math.max(physDt, 0.008);
-        prevTrackX = boardX;
-        filtTrackVel += (clamp(instVelX, -2200, 2200) - filtTrackVel) * Math.min(1, physDt * 9);
-
-        const boardRevealed = boardY < vh * 0.72;
-        for (let i = 0; i < hangPhysics.length; i++) {
-          const hp = hangPhysics[i];
-          const screenLeft = hp.left + boardX;
-          const screenRight = screenLeft + hp.width;
-          const isNearViewport = screenRight > -140 && screenLeft < vw + 140;
-
-          if (!hp.entered && boardRevealed && screenLeft < vw + 80) {
-            if (hp.enterDelay === 0 && boardP < 0.06 && i > 0) {
-              hp.enterDelay = i * 0.085;
-            }
-            if (hp.enterDelay > 0) {
-              hp.enterDelay = Math.max(0, hp.enterDelay - physDt);
-            }
-            if (hp.enterDelay <= 0) {
-              hp.entered = true;
-              hp.dropVel = 42;
-              // Subtle catch impulse as the poster drops down onto its crimson wire!
-              hp.angVel += (i % 2 === 0 ? 16 : -14);
-              hp.el.classList.add('in-view');
-            }
-          }
-
-          if (hp.entered && isNearViewport) {
-            // Spring drop from top crimson rail (-78px -> 0 with gentle organic settle)
-            if (Math.abs(hp.dropY) > 0.15 || Math.abs(hp.dropVel) > 0.5) {
-              const dropAcc = (0 - hp.dropY) * 82 - hp.dropVel * 11.5;
-              hp.dropVel += dropAcc * physDt;
-              hp.dropY += hp.dropVel * physDt;
-            } else {
-              hp.dropY = 0;
-              hp.dropVel = 0;
-            }
-
-            // Underdamped pendulum spring chasing smooth rail inertia + subtle ambient breeze
-            const inertiaTilt = clamp(-filtTrackVel * 0.0044, -5.8, 5.8);
-            const breeze = Math.sin(elapsed * hp.breezeFreq + hp.phase) * 0.42;
-            const targetAngle = inertiaTilt + breeze;
-            const angAcc = (targetAngle - hp.angle) * hp.stiffness - hp.angVel * hp.damping;
-            hp.angVel += angAcc * physDt;
-            hp.angle = clamp(hp.angle + hp.angVel * physDt, -9.5, 9.5);
-
-            const op = clamp(1 + hp.dropY / 72, 0, 1);
-            hp.el.style.opacity = op > 0.99 ? '1' : op.toFixed(3);
-            hp.el.style.transform = `translate3d(0, ${hp.dropY.toFixed(2)}px, 0) rotate(${hp.angle.toFixed(2)}deg)`;
-          } else if (!hp.entered) {
-            hp.el.style.opacity = '0';
-            hp.el.style.transform = 'translate3d(0, -78px, 0)';
           }
         }
       }
