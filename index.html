@@ -1629,8 +1629,8 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
 
     let scene, camera;
     let gpuObj, gpuFans = [];
-    let botObj, botHead, botEyes = [], botLeftHand, botRightHand, botFlag;
-    let serverObj, serverLeds = [];
+    let vaultObj, vaultRingOuter, vaultRingMid, vaultRingInner, vaultShackle, vaultShields = [], vaultCoreLed;
+    let serverObj, serverBlades = [], serverLeds = [], cableCurve1, cableCurve2, pulseDot1, pulseDot2;
     let voxelGroup, voxelInstWhite, voxelInstRed, voxelDataWhite = [], voxelDataRed = [];
     const voxelDummy = new THREE.Object3D();
     let stickerMeshes = [], tunnelRings = [], stars;
@@ -1921,164 +1921,86 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
       scene.add(gpuObj);
 
       // =========================================================================
-      // D. ARTIFACT 2 — CRISP SQUARE/BOXY CYBER-BOT WITH HEADPHONES & RECTANGULAR CTF FLAG
-      //    100% square/chamfered architectural design — zero rounded egg, zero triangles!
+      // D. ARTIFACT 2 — KINETIC 3D CRYPTOGRAPHIC CIPHER VAULT & UNLOCKING PADLOCK
+      //    (Replaces robot: counter-rotating notched cipher rings + padlock shackle
+      //     that physically unlocks & lifts open + expanding armor shields on scroll!)
       // =========================================================================
-      botObj = new THREE.Group();
+      vaultObj = new THREE.Group();
 
-      // 1) Square chamfered mechanical torso (w=1.22, h=1.12, d=0.86)
-      const torsoBox = makeChamferBox(1.22, 1.12, 0.86, 0.07, whiteGloss);
-      torsoBox.position.y = -0.68;
-      botObj.add(torsoBox);
+      // Helper: machined notched cipher ring (torus + radial milled lugs)
+      function makeCipherRing(radius, tube, lugCount, ringMat, lugMat) {
+        const g = new THREE.Group();
+        g.add(new THREE.Mesh(new THREE.TorusGeometry(radius, tube, 14, 48), ringMat));
+        const lugGeo = new THREE.BoxGeometry(0.11, 0.22, tube * 2.2);
+        for (let i = 0; i < lugCount; i++) {
+          const ang = (i / lugCount) * Math.PI * 2;
+          const lug = new THREE.Mesh(lugGeo, lugMat);
+          lug.position.set(Math.cos(ang) * (radius + 0.08), Math.sin(ang) * (radius + 0.08), 0);
+          lug.rotation.z = ang + Math.PI / 2;
+          g.add(lug);
+        }
+        return g;
+      }
 
-      // Recessed dark chest console panel + crimson activity bar + intake vents
-      const chestPanel = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.40, 0.06), visorGlass);
-      chestPanel.position.set(0, -0.44, 0.43);
-      botObj.add(chestPanel);
+      // 3 Counter-rotating machined cipher tumbler rings
+      vaultRingOuter = makeCipherRing(1.76, 0.055, 12, aluminumMat, gunmetalMat);
+      vaultRingMid = makeCipherRing(1.38, 0.05, 8, crimsonMat, whiteGloss);
+      vaultRingInner = makeCipherRing(1.02, 0.04, 6, gunmetalMat, crimsonGlowMat);
+      vaultObj.add(vaultRingOuter, vaultRingMid, vaultRingInner);
 
-      const chestBar = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.07, 0.03), crimsonGlowMat);
-      chestBar.position.set(-0.08, -0.44, 0.465);
-      botObj.add(chestBar);
-
-      const chestDot = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 0.03), whiteGlowMat);
-      chestDot.position.set(0.30, -0.44, 0.465);
-      botObj.add(chestDot);
-
-      // 3 crisp rectangular lower chest ventilation louvers
-      [-0.80, -0.92, -1.04].forEach((vy) => {
-        const vent = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.045, 0.04), gunmetalMat);
-        vent.position.set(0, vy, 0.43);
-        botObj.add(vent);
+      // 4 Radial armor shield plates that expand outward as the vault unlocks on scroll
+      const shieldGeo = new THREE.BoxGeometry(0.46, 0.14, 0.12);
+      [0, Math.PI / 2, Math.PI, Math.PI * 1.5].forEach((ang) => {
+        const shield = new THREE.Mesh(shieldGeo, carbonMat);
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.04, 0.14), crimsonGlowMat);
+        shield.add(trim);
+        shield.userData = { ang };
+        shield.position.set(Math.cos(ang) * 1.58, Math.sin(ang) * 1.58, 0.16);
+        shield.rotation.z = ang + Math.PI / 2;
+        vaultObj.add(shield);
+        vaultShields.push(shield);
       });
 
-      // Boxy dark-metal neck block
-      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.24, 0.44), gunmetalMat);
-      neck.position.y = -0.02;
-      botObj.add(neck);
+      // Center Heavy Machined Cyber-Padlock Core
+      const lockBody = makeChamferBox(1.04, 0.90, 0.44, 0.08, carbonMat);
+      lockBody.position.y = -0.22;
+      vaultObj.add(lockBody);
 
-      // Square waist block + twin stubby square leg pods underneath (solid boxy stance!)
-      const waist = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.20, 0.66), gunmetalMat);
-      waist.position.y = -1.34;
-      botObj.add(waist);
+      // Front metallic face plate cleanly offset forward (z = +0.23)
+      const lockFace = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.70, 0.04), gunmetalMat);
+      lockFace.position.set(0, -0.22, 0.23);
+      vaultObj.add(lockFace);
 
-      [-0.31, 0.31].forEach((lx) => {
-        const leg = makeChamferBox(0.36, 0.46, 0.50, 0.04, carbonMat);
-        leg.position.set(lx, -1.68, 0.02);
-        botObj.add(leg);
-        const bootTrim = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.06, 0.52), crimsonMat);
-        bootTrim.position.set(lx, -1.89, 0.02);
-        botObj.add(bootTrim);
-      });
+      // Glowing crimson keyhole core (cleanly proud of face plate at z = +0.26)
+      vaultCoreLed = new THREE.Group();
+      vaultCoreLed.position.set(0, -0.22, 0.26);
+      vaultCoreLed.add(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.03, 20).rotateX(Math.PI / 2), crimsonGlowMat));
+      const keySlot = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.22, 0.03), crimsonGlowMat);
+      keySlot.position.y = -0.14;
+      vaultCoreLed.add(keySlot);
+      vaultObj.add(vaultCoreLed);
 
-      // 2) Square CRT Monitor Head Group (at y = +0.72)
-      botHead = new THREE.Group();
-      botHead.position.y = 0.72;
-      botObj.add(botHead);
+      // Heavy Brushed-Steel U-Shackle (lifts & pivots open as you scroll!)
+      vaultShackle = new THREE.Group();
+      vaultShackle.position.set(-0.28, 0.20, 0); // pivot around left shackle leg!
+      const archCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, -0.10, 0),
+        new THREE.Vector3(0, 0.42, 0),
+        new THREE.Vector3(0.12, 0.62, 0),
+        new THREE.Vector3(0.44, 0.62, 0),
+        new THREE.Vector3(0.56, 0.42, 0),
+        new THREE.Vector3(0.56, 0.02, 0)
+      ]);
+      const shackleMesh = new THREE.Mesh(new THREE.TubeGeometry(archCurve, 28, 0.075, 14, false), aluminumMat);
+      vaultShackle.add(shackleMesh);
+      vaultObj.add(vaultShackle);
 
-      // Outer boxy ceramic-white monitor casing (w=1.60, h=1.24, d=1.12)
-      const headMain = makeChamferBox(1.60, 1.24, 1.12, 0.08, whiteGloss);
-      botHead.add(headMain);
-
-      // Crisp dark bezel frame protruding cleanly on the front (z = +0.55)
-      const screenBacking = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.88, 0.06), visorGlass);
-      screenBacking.position.set(0, 0.04, 0.56);
-      botHead.add(screenBacking);
-
-      // Thin mechanical bezel borders framing the square CRT screen
-      const topBez = new THREE.Mesh(new THREE.BoxGeometry(1.40, 0.06, 0.09), gunmetalMat);
-      topBez.position.set(0, 0.50, 0.57);
-      const botBez = topBez.clone();
-      botBez.position.y = -0.42;
-      const leftBez = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.96, 0.09), gunmetalMat);
-      leftBez.position.set(-0.68, 0.04, 0.57);
-      const rightBez = leftBez.clone();
-      rightBez.position.x = 0.68;
-      botHead.add(topBez, botBez, leftBez, rightBez);
-
-      // Expressive sharp square pixel LED eyes (blink smoothly!) + square digital mouth prompt
-      [-0.30, 0.30].forEach((ex) => {
-        const eye = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.26, 0.03), crimsonGlowMat);
-        eye.position.set(ex, 0.12, 0.60);
-        botHead.add(eye);
-        botEyes.push(eye);
-      });
-      const mouthBar = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.055, 0.03), whiteGlowMat);
-      mouthBar.position.set(0, -0.18, 0.60);
-      botHead.add(mouthBar);
-
-      // Boxy angular over-ear studio headphones (square-U crimson bridge + rectangular earcups)
-      const hbTop = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.12, 0.24), crimsonMat);
-      hbTop.position.set(0, 0.72, 0);
-      const hbLeft = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.74, 0.22), crimsonMat);
-      hbLeft.position.set(-0.88, 0.38, 0);
-      const hbRight = hbLeft.clone();
-      hbRight.position.x = 0.88;
-      botHead.add(hbTop, hbLeft, hbRight);
-
-      [-0.92, 0.92].forEach((sx) => {
-        const earCup = makeChamferBox(0.24, 0.62, 0.58, 0.04, carbonMat);
-        earCup.position.set(sx, 0.02, 0);
-        botHead.add(earCup);
-
-        const earLed = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.36, 0.08), crimsonGlowMat);
-        earLed.position.set(sx + (sx > 0 ? 0.13 : -0.13), 0.02, 0);
-        botHead.add(earLed);
-      });
-
-      // Vertical square-base radio antenna on top-right
-      const antBase = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.16), gunmetalMat);
-      antBase.position.set(0.46, 0.65, -0.24);
-      const antMast = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.44, 0.045), aluminumMat);
-      antMast.position.set(0.46, 0.88, -0.24);
-      const antCube = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.11), crimsonGlowMat);
-      antCube.position.set(0.46, 1.12, -0.24);
-      botHead.add(antBase, antMast, antCube);
-
-      // 3) Boxy articulated arms + rectangular CTF flag banner (zero triangles!)
-      botLeftHand = new THREE.Group();
-      botLeftHand.position.set(-0.84, -0.58, 0.05);
-      const lShoulder = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.34), gunmetalMat);
-      const lArm = makeChamferBox(0.24, 0.64, 0.26, 0.03, whiteGloss);
-      lArm.position.set(-0.04, -0.44, 0.08);
-      const lHand = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.28), carbonMat);
-      lHand.position.set(-0.04, -0.82, 0.12);
-      botLeftHand.add(lShoulder, lArm, lHand);
-      botObj.add(botLeftHand);
-
-      botRightHand = new THREE.Group();
-      botRightHand.position.set(0.84, -0.58, 0.05);
-      const rShoulder = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.34), gunmetalMat);
-      const rArm = makeChamferBox(0.24, 0.60, 0.26, 0.03, whiteGloss);
-      rArm.position.set(0.06, -0.36, 0.16);
-      rArm.rotation.x = -0.35;
-      const rHand = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.28), carbonMat);
-      rHand.position.set(0.08, -0.64, 0.32);
-      botRightHand.add(rShoulder, rArm, rHand);
-
-      // Vertical pole + CRISP RECTANGULAR CRIMSON CTF FLAG (no triangle!)
-      const pole = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.92, 0.05), aluminumMat);
-      pole.position.set(0.08, 0.14, 0.32);
-      botRightHand.add(pole);
-
-      const flagGroup = new THREE.Group();
-      flagGroup.position.set(0.11, 0.86, 0.32);
-      const flagRect = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.48, 0.04), crimsonMat);
-      flagRect.position.x = 0.42;
-      const flagEmblem = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.052), whiteGloss);
-      flagEmblem.position.set(0.42, 0, 0);
-      const flagCore = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, 0.06), carbonMat);
-      flagCore.position.set(0.42, 0, 0);
-      flagGroup.add(flagRect, flagEmblem, flagCore);
-      botFlag = flagGroup;
-      botRightHand.add(flagGroup);
-      botObj.add(botRightHand);
-
-      botObj.position.set(window.innerWidth < 1000 ? -2.85 : -2.55, 0.22, -41);
-      if (window.innerWidth < 1000) botObj.scale.setScalar(0.8);
-      scene.add(botObj);
+      vaultObj.position.set(window.innerWidth < 1000 ? -2.4 : -2.25, 0.05, -37.5);
+      if (window.innerWidth < 1000) vaultObj.scale.setScalar(0.82);
+      scene.add(vaultObj);
 
       // =========================================================================
-      // E. ARTIFACT 3 — CLEAN 3D OPEN-FRAME SERVER RACK (ZERO Z-FIGHTING!)
+      // E. ARTIFACT 3 — KINETIC 3D OPEN-FRAME SERVER RACK (SLIDING HOT-SWAP BLADES!)
       // =========================================================================
       serverObj = new THREE.Group();
 
@@ -2090,7 +2012,7 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
         serverObj.add(post);
       });
 
-      // Top & bottom frame rails cleanly capping the 4 posts (never touching blades)
+      // Top & bottom frame rails cleanly capping the 4 posts
       [-1.36, 1.36].forEach((fy) => {
         const railF = new THREE.Mesh(new THREE.BoxGeometry(3.04, 0.07, 0.07), gunmetalMat);
         railF.position.set(0, fy, 0.88);
@@ -2103,50 +2025,73 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
         serverObj.add(railF, railB, railL, railR);
       });
 
-      // 3 distinct 1U server blades with wide physical air gaps (y = -0.82, 0, +0.82; height = 0.46)
-      [-0.82, 0, 0.82].forEach((by) => {
-        // Main chassis (z: -0.78..+0.78, x: -1.36..+1.36)
+      // 3 distinct hot-swap 1U server blade groups (physically slide forward on scroll!)
+      [-0.82, 0, 0.82].forEach((by, bIdx) => {
+        const bladeGroup = new THREE.Group();
+        bladeGroup.position.set(0, by, 0);
+        bladeGroup.userData = { idx: bIdx };
+
         const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.72, 0.46, 1.56), carbonMat);
-        chassis.position.y = by;
-        serverObj.add(chassis);
+        bladeGroup.add(chassis);
 
-        // Front anodized bezel plate cleanly forward of chassis (z: +0.80..+0.86, zero overlap!)
+        // Brushed side telescoping rail runners
+        [-1.39, 1.39].forEach((rx) => {
+          const runner = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 1.52), aluminumMat);
+          runner.position.set(rx, 0, 0);
+          bladeGroup.add(runner);
+        });
+
+        // Front anodized bezel plate cleanly forward of chassis (z: +0.80..+0.86)
         const bezel = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.40, 0.06), gunmetalMat);
-        bezel.position.set(0, by, 0.83);
-        serverObj.add(bezel);
+        bezel.position.set(0, 0, 0.83);
+        bladeGroup.add(bezel);
 
-        // Crimson accent strip cleanly mounted ON TOP of bezel front (z: +0.885, height 0.05)
-        const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.05, 0.03), crimsonMat);
-        stripe.position.set(0.62, by, 0.885);
-        serverObj.add(stripe);
+        // Front pull handles on left & right of each blade
+        [-1.24, 1.24].forEach((hx) => {
+          const handle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, 0.10), aluminumMat);
+          handle.position.set(hx, 0, 0.89);
+          bladeGroup.add(handle);
+        });
+
+        // Crimson accent strip cleanly mounted ON TOP of bezel front
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.055, 0.03), crimsonMat);
+        stripe.position.set(0.48, 0, 0.885);
+        bladeGroup.add(stripe);
 
         // 4 distinct status LEDs cleanly offset at z = +0.89
         for (let l = 0; l < 4; l++) {
           const ledMat = new THREE.MeshBasicMaterial({ color: l === 0 ? 0x22c55e : 0xff5763 });
-          const led = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12), ledMat);
-          led.position.set(-1.05 + l * 0.24, by, 0.89);
-          serverObj.add(led);
+          const led = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), ledMat);
+          led.position.set(-0.98 + l * 0.24, 0, 0.89);
+          bladeGroup.add(led);
           serverLeds.push(led);
         }
+
+        serverObj.add(bladeGroup);
+        serverBlades.push(bladeGroup);
       });
 
-      // Curved glowing fiber-optic patch cables looping cleanly down the right rack post
-      const cable1 = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(1.15, 0.82, 0.92),
-        new THREE.Vector3(1.72, 0.45, 0.96),
-        new THREE.Vector3(1.72, -0.45, 0.96),
-        new THREE.Vector3(1.15, -0.82, 0.92)
+      // Curved glowing fiber-optic patch cables + live animated data pulse orbs!
+      cableCurve1 = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(1.48, 0.82, 0.86),
+        new THREE.Vector3(1.88, 0.42, 0.92),
+        new THREE.Vector3(1.88, -0.42, 0.92),
+        new THREE.Vector3(1.48, -0.82, 0.86)
       ]);
-      serverObj.add(new THREE.Mesh(new THREE.TubeGeometry(cable1, 28, 0.032, 10, false), crimsonGlowMat));
+      serverObj.add(new THREE.Mesh(new THREE.TubeGeometry(cableCurve1, 24, 0.028, 10, false), crimsonMat));
 
-      const cable2 = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(1.05, 0.0, 0.92),
-        new THREE.Vector3(1.62, -0.35, 1.02),
-        new THREE.Vector3(1.05, -0.82, 0.94)
+      cableCurve2 = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(1.48, 0.0, 0.86),
+        new THREE.Vector3(1.78, -0.38, 0.98),
+        new THREE.Vector3(1.48, -0.82, 0.88)
       ]);
-      serverObj.add(new THREE.Mesh(new THREE.TubeGeometry(cable2, 22, 0.025, 10, false), whiteGlowMat));
+      serverObj.add(new THREE.Mesh(new THREE.TubeGeometry(cableCurve2, 20, 0.022, 10, false), aluminumMat));
 
-      serverObj.position.set(2.4, 0, -58);
+      pulseDot1 = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), crimsonGlowMat);
+      pulseDot2 = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), whiteGlowMat);
+      serverObj.add(pulseDot1, pulseDot2);
+
+      serverObj.position.set(2.25, 0, -51.0);
       scene.add(serverObj);
 
       // =========================================================================
@@ -2486,46 +2431,82 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
           if (near) m.position.y = m.userData.baseY + Math.sin(elapsed * 1.4 + m.userData.phase) * 0.12;
         }
 
-        // Distance-culled Artifact 1: Triple-Fan GPU (@ z = -24)
+        // Distance-culled Artifact 1: Triple-Fan GPU (@ z = -24) — Sweeping 3D showcase orbit + scroll-revving fans!
         if (gpuObj) {
-          const vis = camZ < 4 && camZ > -38;
+          const vis = camZ < 6 && camZ > -36;
           gpuObj.visible = vis;
           if (vis) {
-            gpuObj.rotation.y = -0.35 + Math.sin(elapsed * 0.9) * 0.22;
-            gpuObj.rotation.x = Math.cos(elapsed * 0.7) * 0.09;
-            gpuObj.position.y = 0.05 + Math.sin(elapsed * 1.5) * 0.16;
-            for (let f = 0; f < gpuFans.length; f++) gpuFans[f].rotation.z -= dt * 7.8;
+            const gpuP = norm(p, 0.19, 0.41);
+            // Swoops smoothly in from side profile -> 3/4 front showcase -> angled top reveal
+            gpuObj.position.x = 2.95 - Math.sin(gpuP * Math.PI) * 0.85;
+            gpuObj.position.y = 0.05 + Math.sin(elapsed * 1.4) * 0.14;
+            gpuObj.rotation.y = -1.25 + gpuP * 1.75 + mouse.x * 0.22;
+            gpuObj.rotation.x = -0.22 + Math.sin(gpuP * Math.PI) * 0.34 - mouse.y * 0.15;
+            gpuObj.rotation.z = Math.sin(gpuP * Math.PI) * 0.08;
+            const fanRpm = 9.0 + Math.min(22, Math.abs(smoothVel) * 0.55);
+            for (let f = 0; f < gpuFans.length; f++) gpuFans[f].rotation.z -= dt * fanRpm;
           }
         }
 
-        // Distance-culled Artifact 2: Square Boxy CTF Bot (@ z = -41)
-        if (botObj) {
-          const vis = camZ < -12 && camZ > -56;
-          botObj.visible = vis;
+        // Distance-culled Artifact 2: Kinetic 3D Cryptographic Cipher Vault (@ z = -37.5) — Rings align & padlock unlocks on scroll!
+        if (vaultObj) {
+          const vis = camZ < -10 && camZ > -52;
+          vaultObj.visible = vis;
           if (vis) {
-            botObj.position.y = 0.22 + Math.sin(elapsed * 1.8) * 0.16;
-            botObj.rotation.y = 0.36 + Math.sin(elapsed * 0.85) * 0.22;
-            if (botHead) {
-              botHead.rotation.y = mouse.x * 0.22;
-              botHead.rotation.x = mouse.y * 0.12;
-              botHead.rotation.z = Math.sin(elapsed * 1.2) * 0.04;
+            const vP = norm(p, 0.36, 0.55);
+            const unlock = norm(vP, 0.22, 0.72);
+            const easeUnlock = 1 - Math.pow(1 - unlock, 3);
+
+            vaultObj.position.x = (window.innerWidth < 1000 ? -2.4 : -2.25) + Math.sin(vP * Math.PI) * 0.35;
+            vaultObj.position.y = 0.05 + Math.sin(elapsed * 1.6) * 0.16;
+            vaultObj.rotation.y = -0.45 + vP * 1.15 + mouse.x * 0.25;
+            vaultObj.rotation.x = 0.15 - vP * 0.22 - mouse.y * 0.15;
+
+            // Counter-rotating gyroscopic cipher rings
+            vaultRingOuter.rotation.z = elapsed * 0.55 + vP * 2.2;
+            vaultRingOuter.rotation.x = (1 - easeUnlock) * 0.55 + Math.sin(elapsed * 0.7) * 0.12;
+            vaultRingMid.rotation.z = -elapsed * 0.85 - vP * 3.0;
+            vaultRingMid.rotation.y = (1 - easeUnlock) * 0.75 + Math.cos(elapsed * 0.9) * 0.15;
+            vaultRingInner.rotation.z = elapsed * 1.25 + vP * 3.6;
+
+            // Armor shields expand radially as the vault unlocks
+            const shieldRad = 1.56 + easeUnlock * 0.42;
+            for (let s = 0; s < vaultShields.length; s++) {
+              const sh = vaultShields[s];
+              const a = sh.userData.ang + elapsed * 0.25;
+              sh.position.set(Math.cos(a) * shieldRad, Math.sin(a) * shieldRad, 0.16 + easeUnlock * 0.22);
+              sh.rotation.z = a + Math.PI / 2;
             }
-            const eyeScaleY = (elapsed % 3.6) > 3.46 ? 0.12 : 1.0;
-            botEyes[0].scale.y = eyeScaleY;
-            botEyes[1].scale.y = eyeScaleY;
-            if (botLeftHand) botLeftHand.rotation.x = Math.sin(elapsed * 2.1) * 0.12;
-            if (botRightHand) botRightHand.rotation.z = Math.sin(elapsed * 1.9) * 0.06;
-            if (botFlag) botFlag.rotation.y = Math.sin(elapsed * 4.8) * 0.16;
+
+            // Heavy steel padlock U-shackle physically lifts & pivots OPEN!
+            vaultShackle.position.y = 0.20 + easeUnlock * 0.34;
+            vaultShackle.rotation.y = easeUnlock * 0.85;
           }
         }
 
-        // Distance-culled Artifact 3: Clean Open-Frame Server Rack (@ z = -58)
+        // Distance-culled Artifact 3: Kinetic Open-Frame Server Rack (@ z = -51) — Hot-swap blades slide out + fiber pulses!
         if (serverObj) {
-          const vis = camZ < -30 && camZ > -76;
+          const vis = camZ < -26 && camZ > -68;
           serverObj.visible = vis;
           if (vis) {
-            serverObj.rotation.y = -0.44 + Math.sin(elapsed * 0.8) * 0.22;
-            serverObj.position.y = Math.sin(elapsed * 1.35) * 0.15;
+            const sP = norm(p, 0.51, 0.70);
+            serverObj.position.x = 2.65 - Math.sin(sP * Math.PI) * 0.55;
+            serverObj.position.y = Math.sin(elapsed * 1.3) * 0.14;
+            serverObj.rotation.y = -1.05 + sP * 1.45 + mouse.x * 0.2;
+            serverObj.rotation.x = 0.16 - sP * 0.24 - mouse.y * 0.12;
+
+            // Staggered hot-swap 1U blade slide-out animation driven by scroll!
+            for (let b = 0; b < serverBlades.length; b++) {
+              const bladeWave = Math.sin(clamp((sP - b * 0.12) / 0.68, 0, 1) * Math.PI);
+              serverBlades[b].position.z = bladeWave * 0.72;
+            }
+
+            // Live data pulses zipping down the curved fiber-optic cables
+            const t1 = (elapsed * 0.65) % 1;
+            const t2 = (elapsed * 0.9 + 0.4) % 1;
+            pulseDot1.position.copy(cableCurve1.getPointAt(t1));
+            pulseDot2.position.copy(cableCurve2.getPointAt(t2));
+
             for (let idx = 0; idx < serverLeds.length; idx++) {
               serverLeds[idx].visible = Math.sin(elapsed * 6 + idx * 1.7) > -0.25;
             }
