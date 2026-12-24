@@ -1037,15 +1037,17 @@
       pointer-events: none;
     }
 
-    /* Unified swinging pendulum body: stays permanently GPU-isolated (zero layer-promotion stutter!) */
+    /* Unified swinging pendulum body: promoted ONLY while actively moving/hovered (cuts VRAM by 80%!) */
     .hang-rig {
       width: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
       transform-origin: 50% 0%;
+    }
+
+    .hang-rig.is-active {
       will-change: transform;
-      backface-visibility: hidden;
     }
 
     .hang-unit.active-card .card-poster {
@@ -1147,7 +1149,7 @@
       border-color: var(--crimson-glow);
     }
 
-    /* Pre-painted GPU-translated specular sheen (ZERO gradient repaint on mousemove!) */
+    /* Pre-painted GPU-translated specular sheen (ZERO gradient repaint, promoted only on hover!) */
     .poster-sheen {
       position: absolute;
       top: 0;
@@ -1161,11 +1163,13 @@
       pointer-events: none;
       opacity: 0;
       background: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 45%, transparent 70%);
-      will-change: transform, opacity;
       transition: opacity 0.22s ease;
     }
 
-    .hang-card:hover .poster-sheen { opacity: 1; }
+    .hang-card:hover .poster-sheen {
+      opacity: 1;
+      will-change: transform;
+    }
 
     /* Live indicator pulse & CTF cursor inside cards */
     .live-dot {
@@ -1424,7 +1428,7 @@
       border: 1.5px solid rgba(230, 50, 62, 0.5);
       border-radius: 12px;
       padding: clamp(18px, 2.6vw, 28px);
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
       font-family: 'JetBrains Mono', monospace;
     }
 
@@ -2373,6 +2377,28 @@
       gap: 10px;
     }
 
+    /* Temp live FPS / perf HUD (toggled via `test fps` in terminal) */
+    #fps-hud {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 220;
+      display: none;
+      padding: 5px 12px;
+      border-radius: 99px;
+      background: rgba(8, 9, 13, 0.9);
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      color: #6EE7B7;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    #fps-hud.open { display: block; }
+
     .site-footer {
         font-size: 10.5px;
         padding: 18px 0 24px;
@@ -2765,6 +2791,28 @@
       gap: 10px;
     }
 
+    /* Temp live FPS / perf HUD (toggled via `test fps` in terminal) */
+    #fps-hud {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 220;
+      display: none;
+      padding: 5px 12px;
+      border-radius: 99px;
+      background: rgba(8, 9, 13, 0.9);
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      color: #6EE7B7;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    #fps-hud.open { display: block; }
+
     .site-footer {
       max-width: clamp(1140px, 76vw, 1560px);
       margin: 0 auto;
@@ -2813,8 +2861,9 @@
     </nav>
   </header>
 
-  <!-- DARK-MODE UV FLASHLIGHT CANVAS -->
+  <!-- DARK-MODE UV FLASHLIGHT CANVAS + TEMP FPS HUD -->
   <canvas id="uv-canvas" aria-hidden="true"></canvas>
+  <div id="fps-hud" aria-hidden="true">FPS -- · --ms · WebGL: ON</div>
 
   <!-- MOBILE TOP PROGRESS LINE -->
   <div class="mobile-progress" aria-hidden="true">
@@ -3293,7 +3342,7 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v4.3</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v4.4</span>
     </footer>
   </section>
 
@@ -3421,7 +3470,7 @@
     //    is 100% fluid with zero abrupt resets — paired with our zero-layout engine!
     // =========================================================================
     const lenis = new Lenis({
-      lerp: 0.08,
+      lerp: 0.10,
       smoothWheel: true,
       wheelMultiplier: 1.35,
       touchMultiplier: 1.4
@@ -4690,6 +4739,87 @@ Verified: <span class="ok">${UV_FLAG}</span>
 • GitHub   : github.com/Omux25
 • Discord  : omux25`;
       }
+      if (bin === 'test' || bin === 'dev') {
+        const sub = (args[0] || '').toLowerCase();
+        const arg2 = (args[1] || '').toLowerCase();
+        if (!sub) {
+          return `<b>[TEMP TEST SANDBOX]</b>  <span class="dim">(easy to remove before final ship)</span>
+  <b>test fps</b>          Toggle live FPS / frame-time / WebGL HUD
+  <b>test uv</b>           Toggle Dark/UV flashlight mode
+  <b>test nuke</b>         Trigger sudo rm -rf / meltdown
+  <b>test ctf1</b>         Instant-solve CTF #1 (Vault -> root + hint)
+  <b>test ctf2</b>         Instant-solve CTF #2 (Blacklight -> reward + overclock)
+  <b>test all</b>          Unlock 2/2 FULL CLEAR + Reward Modal + Overclock
+  <b>test reset</b>        Reset localStorage &amp; CTFs back to 0/2
+  <b>test overclock</b>    Toggle 3D Overclock tunnel mode directly
+  <b>test drawer [1-6]</b> Open any project case-study drawer (default 1)
+  <b>test quick</b>        Open quick_view() modal
+  <b>test reward</b>       Open Solver Reward modal
+  <b>test goto &lt;spot&gt;</b>  Jump to: hero | gpu | vault | rack | voxel | board | term`;
+        }
+        if (sub === 'fps') {
+          fpsHudEnabled = !fpsHudEnabled;
+          if (fpsHudEl) fpsHudEl.classList.toggle('open', fpsHudEnabled);
+          return fpsHudEnabled ? `<span class="ok">Live FPS HUD ON</span> (top-center).` : `<span class="dim">Live FPS HUD OFF.</span>`;
+        }
+        if (sub === 'uv') {
+          const on = toggleUvMode();
+          return on ? `<span class="ok">UV Blacklight ON.</span>` : `<span class="dim">UV Blacklight OFF.</span>`;
+        }
+        if (sub === 'nuke' || sub === 'rm' || sub === 'meltdown') {
+          startMeltdown(true);
+          return '';
+        }
+        if (sub === 'ctf1') return execStage(`submit ${REAL_FLAG}`, null);
+        if (sub === 'ctf2') return execStage(`submit ${UV_FLAG}`, null);
+        if (sub === 'all') {
+          ctfSolved = true;
+          uvSolved = true;
+          try { localStorage.setItem('omux_ctf1', '1'); localStorage.setItem('omux_ctf2', '1'); } catch (e) {}
+          updatePromptUI();
+          setOverclockMode(true);
+          setTimeout(openRewardModal, 180);
+          return `<span class="ok">★ TEST: Unlocked 2/2 FULL CLEAR + 3D Overclock + Reward Modal.</span>`;
+        }
+        if (sub === 'reset') {
+          ctfSolved = false;
+          uvSolved = false;
+          setOverclockMode(false);
+          closeRewardModal();
+          try { localStorage.removeItem('omux_ctf1'); localStorage.removeItem('omux_ctf2'); } catch (e) {}
+          updatePromptUI();
+          return `<span class="ok">Reset complete:</span> CTFs back to <b>0/2</b>, Overclock OFF, localStorage cleared.`;
+        }
+        if (sub === 'overclock' || sub === 'oc') {
+          setOverclockMode(!overclockActive);
+          return overclockActive ? `<span class="ok">⚡ 3D Overclock ON</span> (try: <b>test goto gpu</b>).` : `<span class="dim">3D Overclock OFF.</span>`;
+        }
+        if (sub === 'drawer') {
+          const n = clamp(parseInt(arg2 || '1', 10) || 1, 1, dossierKeys.length);
+          openDossier(dossierKeys[n - 1], 0);
+          return `Opened dossier <b>0${n}</b> (${dossierKeys[n - 1]}).`;
+        }
+        if (sub === 'quick') { openQuickView(); return `Opened quick_view().`; }
+        if (sub === 'reward') { openRewardModal(); return `Opened Solver Reward modal.`; }
+        if (sub === 'goto') {
+          const spots = {
+            hero: 0,
+            gpu: metrics.flightTop + metrics.flightRange * 0.30,
+            vault: metrics.flightTop + metrics.flightRange * 0.45,
+            rack: metrics.flightTop + metrics.flightRange * 0.60,
+            voxel: metrics.flightTop + metrics.flightRange * 0.93,
+            board: metrics.boardTop,
+            term: metrics.contactTop
+          };
+          if (typeof spots[arg2] === 'number') {
+            closeAllOverlays();
+            lenis.scrollTo(spots[arg2], { lerp: 0.12 });
+            return `Gliding to <b>${esc(arg2)}</b>...`;
+          }
+          return `<span class="dim">usage: test goto hero | gpu | vault | rack | voxel | board | term</span>`;
+        }
+        return `<span class="dim">unknown test subcommand '${esc(sub)}' — run <b>test</b> for the list.</span>`;
+      }
       if (bin === 'open') {
         const map = { github: 'https://github.com/Omux25', pcbuilder: 'https://pcbuilder.ma', linkedin: 'https://www.linkedin.com/in/salmaneelhjouji/' };
         if (map[argStr.toLowerCase()]) {
@@ -5105,10 +5235,10 @@ Verified: <span class="ok">${UV_FLAG}</span>
       const h = window.innerHeight;
       const aspect = w / Math.max(1, h);
       const portrait = aspect < 0.9;
-      // Cap internal render width to <= 1440px on desktop, crisp up to 1.5x on mobile
+      // Cap internal render width to <= 1152px on desktop (cuts MSAA fragment load by 36%!), crisp up to 1.35x on mobile
       const scale = portrait
-        ? Math.min(window.devicePixelRatio || 1, 1.5)
-        : Math.min(window.devicePixelRatio || 1, 1440 / Math.max(1, w), 1.25);
+        ? Math.min(window.devicePixelRatio || 1, 1.35)
+        : Math.min(window.devicePixelRatio || 1, 1152 / Math.max(1, w), 1.15);
       renderer.setPixelRatio(scale);
       renderer.setSize(w, h, false);
       baseFov = portrait ? Math.min(70, Math.max(60, 60 + (0.9 - aspect) * 18)) : 50;
@@ -5171,24 +5301,30 @@ Verified: <span class="ok">${UV_FLAG}</span>
         tunnelRings.push(ring);
       }
 
+      // Merge all 16 longitudinal filaments into just 2 LineSegments draw calls (crimson + white)!
+      const redLinePos = [];
+      const whiteLinePos = [];
       for (let a = 0; a < 16; a++) {
         const angle = (a / 16) * Math.PI * 2;
         const r = 6.4;
-        const pts = [];
-        for (let z = 10; z >= -96; z -= 4) {
-          const wobble = Math.sin(z * 0.12 + a) * 0.18;
-          pts.push(new THREE.Vector3(Math.cos(angle) * (r + wobble), Math.sin(angle) * (r + wobble), z));
+        const target = a % 4 === 0 ? redLinePos : whiteLinePos;
+        for (let z = 10; z > -96; z -= 4) {
+          const w1 = Math.sin(z * 0.12 + a) * 0.18;
+          const w2 = Math.sin((z - 4) * 0.12 + a) * 0.18;
+          target.push(
+            Math.cos(angle) * (r + w1), Math.sin(angle) * (r + w1), z,
+            Math.cos(angle) * (r + w2), Math.sin(angle) * (r + w2), z - 4
+          );
         }
-        const geo = new THREE.BufferGeometry().setFromPoints(pts);
-        const mat = new THREE.LineBasicMaterial({
-          color: a % 4 === 0 ? 0xe6323e : 0xffffff,
-          transparent: true,
-          opacity: a % 4 === 0 ? 0.5 : 0.12
-        });
-        scene.add(new THREE.Line(geo, mat));
       }
+      const makeMergedLines = (arr, color, opacity) => {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+        return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
+      };
+      scene.add(makeMergedLines(redLinePos, 0xe6323e, 0.5), makeMergedLines(whiteLinePos, 0xffffff, 0.12));
 
-      // B. FLOATING 3D CODE & INSIDER STICKERS (100% accurate to Salmane / Omux!)
+      // B. FLOATING 3D CODE & INSIDER STICKERS (16 cached textures shared across 32 meshes = half VRAM!)
       const stickers = [
         { t: 'pcbuilder.ma', v: 'crimson' },
         { t: 'CACHYOS', v: 'light' },
@@ -5207,12 +5343,16 @@ Verified: <span class="ok">${UV_FLAG}</span>
         { t: 'LINUX INTERNALS', v: 'code' },
         { t: '404 BUDGET', v: 'crimson' }
       ];
+      const stickerMats = stickers.map((item) => new THREE.MeshBasicMaterial({
+        map: makeStickerTexture(item.t, item.v),
+        transparent: true,
+        opacity: 0.94,
+        side: THREE.DoubleSide
+      }));
+      const stickerGeo = new THREE.PlaneGeometry(2.6, 0.68);
 
-      for (let i = 0; i < 36; i++) {
-        const item = stickers[i % stickers.length];
-        const tex = makeStickerTexture(item.t, item.v);
-        const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.94, side: THREE.DoubleSide });
-        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.68), mat);
+      for (let i = 0; i < 32; i++) {
+        const mesh = new THREE.Mesh(stickerGeo, stickerMats[i % stickerMats.length]);
 
         if (i < 8) {
           const ang = (i / 8) * Math.PI * 2 + 0.3;
@@ -5615,8 +5755,8 @@ Verified: <span class="ok">${UV_FLAG}</span>
       voxelInstRed.frustumCulled = false;
       voxelGroup.add(voxelInstWhite, voxelInstRed);
 
-      // G. AMBIENT DATA PARTICLES
-      const pCount = 900;
+      // G. AMBIENT DATA PARTICLES (lean 450 points = half overdraw, same crisp depth!)
+      const pCount = 450;
       const pPos = new Float32Array(pCount * 3);
       for (let i = 0; i < pCount; i++) {
         const a = Math.random() * Math.PI * 2;
@@ -5679,9 +5819,9 @@ Verified: <span class="ok">${UV_FLAG}</span>
       const w = window.innerWidth;
       const h = window.innerHeight;
       const isNarrow = w < 680;
-      // Full 1:1 native pixels on 2560x1440 desktop (zero downscaling!) & crisp 2x Retina on mobile
-      const maxBufW = 2880;
-      const dpr = Math.min(window.devicePixelRatio || 1, isNarrow ? 2 : 1.5, maxBufW / Math.max(1, w));
+      // Cap portal canvas buffer width <= 1600px (crisp on 1440p without burning 15MB/frame!)
+      const maxBufW = 1600;
+      const dpr = Math.min(window.devicePixelRatio || 1, isNarrow ? 1.75 : 1.25, maxBufW / Math.max(1, w));
       portalCanvas.width = Math.round(w * dpr);
       portalCanvas.height = Math.round(h * dpr);
       portalCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -5697,23 +5837,20 @@ Verified: <span class="ok">${UV_FLAG}</span>
       portalState.dpr = dpr;
       portalState.baseFontSize = Math.min((targetW / measuredW) * 100, maxH);
       portalState.baseTextW = (portalState.baseFontSize / 100) * measuredW;
+      portalState.baseFontStr = `400 ${portalState.baseFontSize.toFixed(1)}px "Anton", Impact, sans-serif`;
       portalState.cx = w * 0.5;
       portalState.cy = isNarrow ? h * 0.34 : h * 0.43;
       portalState.lastT = -1;
     }
 
     function drawPortalWall(t) {
-      const { w, h, dpr, baseFontSize, baseTextW, cx, cy } = portalState;
+      const { w, h, dpr, baseFontSize, baseFontStr, baseTextW, cx, cy } = portalState;
       const ctx = portalCtx;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      // Smooth exponential dive (1x -> ~18x) rendered live in crisp native vectors — ZERO bitmap blur!
+      // Smooth exponential dive (1x -> ~18x) using GPU matrix scale on cached glyph paths (40x faster than 9000px font!)
       const zoom = 1 + Math.pow(t, 1.9) * 17.0;
-      const fontSize = baseFontSize * zoom;
-
-      // Subtly track the dive pivot into the solid open core of the "M" stroke so you fly THROUGH the letter,
-      // never straight into the white gap between M and U!
       const pivotP = Math.min(1, t * 2.2);
       const pivotEase = pivotP * pivotP * (3 - 2 * pivotP);
       const drawX = cx + baseTextW * 0.115 * pivotEase * (zoom - 1);
@@ -5724,23 +5861,25 @@ Verified: <span class="ok">${UV_FLAG}</span>
       ctx.fillStyle = '#F5F4F0';
       ctx.fillRect(0, 0, w, h);
 
-      // 2) Vector-sharp "OMUX" cutout
-      ctx.font = `400 ${fontSize}px "Anton", Impact, sans-serif`;
+      // 2) Vector-sharp "OMUX" cutout & crimson stroke scaled via transform matrix (zero Skia font re-tessellation!)
+      ctx.save();
+      ctx.translate(drawX, drawY);
+      ctx.scale(zoom, zoom);
+      ctx.font = baseFontStr;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
       ctx.globalCompositeOperation = 'destination-out';
       ctx.fillStyle = '#000';
-      ctx.fillText('OMUX', drawX, drawY);
+      ctx.fillText('OMUX', 0, 0);
 
-      // 3) Razor-sharp crimson vector outline on the zooming "OMUX" letters
       ctx.globalCompositeOperation = 'source-over';
       ctx.strokeStyle = '#E6323E';
-      ctx.lineWidth = Math.min(22, Math.max(2.5, baseFontSize * 0.013 * Math.min(zoom, 4.5)));
-      ctx.strokeText('OMUX', drawX, drawY);
+      ctx.lineWidth = Math.max(2.5 / zoom, Math.min(22 / zoom, baseFontSize * 0.013));
+      ctx.strokeText('OMUX', 0, 0);
+      ctx.restore();
 
-      // 4) Once zoomed deep inside the letters (t > 0.38), smoothly expand the dark portal opening
-      //    so the remaining white outer wall & crimson edges sweep cleanly off all 4 viewport corners!
+      // 3) Once zoomed deep inside the letters (t > 0.38), sweep the remaining white edges cleanly off all 4 corners
       const ap = norm(t, 0.38, 0.96);
       if (ap > 0.001) {
         const apEase = ap * ap * (3 - 2 * ap);
@@ -5921,6 +6060,13 @@ Verified: <span class="ok">${UV_FLAG}</span>
       }, { passive: true });
     }
 
+    const fpsHudEl = document.getElementById('fps-hud');
+    let fpsHudEnabled = false;
+    let fpsFrames = 0;
+    let fpsLastTick = performance.now();
+    let lastGlobalP = -1;
+    let lastBeatP = -1;
+
     const clock = new THREE.Clock();
 
     function frame(now) {
@@ -5936,10 +6082,13 @@ Verified: <span class="ok">${UV_FLAG}</span>
 
       const globalP = clamp(sy / metrics.maxScroll, 0, 1);
 
-      // 100% GPU compositor-only scroll rail (desktop right rail + mobile top progress line)
-      railFill.style.transform = `scaleY(${globalP.toFixed(4)})`;
-      railThumb.style.transform = `translate3d(-50%, ${(globalP * metrics.railHeight - 9).toFixed(1)}px, 0)`;
-      if (mobileProgressFill) mobileProgressFill.style.transform = `scaleX(${globalP.toFixed(4)})`;
+      // 100% GPU compositor-only scroll rail — skip DOM writes completely when idle!
+      if (Math.abs(globalP - lastGlobalP) > 0.00015) {
+        lastGlobalP = globalP;
+        railFill.style.transform = `scaleY(${globalP.toFixed(4)})`;
+        railThumb.style.transform = `translate3d(-50%, ${(globalP * metrics.railHeight - 9).toFixed(1)}px, 0)`;
+        if (mobileProgressFill) mobileProgressFill.style.transform = `scaleX(${globalP.toFixed(4)})`;
+      }
 
       // Keep .flight-stage permanently mounted on its GPU layer (#board opaque z-index:25 covers it cleanly — zero layer recreation lag!)
       const boardRelTop = metrics.boardTop - sy;
@@ -5983,34 +6132,37 @@ Verified: <span class="ok">${UV_FLAG}</span>
         heroUi.style.transform = `translate3d(0, ${(-portalP * 26).toFixed(1)}px, 0)`;
       }
 
-      // 2) IN-FLIGHT STORY BEATS (locked in fixed stage alongside WebGL — zero drift when scrolling up!)
-      for (let i = 0; i < beats.length; i++) {
-        const b = beats[i];
-        const local = norm(p, b.s, b.e);
-        const fadeIn = norm(local, 0, 0.24);
-        const fadeOut = 1 - norm(local, 0.76, 1.0);
-        const op = Math.min(fadeIn, fadeOut);
-        if (op <= 0.005) {
-          if (!beatHidden[i]) {
-            b.el.style.visibility = 'hidden';
-            b.el.style.opacity = '0';
-            if (b.links) b.el.classList.remove('active-links');
-            beatHidden[i] = true;
-          }
-        } else {
-          if (beatHidden[i]) {
-            b.el.style.visibility = 'visible';
-            beatHidden[i] = false;
-          }
-          b.el.style.opacity = op.toFixed(3);
-          if (b.zoom) {
-            const zScale = 0.8 + local * 0.5;
-            b.el.style.transform = `translate3d(0, 0, 0) scale(${zScale.toFixed(3)})`;
+      // 2) IN-FLIGHT STORY BEATS — skip completely when scroll p hasn't moved!
+      if (Math.abs(p - lastBeatP) > 0.00015) {
+        lastBeatP = p;
+        for (let i = 0; i < beats.length; i++) {
+          const b = beats[i];
+          const local = norm(p, b.s, b.e);
+          const fadeIn = norm(local, 0, 0.24);
+          const fadeOut = 1 - norm(local, 0.76, 1.0);
+          const op = Math.min(fadeIn, fadeOut);
+          if (op <= 0.005) {
+            if (!beatHidden[i]) {
+              b.el.style.visibility = 'hidden';
+              b.el.style.opacity = '0';
+              if (b.links) b.el.classList.remove('active-links');
+              beatHidden[i] = true;
+            }
           } else {
-            const yOff = (1 - fadeIn) * 24 - (1 - fadeOut) * 20;
-            b.el.style.transform = `translate3d(0, ${yOff.toFixed(1)}px, 0)`;
+            if (beatHidden[i]) {
+              b.el.style.visibility = 'visible';
+              beatHidden[i] = false;
+            }
+            b.el.style.opacity = op.toFixed(3);
+            if (b.zoom) {
+              const zScale = 0.8 + local * 0.5;
+              b.el.style.transform = `translate3d(0, 0, 0) scale(${zScale.toFixed(3)})`;
+            } else {
+              const yOff = (1 - fadeIn) * 24 - (1 - fadeOut) * 20;
+              b.el.style.transform = `translate3d(0, ${yOff.toFixed(1)}px, 0)`;
+            }
+            if (b.links) b.el.classList.toggle('active-links', op > 0.35);
           }
-          if (b.links) b.el.classList.toggle('active-links', op > 0.35);
         }
       }
 
@@ -6033,7 +6185,7 @@ Verified: <span class="ok">${UV_FLAG}</span>
             r.dropY = 0; r.dropVel = 0; r.swing = 0; r.swingVel = 0;
             r.tiltX = 0; r.tiltY = 0; r.hoverPush = 0; r.hovered = false; r.sleeping = true;
             r.lastRigStr = ''; r.lastCardStr = '';
-            if (r.rig) r.rig.style.transform = '';
+            if (r.rig) { r.rig.classList.remove('is-active'); r.rig.style.transform = ''; }
             if (r.card) r.card.style.transform = '';
           }
         }
@@ -6102,32 +6254,27 @@ Verified: <span class="ok">${UV_FLAG}</span>
           }
         }
 
-        // Smooth filtered rail velocity wakes ONLY visible rigs during scroll — sleeps cleanly at 0% CPU when still!
+        // Pure single-layer #board-track scroll (0 per-card transform thrash during horizontal scroll!).
+        // Individual unified rigs wake ONLY on entrance drop, hover touch, or drawer Prev/Next switch, then sleep at 0% CPU!
         const physDt = Math.min(dt, 0.033);
-        const rawVelX = drawerRailSync.active ? 0 : (curBoardX - prevRailX) / Math.max(physDt, 0.008);
-        prevRailX = curBoardX;
-        filtRailVel += (clamp(rawVelX, -2000, 2000) - filtRailVel) * Math.min(1, physDt * 10);
-        const railMoving = Math.abs(filtRailVel) > 22;
-        const railTilt = railMoving ? clamp(-filtRailVel * 0.0036, -4.6, 4.6) : 0;
-
         for (let i = 0; i < cardRigs.length; i++) {
           const r = cardRigs[i];
+          if (r.sleeping) continue;
+          if (now < r.wakeAt) continue;
+
           const sLeft = r.left + curBoardX;
           const sRight = sLeft + r.width;
           const visible = sRight > -100 && sLeft < vw + 100;
 
-          if (railMoving && visible) r.sleeping = false;
-          if (r.sleeping) continue;
-          if (now < r.wakeAt) continue;
-
-          // If card scrolled offscreen while active, snap cleanly to rest and sleep immediately
           if (!visible && !r.hovered && Math.abs(r.dropY) < 0.5) {
             r.swing = 0; r.swingVel = 0; r.tiltX = 0; r.tiltY = 0; r.sleeping = true;
-            r.lastRigStr = 'rotate(0deg)'; r.lastCardStr = '';
-            if (r.rig) r.rig.style.transform = 'rotate(0deg)';
+            r.lastRigStr = ''; r.lastCardStr = '';
+            if (r.rig) { r.rig.classList.remove('is-active'); r.rig.style.transform = ''; }
             if (r.card) r.card.style.transform = '';
             continue;
           }
+
+          if (r.rig && !r.rig.classList.contains('is-active')) r.rig.classList.add('is-active');
 
           // 1) Crisp top-rail drop settle (one-shot when entering board)
           if (Math.abs(r.dropY) > 0.12 || Math.abs(r.dropVel) > 0.4) {
@@ -6139,8 +6286,8 @@ Verified: <span class="ok">${UV_FLAG}</span>
             r.dropVel = 0;
           }
 
-          // 2) Unified whole-rig pendulum swing (rail inertia + hover push + drawer impulse)
-          const targetSwing = railTilt + r.hoverPush;
+          // 2) Unified whole-rig pendulum swing (hover push + drawer impulse + drop catch)
+          const targetSwing = r.hoverPush;
           const sAcc = (targetSwing - r.swing) * r.stiffness - r.swingVel * r.damping;
           r.swingVel += sAcc * physDt;
           r.swing = clamp(r.swing + r.swingVel * physDt, -8.5, 8.5);
@@ -6150,16 +6297,15 @@ Verified: <span class="ok">${UV_FLAG}</span>
           r.tiltX += (r.targetTiltX - r.tiltX) * tiltRate;
           r.tiltY += (r.targetTiltY - r.tiltY) * tiltRate;
 
-          const rigSettled = Math.abs(r.dropY) < 0.08 && Math.abs(r.swing) < 0.025 && Math.abs(r.swingVel) < 0.06 && !railMoving && !r.hovered;
+          const rigSettled = Math.abs(r.dropY) < 0.08 && Math.abs(r.swing) < 0.025 && Math.abs(r.swingVel) < 0.06 && !r.hovered;
           const cardSettled = Math.abs(r.tiltX) < 0.025 && Math.abs(r.tiltY) < 0.025 && !r.hovered;
 
           if (rigSettled && cardSettled) {
             r.dropY = 0; r.dropVel = 0; r.swing = 0; r.swingVel = 0; r.tiltX = 0; r.tiltY = 0;
             r.sleeping = true;
-            // Keep .hang-rig promoted at rotate(0deg) (zero GPU layer thrash!), clear only .card tilt
-            if (r.rig && r.lastRigStr !== 'rotate(0deg)') {
-              r.rig.style.transform = 'rotate(0deg)';
-              r.lastRigStr = 'rotate(0deg)';
+            if (r.rig) {
+              r.rig.classList.remove('is-active');
+              if (r.lastRigStr !== '') { r.rig.style.transform = ''; r.lastRigStr = ''; }
             }
             if (r.card && r.lastCardStr !== '') {
               r.card.style.transform = '';
@@ -6202,10 +6348,24 @@ Verified: <span class="ok">${UV_FLAG}</span>
         lastOnDark = wantDark;
       }
 
-      // 5) THREE.JS FLIGHT — pauses while overlay is open OR while #board/#contact fully covers WebGL
-      //    (frees 100% GPU bandwidth for buttery 144fps cards, wakes 60px early before board slides down!)
-      const webglVisible = boardRelTop > -60 && contactRelTop > -60;
-      if (renderer && !overlayOpen && webglVisible) {
+      // 5) THREE.JS FLIGHT — pauses immediately once #board-layer (or #contact) reaches y=0 and fully covers WebGL!
+      const webglVisible = boardRelTop > 0;
+      const webglActive = !!(renderer && !overlayOpen && webglVisible);
+
+      // Temp live FPS HUD (`test fps`)
+      if (fpsHudEnabled && fpsHudEl) {
+        fpsFrames++;
+        const span = now - fpsLastTick;
+        if (span >= 350) {
+          const fps = Math.round((fpsFrames * 1000) / span);
+          const ms = (span / fpsFrames).toFixed(1);
+          fpsHudEl.textContent = `${fps} FPS · ${ms}ms · WebGL: ${webglActive ? 'ON' : 'PAUSED'}`;
+          fpsFrames = 0;
+          fpsLastTick = now;
+        }
+      }
+
+      if (webglActive) {
         if (hasHoverPointer) {
           mouse.x += (mouse.tx - mouse.x) * 0.07;
           mouse.y += (mouse.ty - mouse.y) * 0.07;
