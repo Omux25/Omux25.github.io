@@ -798,50 +798,8 @@
 
     .finale-caption span { color: var(--crimson-glow); }
 
-    /* Crimson-rimmed Mirror Exit Portal Ring + Event-Horizon Lensing Flash */
-    #exit-portal-ring {
-      position: fixed;
-      left: 50%;
-      top: 50%;
-      width: 100px;
-      height: 100px;
-      margin-left: -50px;
-      margin-top: -50px;
-      border-radius: 50%;
-      border: 2px solid #FF3B4D;
-      box-shadow: 0 0 42px rgba(230, 50, 62, 0.9), 0 0 12px rgba(255, 228, 232, 0.85), inset 0 0 24px rgba(230, 50, 62, 0.5);
-      z-index: 26;
-      pointer-events: none;
-      visibility: hidden;
-      opacity: 0;
-      transform: translate3d(0, 0, 0) scale(0.01);
-      will-change: transform, opacity;
-    }
-
-    #horizon-flash {
-      position: fixed;
-      inset: 0;
-      z-index: 27;
-      pointer-events: none;
-      background: radial-gradient(circle at 50% 50%, rgba(255, 240, 242, 0.92) 0%, rgba(230, 50, 62, 0.68) 26%, rgba(24, 4, 10, 0.3) 65%, transparent 100%);
-      visibility: hidden;
-      opacity: 0;
-      will-change: opacity;
-    }
-
-    #spag-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      height: 100dvh;
-      z-index: 26;
-      pointer-events: none;
-      display: none;
-    }
-
     /* =========================================================
-       SECTION 2: #board (VERTICAL SLIDE-UP TRANSITION + ANTI-DRM-OVERLAY SMEAR FIX)
+       SECTION 2: #board (SEAMLESS HANDOFF FROM GLSL SPACETIME WARP)
     ========================================================= */
     #board {
       position: relative;
@@ -2762,9 +2720,6 @@
        SECTION 2: #board (SCROLL SPACER + MIRROR EXIT PORTAL GALLERY)
   ========================================================= -->
   <section id="board" aria-hidden="true"></section>
-  <div id="exit-portal-ring" aria-hidden="true"></div>
-  <canvas id="spag-canvas" aria-hidden="true"></canvas>
-  <div id="horizon-flash" aria-hidden="true"></div>
 
   <div id="board-layer">
     <div id="board-track">
@@ -3078,7 +3033,7 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v5.6</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v5.7</span>
     </footer>
   </section>
 
@@ -5632,6 +5587,8 @@ ${nextNote}`;
     let voxelGroup, voxelInstWhite, voxelInstRed, voxelDataWhite = [], voxelDataRed = [];
     const voxelDummy = new THREE.Object3D();
     let blackHoleMesh = null, blackHoleMat = null;
+    let rtScene = null, spagPostScene = null, spagPostCam = null, spagPostMat = null;
+    let boardSnapCanvas = null, boardSnapCtx = null, boardSnapTex = null;
     let tunnelRings = [], stars;
     let pulseInstRed = null, pulseInstWhite = null, pulseDataRed = [], pulseDataWhite = [];
     const pulseDummy = new THREE.Object3D();
@@ -5685,6 +5642,12 @@ ${nextNote}`;
         : Math.min(window.devicePixelRatio || 1, 1152 / Math.max(1, w), 1.15);
       renderer.setPixelRatio(scale);
       renderer.setSize(w, h, false);
+      if (rtScene) {
+        rtScene.setSize(Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)));
+      }
+      if (spagPostMat) {
+        spagPostMat.uniforms.uAspect.value = aspect;
+      }
       baseFov = portrait ? Math.min(70, Math.max(60, 60 + (0.9 - aspect) * 18)) : 50;
       if (camera) {
         camera.aspect = aspect;
@@ -6291,7 +6254,7 @@ ${nextNote}`;
             if (r < 1.52 || r > 5.4) return vec3(0.0);
 
             float rIn  = smoothstep(1.52, 1.85, r);
-            float rOut = smoothstep(5.40, 2.05, r);
+            float rOut = 1.0 - smoothstep(2.05, 5.40, r);
             float radial = rIn * rOut;
 
             // Seamless polar swirl using cos/sin coordinates (zero seam line at atan -PI/+PI!)
@@ -6392,7 +6355,7 @@ ${nextNote}`;
             // Filmic tone-mapping
             col = col / (1.0 + col * 0.38);
 
-            float quadFade = smoothstep(0.99, 0.68, edgeDist);
+            float quadFade = 1.0 - smoothstep(0.68, 0.99, edgeDist);
             float lum = max(col.r, max(col.g, col.b));
             float alpha = hitHorizon ? 1.0 : clamp(lum * 1.55 * quadFade, 0.0, 1.0);
             if (hitHorizon) {
@@ -6428,6 +6391,184 @@ ${nextNote}`;
       );
       scene.add(stars);
 
+      // =========================================================================
+      // H. TRUE CONTINUOUS NON-LINEAR GLSL SPACETIME SPAGHETTIFICATION POST-PASS
+      //    Warps the ACTUAL rendered 3D scene (Voxel OMUX + Tunnel + Gargantua)
+      //    pixel-by-pixel into the crimson singularity, then smoothly un-spaghettifies
+      //    a pixel-exact 1:1 snapshot of #board out of curved spacetime — ZERO red CSS
+      //    circles, ZERO separated lines, film-grade even when paused on ANY frame!
+      // =========================================================================
+      const rtW = Math.max(1, Math.round(window.innerWidth * renderer.getPixelRatio()));
+      const rtH = Math.max(1, Math.round(window.innerHeight * renderer.getPixelRatio()));
+      rtScene = new THREE.WebGLRenderTarget(rtW, rtH, {
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        format: THREE.RGBAFormat
+      });
+
+      boardSnapCanvas = document.createElement('canvas');
+      boardSnapCanvas.width = 1280;
+      boardSnapCanvas.height = 720;
+      boardSnapCtx = boardSnapCanvas.getContext('2d');
+      boardSnapTex = new THREE.CanvasTexture(boardSnapCanvas);
+      boardSnapTex.generateMipmaps = false;
+      boardSnapTex.minFilter = THREE.LinearFilter;
+      boardSnapTex.magFilter = THREE.LinearFilter;
+      boardSnapTex.wrapS = THREE.ClampToEdgeWrapping;
+      boardSnapTex.wrapT = THREE.ClampToEdgeWrapping;
+
+      spagPostCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+      spagPostScene = new THREE.Scene();
+      spagPostMat = new THREE.ShaderMaterial({
+        depthTest: false,
+        depthWrite: false,
+        uniforms: {
+          tTunnel: { value: rtScene.texture },
+          tBoard:  { value: boardSnapTex },
+          uExit:   { value: 0 },
+          uTime:   { value: 0 },
+          uAspect: { value: window.innerWidth / Math.max(1, window.innerHeight) }
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = vec4(position.xy, 0.0, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform sampler2D tTunnel;
+          uniform sampler2D tBoard;
+          uniform float uExit;
+          uniform float uTime;
+          uniform float uAspect;
+          varying vec2 vUv;
+
+          float hash21(vec2 p) {
+            p = fract(p * vec2(127.1, 311.7));
+            p += dot(p, p + 34.23);
+            return fract(p.x * p.y);
+          }
+
+          float vnoise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(
+              mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+              mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.y),
+              f.y
+            );
+          }
+
+          float fbm(vec2 p) {
+            float v = 0.0;
+            float a = 0.55;
+            for (int i = 0; i < 3; i++) {
+              v += a * vnoise(p);
+              p = p * 2.05 + vec2(7.3, 11.1);
+              a *= 0.5;
+            }
+            return v;
+          }
+
+          // Sample texture cleanly with graceful edge clamping + dark falloff outside UV bounds
+          vec3 sampleTunnel(vec2 uv) {
+            vec2 c = clamp(uv, 0.001, 0.999);
+            vec3 col = texture2D(tTunnel, c).rgb;
+            float fx = smoothstep(0.0, 0.04, uv.x) * (1.0 - smoothstep(0.96, 1.0, uv.x));
+            float fy = smoothstep(0.0, 0.04, uv.y) * (1.0 - smoothstep(0.96, 1.0, uv.y));
+            return mix(vec3(0.031, 0.035, 0.051), col, fx * fy);
+          }
+
+          vec3 sampleBoard(vec2 uv) {
+            vec2 c = clamp(uv, 0.001, 0.999);
+            return texture2D(tBoard, c).rgb;
+          }
+
+          void main() {
+            vec2 p = vUv - 0.5;
+            vec2 pa = vec2(p.x * uAspect, p.y);
+            float r = length(pa);
+            float ang = atan(pa.y, pa.x);
+
+            // Continuous phase progression:
+            // inP  (0.00 -> 0.54): True non-linear Schwarzschild tidal spaghettification of 3D OMUX + tunnel INTO Gargantua
+            // outP (0.44 -> 0.96): True non-linear inverse tidal un-spaghettification of #board OUT of curved spacetime (ZERO red circle!)
+            float inP  = smoothstep(0.00, 0.54, uExit);
+            float outP = smoothstep(0.44, 0.96, uExit);
+            float pull = inP * inP;
+            float invOut = max(0.0, 1.0 - outP);
+            float unwarp = invOut * invOut;
+
+            // --- 1) SPAGHETTIFIED 3D TUNNEL + VOXEL OMUX ---
+            float rStretchIn = r + pull * 0.72 * pow(max(r, 0.002), 0.36);
+            float swirlIn = pull * 4.4 / (r + 0.22);
+            float dispIn = pull * 0.022 / (r + 0.35);
+
+            vec2 dirInR = vec2(cos(ang - swirlIn), sin(ang - swirlIn));
+            vec2 uvInR = vec2(0.5) + vec2(dirInR.x / uAspect, dirInR.y) * (rStretchIn * (1.0 - dispIn));
+            vec2 uvInG = vec2(0.5) + vec2(dirInR.x / uAspect, dirInR.y) * rStretchIn;
+            vec2 uvInB = vec2(0.5) + vec2(dirInR.x / uAspect, dirInR.y) * (rStretchIn * (1.0 + dispIn));
+
+            vec3 colIn = vec3(
+              sampleTunnel(uvInR).r,
+              sampleTunnel(uvInG).g,
+              sampleTunnel(uvInB).b
+            );
+
+            // Organic relativistic crimson accretion/photon-sphere lensing glow as the singularity deepens
+            float turb = fbm(vec2(cos(ang * 2.0) * 1.4 + uTime * 0.35, sin(ang * 2.0) * 1.4 + r * 3.8 - uTime * 0.7));
+            float horizonR = max(0.02, pull * 0.28 * (1.0 - outP * 0.5));
+            float swallow = (1.0 - smoothstep(horizonR * 0.45, horizonR + 0.06, r)) * pull;
+            colIn *= (1.0 - swallow * 0.96);
+
+            // Soft continuous crimson photon-sphere haze right around the warped throat (NO sharp geometric circle!)
+            float eRing = exp(-abs(r - max(0.06, horizonR)) * (14.0 - pull * 4.0)) * pull * (0.75 + turb * 0.75);
+            vec3 crimsonHot = mix(vec3(0.90, 0.12, 0.20), vec3(1.0, 0.88, 0.90), clamp(eRing * 0.8, 0.0, 1.0));
+            colIn += crimsonHot * eRing * 1.35;
+
+            // --- 2) UN-SPAGHETTIFYING #BOARD GALLERY (CONTINUOUS NON-LINEAR INVERSE WARP — ZERO RED CIRCLE!) ---
+            float rStretchOut = mix(r, pow(max(r, 0.002), 0.36) * 1.18, unwarp);
+            float swirlOut = unwarp * 4.1 / (r + 0.24);
+            float dispOut = unwarp * 0.020 / (r + 0.35);
+
+            vec2 dirOut = vec2(cos(ang + swirlOut), sin(ang + swirlOut));
+            vec2 uvOutR = vec2(0.5) + vec2(dirOut.x / uAspect, dirOut.y) * (rStretchOut * (1.0 - dispOut));
+            vec2 uvOutG = vec2(0.5) + vec2(dirOut.x / uAspect, dirOut.y) * rStretchOut;
+            vec2 uvOutB = vec2(0.5) + vec2(dirOut.x / uAspect, dirOut.y) * (rStretchOut * (1.0 + dispOut));
+
+            vec3 colOut = vec3(
+              sampleBoard(uvOutR).r,
+              sampleBoard(uvOutG).g,
+              sampleBoard(uvOutB).b
+            );
+
+            // Organic turbulent spacetime frontier (zero negative/zero pow -> zero NaN on any GPU!)
+            float maxDiag = length(vec2(0.5 * uAspect, 0.5)) + 0.25;
+            float front = mix(-0.14, maxDiag + 0.24, outP * sqrt(max(0.0001, outP))) + (turb - 0.5) * 0.22 * unwarp;
+            float softness = 0.14 + 0.22 * unwarp;
+            float boardMask = (1.0 - smoothstep(front - softness, front + softness, r)) * smoothstep(0.0, 0.16, outP);
+
+            vec3 finalCol = mix(colIn, colOut, boardMask);
+
+            // Soft organic crimson plasma shear right along the folding spacetime frontier (fades completely to 0 as outP -> 1!)
+            float seamWave = max(0.0, sin(clamp(outP, 0.0, 1.0) * 3.14159));
+            float seamGlow = exp(-abs(r - front) * 9.5) * seamWave * (0.55 + turb * 0.85);
+            vec3 seamCol = mix(vec3(0.88, 0.14, 0.22), vec3(1.0, 0.85, 0.88), clamp(seamGlow * 0.75, 0.0, 1.0));
+            finalCol += seamCol * seamGlow * 0.85;
+
+            // Subtle gravitational core luminance bloom right at the inversion midpoint (uExit ~ 0.48)
+            float cb = max(0.0, sin(smoothstep(0.32, 0.66, uExit) * 3.14159));
+            float coreBloom = exp(-r * 5.5) * cb * cb;
+            finalCol += vec3(1.0, 0.72, 0.76) * coreBloom * 0.75;
+
+            gl_FragColor = vec4(finalCol, 1.0);
+          }
+        `
+      });
+      spagPostScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), spagPostMat));
+
       window.addEventListener('resize', setWebGLSize);
     }
 
@@ -6437,104 +6578,118 @@ ${nextNote}`;
     const flightEl = document.getElementById('flight');
     const boardEl = document.getElementById('board');
     const boardLayer = document.getElementById('board-layer');
-    const exitPortalRing = document.getElementById('exit-portal-ring');
-    const spagCanvas = document.getElementById('spag-canvas');
-    const spagCtx = spagCanvas ? spagCanvas.getContext('2d') : null;
-    const horizonFlash = document.getElementById('horizon-flash');
     const boardTrack = document.getElementById('board-track');
     const boardIntroEl = boardTrack ? boardTrack.querySelector('.board-intro') : null;
-    const spagState = { active: false, w: 960, h: 540, strands: [] };
-    for (let i = 0; i < 64; i++) {
-      spagState.strands.push({
-        ang: (i / 64) * Math.PI * 2 + (Math.random() - 0.5) * 0.08,
-        speed: 0.7 + (i % 7) * 0.14,
-        w: 0.8 + (i % 4) * 0.65,
-        twist: (i % 2 === 0 ? 1 : 0.85) * (2.6 + (i % 5) * 0.45),
-        phase: Math.random(),
-        kind: i % 5 === 0 ? 'hot' : (i % 3 === 0 ? 'bone' : 'crimson')
-      });
-    }
 
-    function sizeSpagCanvas() {
-      if (!spagCanvas) return;
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const s = Math.min(1, 960 / Math.max(1, vw));
-      spagState.w = Math.max(320, Math.round(vw * s));
-      spagState.h = Math.max(200, Math.round(vh * s));
-      spagCanvas.width = spagState.w;
-      spagCanvas.height = spagState.h;
-    }
+    // Paint a pixel-exact 1:1 snapshot of #board-layer (bone-white wall + crimson top rail + BUILDS, LABS & THE BENCH. + rail clamps)
+    // once on measure/resize so our GLSL spacetime shader un-spaghettifies the ACTUAL gallery layout seamlessly with 0ms scroll CPU!
+    function renderBoardSnapshot() {
+      if (!boardSnapCanvas || !boardSnapCtx || !boardSnapTex) return;
+      const vw = Math.max(320, window.innerWidth);
+      const vh = Math.max(240, window.innerHeight);
+      const s = Math.min(1.25, 1440 / vw);
+      const cw = Math.round(vw * s);
+      const ch = Math.round(vh * s);
+      const resized = (boardSnapCanvas.width !== cw || boardSnapCanvas.height !== ch);
+      if (resized) {
+        boardSnapCanvas.width = cw;
+        boardSnapCanvas.height = ch;
+      }
+      const ctx = boardSnapCtx;
+      ctx.setTransform(s, 0, 0, s, 0, 0);
 
-    function drawSpagStreams(exitP, elapsed) {
-      if (!spagCanvas || !spagCtx) return;
-      const shouldShow = exitP > 0.04 && exitP < 0.96;
-      if (!shouldShow) {
-        if (spagState.active) {
-          spagCanvas.style.display = 'none';
-          spagState.active = false;
+      // 1) Bone-white gallery wall (#F5F4F0)
+      ctx.fillStyle = '#F5F4F0';
+      ctx.fillRect(0, 0, vw, vh);
+
+      // 2) Exact architectural top rail bar (matches #board-layer::after at y=64px desktop / 48px mobile)
+      const railY = vw <= 760 ? 48 : 64;
+      const railGrad = ctx.createLinearGradient(0, 0, vw, 0);
+      railGrad.addColorStop(0, '#0A0B0F');
+      railGrad.addColorStop(0.30, '#E6323E');
+      railGrad.addColorStop(1, '#0A0B0F');
+      ctx.fillStyle = railGrad;
+      ctx.fillRect(0, railY, vw, 4);
+
+      // 3) Subtle steel rail clamps riveted along the track bar
+      for (let i = 0; i < cardRigs.length; i++) {
+        const cx = cardRigs[i].left + cardRigs[i].width * 0.5;
+        if (cx > -20 && cx < vw + 20) {
+          ctx.fillStyle = '#0A0B0F';
+          ctx.fillRect(cx - 8, railY, 16, 9);
+          ctx.strokeStyle = '#E6323E';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(cx - 8, railY, 16, 9);
         }
-        return;
-      }
-      if (!spagState.active) {
-        sizeSpagCanvas();
-        spagCanvas.style.display = 'block';
-        spagState.active = true;
       }
 
-      const { w, h, strands } = spagState;
-      const ctx = spagCtx;
-      const cx = w * 0.5;
-      const cy = h * 0.5;
-      const maxR = Math.hypot(cx, cy) * 1.08;
-      ctx.clearRect(0, 0, w, h);
+      // 4) Exact .board-intro editorial typography positioned identically to live DOM!
+      if (boardIntroEl) {
+        const h2El = boardIntroEl.querySelector('h2');
+        const pEl = boardIntroEl.querySelector('p');
+        const hintEl = boardIntroEl.querySelector('.board-hint');
+        const ix = boardIntroEl.offsetLeft;
+        const iw = boardIntroEl.offsetWidth;
+        const baseY = boardIntroEl.offsetTop;
 
-      // Phase A (exitP 0.04..0.54): INWARD logarithmic spiral plasma ribbons pulling into the Crimson Black Hole
-      // Phase B (exitP 0.46..0.96): OUTWARD unfurling bone-white & crimson tidal ribbons un-spaghettifying into #board!
-      const inAmt = Math.sin(norm(exitP, 0.04, 0.56) * Math.PI);
-      const outAmt = Math.sin(norm(exitP, 0.46, 0.96) * Math.PI);
-      const isOut = exitP >= 0.50;
-      const intensity = Math.max(inAmt, outAmt);
-      if (intensity < 0.01) return;
-
-      ctx.lineCap = 'round';
-      for (let i = 0; i < strands.length; i++) {
-        const s = strands[i];
-        const flow = (s.phase + elapsed * 0.55 * s.speed + exitP * 2.4) % 1;
-        // Inward: ribbon travels from outer edge (1.0) -> singularity (0.04)
-        // Outward: ribbon shoots from singularity (0.06) -> outer edges (1.05)
-        const rHead = isOut ? (0.05 + flow * 1.02) : (1.05 - flow * 0.98);
-        const tailLen = (0.16 + intensity * 0.30);
-        const rTail = isOut ? Math.max(0.03, rHead - tailLen) : Math.min(1.12, rHead + tailLen);
-
-        const segs = 18;
-        ctx.beginPath();
-        for (let k = 0; k <= segs; k++) {
-          const f = k / segs;
-          const rNorm = rTail + (rHead - rTail) * f;
-          const rad = rNorm * maxR;
-          // Smooth logarithmic gravitational swirl: tighter twist near the singularity!
-          const swirl = s.twist * Math.pow(1 - Math.min(1, rNorm), 1.65) * (isOut ? -1 : 1);
-          const a = s.ang + swirl + elapsed * 0.35;
-          const px = cx + Math.cos(a) * rad;
-          const py = cy + Math.sin(a) * rad;
-          if (k === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
+        if (h2El) {
+          const hs = getComputedStyle(h2El);
+          const fSize = parseFloat(hs.fontSize) || 72;
+          const lh = parseFloat(hs.lineHeight) || fSize * 0.93;
+          ctx.font = `400 ${fSize}px "Anton", Impact, sans-serif`;
+          ctx.textBaseline = 'top';
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#0A0B0F';
+          ctx.fillText('BUILDS, LABS', ix, baseY);
+          ctx.fillStyle = '#E6323E';
+          ctx.fillText('& THE BENCH.', ix, baseY + lh);
         }
 
-        const alpha = intensity * (0.16 + 0.42 * Math.sin(flow * Math.PI));
-        if (s.kind === 'hot') {
-          ctx.strokeStyle = `rgba(255, 232, 236, ${alpha.toFixed(3)})`;
-        } else if (s.kind === 'bone') {
-          ctx.strokeStyle = isOut
-            ? `rgba(245, 244, 240, ${(alpha * 0.72).toFixed(3)})`
-            : `rgba(255, 110, 126, ${(alpha * 0.65).toFixed(3)})`;
-        } else {
-          ctx.strokeStyle = `rgba(230, 50, 62, ${(alpha * 0.78).toFixed(3)})`;
+        if (pEl) {
+          const ps = getComputedStyle(pEl);
+          const pSize = parseFloat(ps.fontSize) || 16;
+          const pLh = parseFloat(ps.lineHeight) || pSize * 1.62;
+          ctx.font = `400 ${pSize}px "Space Grotesk", sans-serif`;
+          ctx.fillStyle = '#4B5060';
+          ctx.textBaseline = 'top';
+          const words = pEl.textContent.trim().split(/\s+/);
+          let line = '';
+          let ly = baseY + pEl.offsetTop;
+          const maxW = Math.max(180, iw - 16);
+          for (let w = 0; w < words.length; w++) {
+            const test = line ? line + ' ' + words[w] : words[w];
+            if (ctx.measureText(test).width > maxW && line) {
+              ctx.fillText(line, ix, ly);
+              line = words[w];
+              ly += pLh;
+            } else {
+              line = test;
+            }
+          }
+          if (line) ctx.fillText(line, ix, ly);
         }
-        ctx.lineWidth = s.w * (0.38 + intensity * 0.52);
-        ctx.stroke();
+
+        if (hintEl) {
+          const hts = getComputedStyle(hintEl);
+          const htSize = parseFloat(hts.fontSize) || 12;
+          ctx.font = `700 ${htSize}px "JetBrains Mono", monospace`;
+          ctx.fillStyle = '#E6323E';
+          ctx.textBaseline = 'top';
+          ctx.fillText(hintEl.textContent.trim(), ix, baseY + hintEl.offsetTop);
+        }
       }
+
+      if (resized) {
+        if (boardSnapTex) boardSnapTex.dispose();
+        boardSnapTex = new THREE.CanvasTexture(boardSnapCanvas);
+        boardSnapTex.generateMipmaps = false;
+        boardSnapTex.minFilter = THREE.LinearFilter;
+        boardSnapTex.magFilter = THREE.LinearFilter;
+        boardSnapTex.wrapS = THREE.ClampToEdgeWrapping;
+        boardSnapTex.wrapT = THREE.ClampToEdgeWrapping;
+        if (spagPostMat) spagPostMat.uniforms.tBoard.value = boardSnapTex;
+      }
+      boardSnapTex.needsUpdate = true;
     }
     const contactEl = document.getElementById('contact');
     const portalLayer = document.getElementById('portal-layer');
@@ -6855,11 +7010,7 @@ ${nextNote}`;
         cardRigs[i].width = cardRigs[i].el.offsetWidth;
         cardRigs[i].wireH = cardRigs[i].wire ? cardRigs[i].wire.offsetHeight : 90;
       }
-      if (boardIntroEl) {
-        metrics.introCx = boardIntroEl.offsetLeft + boardIntroEl.offsetWidth * 0.5;
-        metrics.introCy = boardIntroEl.offsetTop + boardIntroEl.offsetHeight * 0.5;
-      }
-      if (spagState.active) sizeSpagCanvas();
+      renderBoardSnapshot();
 
       boardTrack.style.transform = prevTransform;
       portalState.lastT = prevT;
@@ -6991,39 +7142,20 @@ ${nextNote}`;
         }
       }
 
-      // 3) GARGANTUA EVENT HORIZON -> TRUE RADIAL SPAGHETTIFICATION & UN-SPAGHETTIFICATION INTO #board!
-      // Phase 1 (exitP 0.00..0.52): Voxel OMUX & tunnel spiral-stretch into the Crimson Black Hole
-      // Phase 2 (exitP 0.45..0.98): Crimson Event Horizon throat opens & every piece of #board RADIAL-UNSPAGHETTIFIES out of (50%, 50%)!
-      drawSpagStreams(exitP, elapsed);
-      const showBoard = exitP > 0.45 && contactRelTop > -2;
-
-      // Blazing Event-Horizon crossing flash peaking right at exitP = 0.50
-      if (horizonFlash) {
-        const hfBell = Math.sin(norm(exitP, 0.38, 0.64) * Math.PI);
-        const hfOp = hfBell * hfBell * 0.82;
-        if (hfOp > 0.01 && boardRelTop > 0) {
-          horizonFlash.style.visibility = 'visible';
-          horizonFlash.style.opacity = hfOp.toFixed(3);
-        } else if (horizonFlash.style.visibility !== 'hidden') {
-          horizonFlash.style.visibility = 'hidden';
-          horizonFlash.style.opacity = '0';
-        }
-      }
-
+      // 3) SEAMLESS HANDOFF FROM GLSL SPACETIME UN-SPAGHETTIFICATION -> LIVE #board-layer + 1-BY-1 DROPPING CARDS!
+      // While exitP is 0.01..0.95, the GLSL post-shader continuously spaghettifies the real 3D tunnel + Voxel OMUX
+      // and un-spaghettifies the pixel-exact #board snapshot (ZERO red circle, ZERO separated lines!).
+      // Across exitP 0.91..0.985, the real interactive #board-layer crossfades in seamlessly at 1:1, then drops Cards 01..06!
+      const showBoard = exitP > 0.90 && contactRelTop > -2;
       if (!showBoard) {
         if (!boardHidden) {
           boardLayer.style.visibility = 'hidden';
-          if (lastExitClip !== '') { boardLayer.style.clipPath = ''; lastExitClip = ''; }
-          if (exitPortalRing) { exitPortalRing.style.visibility = 'hidden'; exitPortalRing.style.opacity = '0'; }
-          if (boardIntroEl && boardIntroEl.style.transform !== '') {
-            boardIntroEl.style.transform = '';
-            boardIntroEl.style.opacity = '';
-          }
+          boardLayer.style.opacity = '0';
           boardHidden = true;
           filtRailVel = 0;
         }
-        // Reset 1-by-1 drop state when scrolled cleanly back into the tunnel above the Event Horizon
-        if (exitP <= 0.18 && boardEntered) {
+        // Reset 1-by-1 drop state cleanly when scrolled back into the warped spacetime zone
+        if (exitP <= 0.72 && boardEntered) {
           boardEntered = false;
           boardLayer.classList.remove('board-entered');
           cardRigs.forEach(stowCardAboveRail);
@@ -7034,7 +7166,6 @@ ${nextNote}`;
           boardHidden = false;
           prevRailX = -clamp((sy - metrics.boardTop) / metrics.boardRange, 0, 1) * metrics.maxSlide;
           filtRailVel = 0;
-          // If re-entering #board from #contact below, reveal all cards immediately (never re-drop backwards!)
           if (boardRelTop < -vh * 0.25) {
             boardEntered = true;
             boardLayer.classList.add('board-entered');
@@ -7042,9 +7173,8 @@ ${nextNote}`;
           }
         }
 
-        // Un-Spaghettification progress (0 -> 1 as #board emerges from the crimson black hole throat!)
-        const ap = norm(exitP, 0.45, 0.97);
-        const rem = boardRelTop > 0 ? Math.pow(Math.max(0, 1 - ap), 2.15) : 0;
+        const boardFade = boardRelTop > 0 ? norm(exitP, 0.90, 0.985) : 1;
+        boardLayer.style.opacity = boardFade.toFixed(3);
 
         let boardY = 0;
         if (contactRelTop < vh) {
@@ -7055,55 +7185,7 @@ ${nextNote}`;
           lastBoardY = boardY;
         }
 
-        if (ap < 0.995 && boardRelTop > 0) {
-          const apEase = ap * ap * (3 - 2 * ap);
-          const maxRad = Math.hypot(vw * 0.5, vh * 0.5) + 28;
-          const rad = Math.max(1, apEase * maxRad);
-          const nextClip = `circle(${rad.toFixed(1)}px at 50% 50%)`;
-          if (nextClip !== lastExitClip) {
-            boardLayer.style.clipPath = nextClip;
-            lastExitClip = nextClip;
-          }
-          if (exitPortalRing) {
-            const ringScale = (rad * 2) / 100;
-            const ringOp = Math.min(norm(ap, 0.0, 0.12), 1 - norm(ap, 0.78, 1.0));
-            exitPortalRing.style.visibility = ringOp > 0.01 ? 'visible' : 'hidden';
-            exitPortalRing.style.opacity = ringOp.toFixed(3);
-            exitPortalRing.style.transform = `translate3d(0, 0, 0) scale(${ringScale.toFixed(3)})`;
-          }
-        } else {
-          if (lastExitClip !== '') {
-            boardLayer.style.clipPath = '';
-            lastExitClip = '';
-          }
-          if (exitPortalRing && exitPortalRing.style.visibility !== 'hidden') {
-            exitPortalRing.style.visibility = 'hidden';
-            exitPortalRing.style.opacity = '0';
-          }
-        }
-
-        // TRUE RADIAL TIDAL UN-SPAGHETTIFICATION on .board-intro:
-        // Stretches 4.5x along the EXACT radial vector pointing back into the singularity (vw/2, vh/2) while squeezing razor-thin perpendicular to it!
-        if (boardIntroEl) {
-          if (rem > 0.004) {
-            const dx = (metrics.introCx || vw * 0.22) - vw * 0.5;
-            const dy = (metrics.introCy || vh * 0.5) - vh * 0.5;
-            const ang = Math.atan2(dy, dx);
-            const swirl = -rem * 0.72;
-            const theta = ((ang + swirl) * 180 / Math.PI).toFixed(2);
-            const tx = (-dx * rem * 0.82).toFixed(1);
-            const ty = (-dy * rem * 0.82).toFixed(1);
-            const stretch = (1 + rem * 3.6).toFixed(3);
-            const squeeze = Math.max(0.16, 1 - rem * 0.82).toFixed(3);
-            boardIntroEl.style.transform = `translate3d(${tx}px, ${ty}px, 0) rotate(${theta}deg) scale(${stretch}, ${squeeze}) rotate(${(-Number(theta)).toFixed(2)}deg)`;
-            boardIntroEl.style.opacity = clamp(ap * 1.7, 0.08, 1).toFixed(2);
-          } else if (boardIntroEl.style.transform !== '') {
-            boardIntroEl.style.transform = '';
-            boardIntroEl.style.opacity = '';
-          }
-        }
-
-        // Normal scroll drives #board-track 1:1 (clean translate3d — zero cheap full-screen JPEG skew!)
+        // Normal scroll drives #board-track 1:1
         let curBoardX = lastBoardX > -90000 ? lastBoardX : 0;
         if (!drawerRailSync.active) {
           const boardP = clamp((sy - metrics.boardTop) / metrics.boardRange, 0, 1);
@@ -7132,64 +7214,11 @@ ${nextNote}`;
           }
         }
 
-        // Cards radially un-spaghettify out of the Event Horizon (and re-spaghettify back in when scrolling up!)
-        if (ap < 0.88 && boardRelTop > 0) {
-          if (ap < 0.72 && boardEntered) {
-            boardEntered = false;
-            boardLayer.classList.remove('board-entered');
-            for (let i = 0; i < cardRigs.length; i++) cardRigs[i].dropped = false;
-          }
-          for (let i = 0; i < cardRigs.length; i++) {
-            const r = cardRigs[i];
-            const sLeft = r.left + curBoardX;
-            if (sLeft < vw * 0.92 && r.rig) {
-              // Staggered radial un-spaghettification per card (Card 01 snaps solid first, then 02, then 03!)
-              const cAp = norm(ap, 0.06 + i * 0.12, 0.68 + i * 0.10);
-              const cRem = Math.pow(Math.max(0, 1 - cAp), 2.1);
-              if (cAp > 0.01) {
-                const cxCard = sLeft + r.width * 0.5;
-                const cyCard = vh * 0.52;
-                const dx = cxCard - vw * 0.5;
-                const dy = cyCard - vh * 0.5;
-                const ang = Math.atan2(dy, dx);
-                const swirl = -cRem * 0.85;
-                const theta = ((ang + swirl) * 180 / Math.PI).toFixed(2);
-                const tx = (-dx * cRem * 0.88).toFixed(1);
-                const ty = (-dy * cRem * 0.88 - cRem * 90).toFixed(1);
-                const stretch = (1 + cRem * 3.9).toFixed(3);
-                const squeeze = Math.max(0.14, 1 - cRem * 0.84).toFixed(3);
-                r.rig.classList.add('is-active');
-                r.rig.style.opacity = clamp(cAp * 1.9, 0, 1).toFixed(2);
-                r.lastRigStr = `translate3d(${tx}px, ${ty}px, 0) rotate(${theta}deg) scale(${stretch}, ${squeeze}) rotate(${(-Number(theta)).toFixed(2)}deg)`;
-                r.rig.style.transform = r.lastRigStr;
-              } else {
-                r.rig.style.opacity = '0';
-              }
-            }
-          }
-        }
-
-        // Once the singularity throat clears 88%, snap the un-spaghettified opening cards into a live damped pendulum catch — and drop Cards 04..06 1-by-1 as you scroll right!
-        if (ap >= 0.88) {
+        // Drop Cards 01..03 one-by-one from the top steel rail as soon as spacetime settles flat — and drop 04..06 as you scroll right!
+        if (boardFade >= 0.65) {
           if (!boardEntered) {
             boardEntered = true;
             boardLayer.classList.add('board-entered');
-            for (let i = 0; i < cardRigs.length; i++) {
-              const r = cardRigs[i];
-              const sLeft = r.left + curBoardX;
-              if (sLeft < vw * 0.92 && !r.dropped) {
-                // Cards 01..03 just un-spaghettified into position -> give them a crisp rebound pendulum catch swing!
-                const dir = i % 2 === 0 ? -1 : 1;
-                r.dropped = true;
-                r.dropY = -28;
-                r.dropVel = 180;
-                r.swing = dir * 7.2;
-                r.swingVel = -dir * 26;
-                r.wakeAt = now;
-                r.sleeping = false;
-                if (r.rig) r.rig.style.opacity = '1';
-              }
-            }
           }
           let waveSlot = 0;
           for (let i = 0; i < cardRigs.length; i++) {
@@ -7287,8 +7316,8 @@ ${nextNote}`;
       // 3B) UV BLACKLIGHT FLASHLIGHT BEAM (0% CPU when OFF or cursor still!)
       if (uvActive) drawUvBeam(false);
 
-      // 4) SCOPED THEME INVERSION — flips to light right as the un-spaghettified board clears the header!
-      const inBoard = exitP >= 0.80 && contactRelTop > 56;
+      // 4) SCOPED THEME INVERSION — flips to light right as bone-white spacetime reaches the top header!
+      const inBoard = exitP >= 0.84 && contactRelTop > 56;
       const inContact = contactRelTop <= 56;
       const inDarkTunnel = p > 0.09 && !inBoard && !inContact;
       const wantDark = inDarkTunnel || inContact;
@@ -7298,8 +7327,8 @@ ${nextNote}`;
         lastOnDark = wantDark;
       }
 
-      // 5) THREE.JS FLIGHT — stays active through Gargantua plunge until the board fully covers the viewport!
-      const webglVisible = exitP < 0.97;
+      // 5) THREE.JS FLIGHT — runs full GLSL spacetime warp through exitP < 0.99, then pauses at 0% GPU on #board!
+      const webglVisible = exitP < 0.99;
       const webglActive = !!(renderer && !overlayOpen && webglVisible);
 
       // Temp live FPS HUD (`test fps`)
@@ -7338,8 +7367,8 @@ ${nextNote}`;
           lastCameraFov = targetFov;
         }
 
-        // Camera plunges straight into the Gargantua Crimson Black Hole at z = -97.5!
-        const camZ = 10 - p * 88.5 - spagEase * 17.2;
+        // Keep both Voxel OMUX (z=-88) and Gargantua (z=-97.5) cleanly in frame as the GLSL spacetime shader spaghettifies them!
+        const camZ = 10 - p * 88.5 - spagEase * 6.2;
         const camFrame = getTunnelFrame(camZ);
         const lookAhead = getTunnelPos(camZ - 11.5);
         const turnSample = getTunnelPos(camZ - 7.5);
@@ -7522,66 +7551,31 @@ ${nextNote}`;
           }
         }
 
-        // Distance-culled Instanced Voxel Swarm — snaps into "OMUX", then TRUE DIFFERENTIAL TIDAL SPAGHETTIFICATION
-        // (inner letters M/U rip off FIRST into razor-thin velocity-aligned spiral threads before outer O/X follow!)
+        // Distance-culled Instanced Voxel Swarm — snaps cleanly into 3D "OMUX" monument;
+        // once exitP > 0, the fullscreen GLSL post-shader warps the ACTUAL rendered 3D OMUX + tunnel pixels smoothly into Gargantua (zero broken voxel sticks!)
         if (voxelGroup) {
           const vis = camZ < -46;
           voxelGroup.visible = vis;
           if (vis) {
             const snapP = norm(p, 0.80, 0.90);
-            const suckP = norm(exitP, 0.0, 0.54);
-            const stateKey = snapP * 10 + suckP;
-            if (snapP < 1 || suckP > 0 || lastVoxelState !== stateKey) {
-              lastVoxelState = stateKey;
+            if (snapP < 1 || lastVoxelState !== snapP) {
+              lastVoxelState = snapP;
               const eased = 1 - Math.pow(1 - snapP, 3);
+              const rotLeft = 1 - eased;
               const vScale = isPortrait ? 0.54 : 1.0;
               const vYOff = isPortrait ? 0.7 : 0.0;
-              const bhY = isPortrait ? 0.75 : 0.3;
-
-              const evalSpiral = (r0, baseAng, z0, t) => {
-                const te = t * t;
-                const swirl = te * (6.2 + 3.4 / (0.55 + r0));
-                const rad = r0 * Math.max(0.02, 1 - te * 0.98);
-                return {
-                  x: Math.cos(baseAng + swirl) * rad,
-                  y: bhY + Math.sin(baseAng + swirl) * rad,
-                  z: z0 + (-97.3 - z0) * Math.pow(t, 1.45)
-                };
-              };
 
               const updateInst = (inst, arr) => {
                 for (let i = 0; i < arr.length; i++) {
                   const u = arr[i];
-                  const bx0 = (u.tx + (u.sx - u.tx) * (1 - eased)) * vScale;
-                  const by0 = (u.ty + (u.sy - u.ty) * (1 - eased)) * vScale + vYOff;
-                  const bz0 = u.tz + (u.sz - u.tz) * (1 - eased);
-
-                  if (suckP > 0.001) {
-                    // Tidal gravity gradient (F ~ 1/r^3): inner voxels rip off FIRST, outer voxels peel off behind them!
-                    const r0 = Math.hypot(bx0, by0 - bhY);
-                    const vDelay = clamp((r0 / (4.4 * vScale)) * 0.38, 0, 0.38);
-                    const localT = clamp((suckP - vDelay) / (1 - vDelay), 0, 1);
-                    if (localT <= 0.001) {
-                      voxelDummy.position.set(bx0, by0, bz0);
-                      voxelDummy.rotation.set(0, 0, 0);
-                      voxelDummy.scale.setScalar(vScale);
-                    } else {
-                      const baseAng = Math.atan2(by0 - bhY, bx0);
-                      const pNow = evalSpiral(r0, baseAng, bz0, localT);
-                      const pNext = evalSpiral(r0, baseAng, bz0, Math.min(1, localT + 0.032));
-                      voxelDummy.position.set(pNow.x, pNow.y, pNow.z);
-                      voxelDummy.lookAt(pNext.x, pNext.y, pNext.z);
-                      // Razor-thin velocity-aligned cosmic spaghetti threads!
-                      const thin = vScale * Math.max(0.07, 1 - Math.pow(localT, 0.65) * 0.92);
-                      const noodle = vScale * (1 + Math.pow(localT, 1.15) * 24.0);
-                      voxelDummy.scale.set(thin, thin, noodle);
-                    }
-                  } else {
-                    voxelDummy.position.set(bx0, by0, bz0);
-                    const r = elapsed * u.rotSpeed * (1 - eased);
-                    voxelDummy.rotation.set(r, r, 0);
-                    voxelDummy.scale.setScalar(vScale);
-                  }
+                  voxelDummy.position.set(
+                    (u.tx + (u.sx - u.tx) * (1 - eased)) * vScale,
+                    (u.ty + (u.sy - u.ty) * (1 - eased)) * vScale + vYOff,
+                    u.tz + (u.sz - u.tz) * (1 - eased)
+                  );
+                  const r = elapsed * u.rotSpeed * rotLeft;
+                  voxelDummy.rotation.set(r, r, 0);
+                  voxelDummy.scale.setScalar(vScale);
                   voxelDummy.updateMatrix();
                   inst.setMatrixAt(i, voxelDummy.matrix);
                 }
@@ -7593,7 +7587,18 @@ ${nextNote}`;
           }
         }
 
-        renderer.render(scene, camera);
+        // Direct render normally (0% extra cost); route through GLSL non-linear spacetime warp ONLY during 0.005 < exitP < 0.99!
+        if (exitP > 0.005 && rtScene && spagPostScene && spagPostMat) {
+          renderer.setRenderTarget(rtScene);
+          renderer.render(scene, camera);
+          renderer.setRenderTarget(null);
+          spagPostMat.uniforms.uExit.value = exitP;
+          spagPostMat.uniforms.uTime.value = elapsed;
+          renderer.render(spagPostScene, spagPostCam);
+        } else {
+          renderer.setRenderTarget(null);
+          renderer.render(scene, camera);
+        }
       }
     }
 
