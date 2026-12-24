@@ -555,7 +555,7 @@
       position: relative;
       z-index: 25;
       background: var(--paper);
-      height: 230vh;
+      height: 185vh;
     }
 
     .board-sticky {
@@ -582,9 +582,9 @@
     #board-track {
       display: flex;
       align-items: flex-start;
-      gap: clamp(32px, 4.5vw, 64px);
-      padding-left: clamp(28px, 6vw, 92px);
-      padding-right: clamp(72px, 12vw, 180px);
+      gap: clamp(24px, 3.2vw, 44px);
+      padding-left: clamp(28px, 5vw, 76px);
+      padding-right: clamp(56px, 9vw, 128px);
       height: 100vh;
       will-change: transform;
       position: relative;
@@ -625,14 +625,13 @@
       letter-spacing: 0.05em;
     }
 
-    /* Hanging Sway Card Assembly */
+    /* Hanging Sway Card Assembly — rotated directly via JS from smooth float lenis.velocity */
     .hang-unit {
-      flex: 0 0 clamp(290px, 25vw, 355px);
+      flex: 0 0 clamp(290px, 24vw, 345px);
       display: flex;
       flex-direction: column;
       align-items: center;
       transform-origin: top center;
-      transform: rotate(calc(var(--sway) * var(--mult, 1)));
       will-change: transform;
     }
 
@@ -2250,10 +2249,15 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
       maxSlide: 0
     };
 
+    const hangUnits = Array.from(document.querySelectorAll('.hang-unit')).map((el) => ({
+      el,
+      mult: parseFloat(el.style.getPropertyValue('--mult')) || 1
+    }));
+
     function measureAll() {
       drawPortalWall();
       const prevTransform = boardTrack.style.transform;
-      document.documentElement.style.setProperty('--sway', '0deg');
+      hangUnits.forEach((h) => { h.el.style.transform = 'rotate(0deg)'; });
       boardTrack.style.transform = 'translate3d(0, 0, 0)';
 
       let totalW = 0;
@@ -2284,8 +2288,8 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
       document.fonts.ready.then(measureAll);
     }
 
-    let lastScrollY = window.scrollY;
     let swayDeg = 0;
+    let swaySettled = true;
     let portalHidden = false;
     let heroHidden = false;
     let lastOnDark = false;
@@ -2306,20 +2310,36 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
       const dt = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.getElapsedTime();
 
-      const sy = window.scrollY;
+      // Use true subpixel floating-point scroll & velocity from Lenis (eliminates 144Hz integer step jiggle!)
+      const sy = typeof lenis.scroll === 'number' ? lenis.scroll : window.scrollY;
       const globalP = clamp(sy / metrics.maxScroll, 0, 1);
 
       railFill.style.height = (globalP * 100).toFixed(2) + '%';
       railThumb.style.top = (globalP * 100).toFixed(2) + '%';
 
-      // Smooth damped pendulum sway for hanging cards
-      const rawVel = clamp(sy - lastScrollY, -75, 75);
-      lastScrollY = sy;
-      const targetSway = clamp(-rawVel * 0.11, -7.5, 7.5);
-      const decay = 1 - Math.exp(-dt * 9);
-      swayDeg += (targetSway - swayDeg) * decay;
-      if (Math.abs(swayDeg) < 0.02 && Math.abs(targetSway) < 0.02) swayDeg = 0;
-      document.documentElement.style.setProperty('--sway', swayDeg.toFixed(2) + 'deg');
+      // Smooth low-pass pendulum sway from Lenis float velocity — zero DOM root var thrash, zero jiggle!
+      const boardVisible = sy + window.innerHeight >= metrics.boardTop - 100 && sy <= metrics.contactTop + 100;
+      const smoothVel = typeof lenis.velocity === 'number' ? lenis.velocity : 0;
+      const cleanVel = Math.abs(smoothVel) < 0.35 ? 0 : smoothVel;
+      const targetSway = boardVisible ? clamp(-cleanVel * 0.12, -4.6, 4.6) : 0;
+      const follow = 1 - Math.exp(-dt * 7.5);
+      swayDeg += (targetSway - swayDeg) * follow;
+
+      if (Math.abs(swayDeg) < 0.015 && targetSway === 0) {
+        swayDeg = 0;
+        if (!swaySettled) {
+          for (let i = 0; i < hangUnits.length; i++) {
+            hangUnits[i].el.style.transform = 'rotate(0deg)';
+          }
+          swaySettled = true;
+        }
+      } else if (boardVisible || !swaySettled) {
+        swaySettled = false;
+        for (let i = 0; i < hangUnits.length; i++) {
+          const h = hangUnits[i];
+          h.el.style.transform = `rotate(${(swayDeg * h.mult).toFixed(3)}deg)`;
+        }
+      }
 
       const p = clamp((sy - metrics.flightTop) / metrics.flightRange, 0, 1);
 
@@ -2392,9 +2412,9 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
       // 3) CLEAN WHITE FADE AT END OF #flight
       whiteWipe.style.opacity = norm(p, 0.95, 0.995).toFixed(3);
 
-      // 4) HORIZONTAL BOARD TRANSLATION
+      // 4) HORIZONTAL BOARD TRANSLATION (true subpixel floating-point glide!)
       const boardP = clamp((sy - metrics.boardTop) / metrics.boardRange, 0, 1);
-      boardTrack.style.transform = `translate3d(${(-boardP * metrics.maxSlide).toFixed(1)}px, 0, 0)`;
+      boardTrack.style.transform = `translate3d(${(-boardP * metrics.maxSlide).toFixed(2)}px, 0, 0)`;
 
       // 5) ADAPTIVE DARK / LIGHT THEME INVERSION
       const boardRelTop = metrics.boardTop - sy;
