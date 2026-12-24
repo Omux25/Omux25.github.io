@@ -21,7 +21,17 @@
       --muted-dark: #9499A8;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    ::selection {
+      background: rgba(230, 50, 62, 0.34);
+      color: #FFFFFF;
+    }
 
     html {
       background: var(--panel);
@@ -29,10 +39,27 @@
       font-family: 'Archivo', system-ui, sans-serif;
       -webkit-font-smoothing: antialiased;
       overflow-x: clip;
+      -webkit-touch-callout: none;
     }
 
     body {
       background: var(--panel);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Allow intentional text copying ONLY where useful (terminal output, input, case-study text) */
+    .term-out, .term-input, .drawer-body, .contact-copy {
+      user-select: text;
+      -webkit-user-select: text;
+      -webkit-touch-callout: default;
+    }
+
+    button, a, .hang-unit, .card-poster, .cmd-chip, .board-hud-btn, .icon-btn, .drawer-dot {
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: manipulation;
     }
 
     html.lenis, html.lenis body { height: auto; }
@@ -1295,10 +1322,10 @@
 
     /* Interactive Terminal Box */
     .term-panel {
-      background: rgba(12, 14, 20, 0.95);
-      border: 1.5px solid rgba(230, 50, 62, 0.55);
-      border-radius: 10px;
-      padding: clamp(20px, 3vw, 30px);
+      background: #0B0D14;
+      border: 1.5px solid rgba(230, 50, 62, 0.5);
+      border-radius: 12px;
+      padding: clamp(18px, 2.6vw, 28px);
       box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
       font-family: 'JetBrains Mono', monospace;
     }
@@ -1307,11 +1334,50 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
       padding-bottom: 14px;
-      margin-bottom: 16px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
       font-size: 11.5px;
       color: var(--muted-dark);
+    }
+
+    .term-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .term-dots {
+      display: inline-flex;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .term-dots i {
+      display: block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .term-host-txt {
+      color: #D5DAE6;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .term-badge {
+      flex-shrink: 0;
+      font-size: 10px;
+      padding: 3px 7px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: #9DA5B8;
     }
 
     .cmd-chips {
@@ -1364,11 +1430,17 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 10px 14px;
-      border-radius: 0 0 6px 6px;
-      background: rgba(255, 255, 255, 0.045);
+      padding: 9px 10px 9px 14px;
+      border-radius: 0 0 8px 8px;
+      background: rgba(255, 255, 255, 0.04);
       border: 1px solid rgba(255, 255, 255, 0.12);
-      margin-bottom: 16px;
+      margin-bottom: 14px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .term-input-row:focus-within {
+      border-color: var(--crimson);
+      background: rgba(230, 50, 62, 0.06);
     }
 
     .term-prompt {
@@ -1376,12 +1448,14 @@
       font-size: 12.5px;
       font-weight: 700;
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .term-prompt.root { color: #34D399; }
 
     .term-input {
       flex: 1;
+      min-width: 0;
       background: transparent;
       border: none;
       outline: none;
@@ -1391,6 +1465,25 @@
     }
 
     .term-input::placeholder { color: #646C7E; }
+
+    .term-run-btn {
+      flex-shrink: 0;
+      padding: 5px 10px;
+      border-radius: 5px;
+      border: 1px solid rgba(230, 50, 62, 0.45);
+      background: rgba(230, 50, 62, 0.16);
+      color: #FFD5D8;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .term-run-btn:hover, .term-run-btn:active {
+      background: var(--crimson);
+      color: #FFFFFF;
+    }
 
     /* =========================================================
        SLIDE-OVER CASE-STUDY DRAWER & QUICK-VIEW MODAL (ZERO BLUR LAG!)
@@ -1718,49 +1811,66 @@
       gap: 10px;
     }
 
-    @media (max-width: 540px) {
-      .term-actions { grid-template-columns: 1fr; }
-    }
-
     @media (max-width: 600px) {
       #contact {
-        padding: 78px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+        padding: 72px 14px calc(18px + env(safe-area-inset-bottom, 0px));
       }
       .contact-grid {
-        gap: 32px;
-        padding-bottom: 48px;
+        gap: 28px;
+        padding-bottom: 42px;
       }
-      .contact-h2 { font-size: clamp(2.6rem, 13vw, 3.6rem); }
-      .contact-copy { font-size: 14.5px; }
-      .contact-direct { font-size: 12.5px; }
-      .term-panel { padding: 16px; }
+      .contact-h2 { font-size: clamp(2.5rem, 12.5vw, 3.4rem); margin-bottom: 14px; }
+      .contact-copy { font-size: 14px; margin-bottom: 18px; }
+      .intern-note { font-size: 10.5px; padding: 6px 10px; margin-bottom: 18px; }
+      .contact-direct { font-size: 12.5px; gap: 11px; }
+      .term-panel {
+        padding: 14px;
+        border-radius: 12px;
+        box-shadow: 0 18px 46px rgba(0, 0, 0, 0.5);
+      }
       .term-bar {
         font-size: 10.5px;
         padding-bottom: 10px;
-        margin-bottom: 12px;
+        margin-bottom: 10px;
       }
+      .term-dots i { width: 7px; height: 7px; }
+      .term-badge { font-size: 9.5px; padding: 2px 6px; }
       .cmd-chips {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        padding-bottom: 4px;
-        -webkit-overflow-scrolling: touch;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
+        margin-bottom: 10px;
       }
       .cmd-chip {
-        flex: 0 0 auto;
-        padding: 8px 12px;
-        font-size: 11.5px;
+        padding: 8px 4px;
+        font-size: 10.5px;
+        text-align: center;
+        border-radius: 6px;
       }
       .term-out {
-        height: 220px;
-        padding: 12px;
-        font-size: 11.8px;
+        height: 245px;
+        padding: 12px 11px;
+        font-size: 11.2px;
+        line-height: 1.56;
+        background: #05060A;
+        border-radius: 8px 8px 0 0;
       }
       .term-input-row {
-        padding: 10px 11px;
+        padding: 7px 7px 7px 11px;
         gap: 6px;
+        margin-bottom: 12px;
       }
-      .term-prompt { font-size: 11.5px; }
+      .term-prompt { font-size: 12px; }
       .term-input { font-size: 16px; }
+      .term-run-btn { padding: 6px 10px; font-size: 11.5px; }
+      .term-actions {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .term-actions .dev-btn {
+        padding: 10px 8px;
+        font-size: 11px;
+      }
       .dossier-drawer {
         width: 100vw;
         border-left: none;
@@ -2235,8 +2345,15 @@
 
       <div class="term-panel" id="term-panel">
         <div class="term-bar">
-          <span id="term-host">omux@cachyos:~</span>
-          <span>ZSH // TYPE 'help'</span>
+          <div class="term-bar-left">
+            <span class="term-dots" aria-hidden="true">
+              <i style="background:#E6323E;"></i>
+              <i style="background:#F59E0B; opacity:0.75;"></i>
+              <i style="background:#22C55E; opacity:0.75;"></i>
+            </span>
+            <span class="term-host-txt" id="term-host">omux@cachyos:~</span>
+          </div>
+          <span class="term-badge">ZSH // help</span>
         </div>
         <div class="cmd-chips" id="cmd-chips">
           <button class="cmd-chip active" data-cmd="neofetch" type="button">neofetch</button>
@@ -2247,18 +2364,19 @@
         <div class="term-out" id="term-out" data-lenis-prevent></div>
         <form class="term-input-row" id="term-form" autocomplete="off">
           <span class="term-prompt" id="term-prompt">omux@cachyos:~$</span>
-          <input class="term-input" id="term-input" type="text" spellcheck="false" placeholder="try: pwd, ls, cd notes, neofetch, help..." aria-label="Interactive terminal command" />
+          <input class="term-input" id="term-input" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="type a command..." aria-label="Interactive terminal command" />
+          <button class="term-run-btn" type="submit" aria-label="Run command">↵</button>
         </form>
         <div class="term-actions">
-          <a class="dev-btn crimson" style="justify-content:center;" href="https://github.com/Omux25" target="_blank" rel="noopener">&gt; github("Omux25") ↗</a>
-          <a class="dev-btn ink" style="justify-content:center; border:1px solid rgba(255,255,255,0.16);" href="https://pcbuilder.ma" target="_blank" rel="noopener">&gt; pcbuilder.ma ↗</a>
+          <a class="dev-btn crimson" style="justify-content:center;" href="https://github.com/Omux25" target="_blank" rel="noopener">github/Omux25 ↗</a>
+          <a class="dev-btn ink" style="justify-content:center; border:1px solid rgba(255,255,255,0.16);" href="https://pcbuilder.ma" target="_blank" rel="noopener">pcbuilder.ma ↗</a>
         </div>
       </div>
     </div>
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v3.3</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v3.4</span>
     </footer>
   </section>
 
@@ -3030,6 +3148,18 @@ Notes    : Browse <b>notes/</b> or <b>projects/</b> using standard Linux command
 
       if (bin === 'clear') return '__CLEAR__';
       if (bin === 'help') {
+        if (window.innerWidth < 560) {
+          return `<b>Commands</b> <span class="dim">(pipes | work)</span>
+<b>ls [-a|-la]</b>  list files
+<b>cd / pwd</b>     navigate dirs
+<b>cat / grep</b>   read &amp; search
+<b>tree / find</b>  inspect tree
+<b>env / id / uname</b>  sys info
+<b>base64 -d / rot13</b> decode
+<b>neofetch / projects / clear</b>
+<b>submit &lt;flag&gt;</b> verify flag
+<span class="dim">ps: hidden flag on this box.</span>`;
+        }
         return `<b>Shell Commands</b>  <span class="dim">(pipes | supported!)</span>
   ls [-a|-la] [dir]   List directory contents
   cd [dir]            Change directory (supports .. and ~)
@@ -3188,6 +3318,16 @@ Notes    : Browse <b>notes/</b> or <b>projects/</b> using standard Linux command
         return `<span class="dim">Nowhere to exit—scroll up or keep exploring.</span>`;
       }
       if (bin === 'neofetch') {
+        if (window.innerWidth < 560) {
+          return `<b>${ctfSolved ? 'root' : 'omux'}@cachyos</b> <span class="dim">[CachyOS / Arch]</span>
+──────────────────────────────
+<b>CPU</b>    Ryzen 7 7800X3D
+<b>GPU</b>    Radeon RX 9070 XT
+<b>RAM</b>    32GB DDR5
+<b>CLOUD</b>  Oracle Free (0 MAD/mo)
+<b>TRACK</b>  EMSI 4th Yr · Cybersec
+<b>BUILD</b>  pcbuilder.ma · Rust`;
+        }
         return `<b>   /\\</b>         <b>${ctfSolved ? 'root' : 'omux'}@cachyos</b>
 <b>  /  \\</b>        -------------------------
 <b> / /\\ \\</b>       <b>OS</b>      : CachyOS (Arch-based)
@@ -3239,6 +3379,11 @@ No hand-holding: use standard Linux recon commands to find and decode it, then v
         if (candidate === REAL_FLAG) {
           ctfSolved = true;
           updatePromptUI();
+          if (window.innerWidth < 560) {
+            return `<span class="ok">[ ROOT ACCESS GRANTED · GG! ]</span>
+Verified: <span class="ok">${REAL_FLAG}</span>
+Discord: <b>omux25</b> · salmaneworks@gmail.com`;
+          }
           return `<span class="ok">╔══════════════════════════════════════╗
 ║   ROOT ACCESS GRANTED · GG, SOLVER!  ║
 ╚══════════════════════════════════════╝</span>
@@ -3248,6 +3393,13 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
         return `<b>[DENIED]</b> Wrong flag. Keep digging.`;
       }
       if (bin === 'projects') {
+        if (window.innerWidth < 560) {
+          return `<b>Featured Builds</b>
+• <b>pcbuilder.ma</b> — MA PC price engine
+• <b>gemini-desktop</b> — Rust + Tauri v2
+• <b>ijoin</b> — Django 6 + Postgres + JWT
+• <b>crafted-symfony</b> — Symfony 8 RBAC`;
+        }
         return `<b>Featured Builds</b> (click any card above for its full case-study drawer):
 • pcbuilder.ma       — Moroccan PC configurator &amp; live MAD price engine
 • gemini-desktop     — Rust + Tauri v2 + Svelte 5 native desktop client
