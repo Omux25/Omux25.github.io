@@ -726,11 +726,23 @@
       visibility: hidden;
     }
 
-    /* Architectural top rail bar locked cleanly along #board-layer top edge */
-    #board-layer::after {
+    /* Architectural top rail bar cleanly positioned below the header (never crosses header text!) */
+    #board-layer::before {
       content: "";
       position: absolute;
       top: 0;
+      left: 0;
+      right: 0;
+      height: 64px;
+      background: #F5F4F0;
+      z-index: 9;
+      pointer-events: none;
+    }
+
+    #board-layer::after {
+      content: "";
+      position: absolute;
+      top: 64px;
       left: 0;
       right: 0;
       height: 4px;
@@ -743,6 +755,7 @@
       display: flex;
       align-items: flex-start;
       gap: clamp(26px, 3vw, 50px);
+      padding-top: 64px;
       padding-left: clamp(28px, 5vw, 88px);
       padding-right: clamp(56px, 8vw, 148px);
       height: 100vh;
@@ -761,8 +774,15 @@
       #board {
         height: 360vh;
       }
+      #board-layer::before {
+        height: 48px;
+      }
+      #board-layer::after {
+        top: 48px;
+      }
       #board-track {
         gap: 22px;
+        padding-top: 48px;
         padding-left: 20px;
         padding-right: 36px;
       }
@@ -783,7 +803,7 @@
         flex: 0 0 min(80vw, 320px);
       }
       .hang-wire {
-        height: clamp(44px, calc(var(--wire, 10vh) * 0.56), 92px);
+        height: clamp(32px, calc(var(--wire, 10vh) * 0.42), 70px);
       }
       .card-poster {
         aspect-ratio: 4 / 4.65;
@@ -810,15 +830,35 @@
         align-items: center;
         gap: 10px;
         position: absolute;
-        left: 20px;
-        right: 20px;
-        bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+        left: 18px;
+        right: 18px;
+        bottom: calc(14px + env(safe-area-inset-bottom, 0px));
         z-index: 15;
         pointer-events: none;
         font-family: 'JetBrains Mono', monospace;
         font-size: 10.5px;
         font-weight: 700;
         color: var(--muted-light);
+      }
+      .board-hud-btn {
+        pointer-events: auto;
+        width: 30px;
+        height: 30px;
+        border-radius: 6px;
+        border: 1px solid rgba(10, 11, 15, 0.22);
+        background: rgba(245, 244, 240, 0.94);
+        color: var(--ink);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 14px;
+        font-weight: 700;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+      }
+      .board-hud-btn:active {
+        background: var(--crimson);
+        border-color: var(--crimson);
+        color: #FFFFFF;
       }
       .board-hud-bar {
         flex: 1;
@@ -871,12 +911,45 @@
       letter-spacing: 0.05em;
     }
 
-    /* Height-proportional cards inside single GPU-composited #board-track (zero per-card rotation overhead!) */
+    /* Living hanging units anchored to the top crimson rail — drop in & swing with damped pendulum physics! */
     .hang-unit {
       flex: 0 0 clamp(295px, min(25vw, 43vh), 520px);
       display: flex;
       flex-direction: column;
       align-items: center;
+      transform-origin: 50% 0%;
+    }
+
+    .hang-unit.active-card .card-poster {
+      border-color: var(--crimson-glow);
+    }
+
+    .hang-unit.active-card .hang-wire {
+      background: var(--crimson-glow);
+    }
+
+    .hang-unit.active-card .hang-wire::after {
+      background: var(--crimson);
+    }
+
+    .hang-unit .pv-bar-fill {
+      transform-origin: left center;
+      transform: scaleX(0);
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+    }
+
+    .hang-unit.in-view .pv-bar-fill {
+      transform: scaleX(1);
+    }
+
+    .ctf-blink {
+      display: inline-block;
+      width: 6px;
+      height: 11px;
+      background: #34D399;
+      margin-left: 3px;
+      vertical-align: -1px;
+      animation: caretBlink 0.9s steps(1) infinite;
     }
 
     .hang-wire {
@@ -1381,6 +1454,38 @@
       gap: 8px;
     }
 
+    .drawer-step {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted-dark);
+    }
+
+    .drawer-dots {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .drawer-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 99px;
+      border: none;
+      padding: 0;
+      background: rgba(255, 255, 255, 0.22);
+      cursor: pointer;
+      transition: width 0.22s ease, background 0.22s ease;
+    }
+
+    .drawer-dot.active {
+      width: 20px;
+      background: var(--crimson-glow);
+    }
+
     .icon-btn {
       font-family: 'JetBrains Mono', monospace;
       font-size: 12px;
@@ -1391,7 +1496,7 @@
       background: rgba(255, 255, 255, 0.04);
       color: #E2E6F0;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
     }
 
     .icon-btn:hover {
@@ -1400,10 +1505,42 @@
       color: #FFFFFF;
     }
 
+    .close-key-desktop { display: inline; }
+    .close-key-mobile { display: none; }
+
+    @media (max-width: 760px) {
+      .close-key-desktop { display: none; }
+      .close-key-mobile { display: inline; }
+      .drawer-dots { display: none; }
+    }
+
     .drawer-body {
       flex: 1;
       overflow-y: auto;
+      overflow-x: hidden;
       padding: 28px 28px 36px;
+    }
+
+    .drawer-stage {
+      will-change: transform, opacity;
+    }
+
+    .drawer-stage.anim-next {
+      animation: drSlideNext 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .drawer-stage.anim-prev {
+      animation: drSlidePrev 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes drSlideNext {
+      from { opacity: 0; transform: translate3d(42px, 0, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    @keyframes drSlidePrev {
+      from { opacity: 0; transform: translate3d(-42px, 0, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
     }
 
     .dr-eyebrow {
@@ -1941,7 +2078,7 @@
               </div>
 
               <div class="poster-visual">
-                <div class="pv-row"><span>$ capture</span><span class="pv-ok">flag{???}</span></div>
+                <div class="pv-row"><span>$ capture</span><span class="pv-ok">flag{???}<i class="ctf-blink"></i></span></div>
                 <div class="pv-row"><span>Focus</span><b>Web Sec · DevSecOps</b></div>
                 <div class="pv-row"><span>Lab Env</span><span>CachyOS · VM Labs</span></div>
                 <div class="pv-bar-track"><div class="pv-bar-fill" style="width:74%"></div></div>
@@ -2069,10 +2206,11 @@
           </button>
         </div>
     </div>
-    <div class="board-rail-hud" aria-hidden="true">
+    <div class="board-rail-hud">
+      <button class="board-hud-btn" id="board-hud-prev" type="button" aria-label="Previous project">‹</button>
       <span id="board-hud-count">01 / 06</span>
       <div class="board-hud-bar"><div class="board-hud-fill" id="board-hud-fill"></div></div>
-      <span>TAP CARD</span>
+      <button class="board-hud-btn" id="board-hud-next" type="button" aria-label="Next project">›</button>
     </div>
   </div>
 
@@ -2120,7 +2258,7 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v3.2</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v3.3</span>
     </footer>
   </section>
 
@@ -2133,7 +2271,11 @@
         <button class="icon-btn" id="dr-prev" type="button">← Prev</button>
         <button class="icon-btn" id="dr-next" type="button">Next →</button>
       </div>
-      <button class="icon-btn" id="dr-close" type="button">Esc ✕</button>
+      <div class="drawer-step">
+        <span id="dr-count">01 / 06</span>
+        <div class="drawer-dots" id="dr-dots"></div>
+      </div>
+      <button class="icon-btn" id="dr-close" type="button"><span class="close-key-desktop">Esc ✕</span><span class="close-key-mobile">Close ✕</span></button>
     </div>
     <div class="drawer-body" id="drawer-body" data-lenis-prevent></div>
     <div class="drawer-foot" id="drawer-foot"></div>
@@ -2143,7 +2285,7 @@
   <div class="quick-modal" id="quick-modal" role="dialog" aria-modal="true" aria-hidden="true">
     <div class="drawer-head">
       <span class="mono" style="font-size:12px; color:var(--crimson-glow); font-weight:700;">QUICK_VIEW() // 10-SECOND OVERVIEW</span>
-      <button class="icon-btn" id="quick-close" type="button">Esc ✕</button>
+      <button class="icon-btn" id="quick-close" type="button"><span class="close-key-desktop">Esc ✕</span><span class="close-key-mobile">Close ✕</span></button>
     </div>
     <div class="drawer-body" data-lenis-prevent style="padding: 24px 26px;">
       <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px; margin-bottom:14px;">
@@ -2402,22 +2544,79 @@
     const drawer = document.getElementById('dossier-drawer');
     const drawerBody = document.getElementById('drawer-body');
     const drawerFoot = document.getElementById('drawer-foot');
+    const drawerCount = document.getElementById('dr-count');
+    const drawerDots = document.getElementById('dr-dots');
     const quickModal = document.getElementById('quick-modal');
     let overlayOpen = false;
+    const drawerRailSync = { active: false, curX: 0, targetX: 0, targetSy: 0 };
+
+    // Build clickable dot strip inside drawer header
+    if (drawerDots) {
+      drawerDots.innerHTML = dossierKeys.map((k, i) =>
+        `<button class="drawer-dot" type="button" data-dot-idx="${i}" aria-label="Go to project ${i + 1}"></button>`
+      ).join('');
+      drawerDots.querySelectorAll('.drawer-dot').forEach((dot) => {
+        dot.addEventListener('click', () => {
+          const nextIdx = Number(dot.dataset.dotIdx);
+          if (nextIdx === activeDossierIdx) return;
+          openDossier(dossierKeys[nextIdx], nextIdx > activeDossierIdx ? 1 : -1);
+        });
+      });
+    }
+
+    function updateActiveCardHighlight(idx) {
+      document.querySelectorAll('.hang-unit').forEach((u, i) => {
+        u.classList.toggle('active-card', i === idx);
+      });
+      if (drawerCount && idx >= 0) drawerCount.textContent = `0${idx + 1} / 0${dossierKeys.length}`;
+      if (drawerDots) {
+        drawerDots.querySelectorAll('.drawer-dot').forEach((d, i) => {
+          d.classList.toggle('active', i === idx);
+        });
+      }
+    }
+
+    function computeCardTarget(idx, forDrawer) {
+      const units = document.querySelectorAll('.hang-unit');
+      const u = units[idx];
+      if (!u || !metrics) return null;
+      const vw = metrics.vw || window.innerWidth;
+      const drawerW = (forDrawer && vw > 760) ? Math.min(650, vw * 0.95) : 0;
+      const visibleW = Math.max(300, vw - drawerW);
+      const centerInTrack = u.offsetLeft + u.offsetWidth * 0.5;
+      const desiredSlide = clamp(centerInTrack - visibleW * 0.5, 0, metrics.maxSlide);
+      const boardP = metrics.maxSlide > 0 ? desiredSlide / metrics.maxSlide : 0;
+      return {
+        trackX: -desiredSlide,
+        sy: metrics.boardTop + boardP * metrics.boardRange
+      };
+    }
 
     function closeAllOverlays() {
+      const hadSync = drawerRailSync.active;
+      const finalSy = drawerRailSync.targetSy;
+      drawerRailSync.active = false;
       overlayOpen = false;
+      updateActiveCardHighlight(-1);
       backdrop.classList.remove('open');
       drawer.classList.remove('open');
       drawer.setAttribute('aria-hidden', 'true');
       quickModal.classList.remove('open');
       quickModal.setAttribute('aria-hidden', 'true');
+      if (hadSync) {
+        // Keep page scroll parked seamlessly on the exact card you navigated to inside the drawer!
+        lenis.scrollTo(finalSy, { immediate: true, force: true });
+      }
       lenis.start();
     }
 
-    function openDossier(key) {
+    function openDossier(key, dir = 0) {
       const idx = dossierKeys.indexOf(key);
       if (idx === -1) return;
+      const alreadyOpen = drawer.classList.contains('open');
+      if (alreadyOpen && dir === 0 && idx !== activeDossierIdx) {
+        dir = idx > activeDossierIdx ? 1 : -1;
+      }
       activeDossierIdx = idx;
       const d = dossiers[key];
       const gh = d.repo ? liveRepos[d.repo] : null;
@@ -2431,22 +2630,25 @@
         return `<div class="dr-stat"><small>${s.k}</small><strong>${val}</strong></div>`;
       }).join('');
 
+      const animClass = alreadyOpen ? (dir >= 0 ? 'anim-next' : 'anim-prev') : '';
       drawerBody.innerHTML = `
-        <div class="dr-eyebrow"><span>${d.idx}</span>${liveNote}</div>
-        <h3 class="dr-title">${d.title}</h3>
-        <p class="dr-lead">${d.lead}</p>
-        <div class="dr-stats">${statsHtml}</div>
-        <div class="dr-block">
-          <h4>01 // The Friction</h4>
-          <p>${d.friction}</p>
-        </div>
-        <div class="dr-block">
-          <h4>02 // Engineering &amp; Decisions</h4>
-          <ul>${d.arch.map((item) => `<li>${item}</li>`).join('')}</ul>
-        </div>
-        <div class="dr-block">
-          <h4>03 // Toolkit</h4>
-          <div class="beat-pills" style="margin-top:4px;">${d.stack.map((t) => `<span class="beat-pill">${t}</span>`).join('')}</div>
+        <div class="drawer-stage ${animClass}">
+          <div class="dr-eyebrow"><span>${d.idx}</span>${liveNote}</div>
+          <h3 class="dr-title">${d.title}</h3>
+          <p class="dr-lead">${d.lead}</p>
+          <div class="dr-stats">${statsHtml}</div>
+          <div class="dr-block">
+            <h4>01 // The Friction</h4>
+            <p>${d.friction}</p>
+          </div>
+          <div class="dr-block">
+            <h4>02 // Engineering &amp; Decisions</h4>
+            <ul>${d.arch.map((item) => `<li>${item}</li>`).join('')}</ul>
+          </div>
+          <div class="dr-block">
+            <h4>03 // Toolkit</h4>
+            <div class="beat-pills" style="margin-top:4px;">${d.stack.map((t) => `<span class="beat-pill">${t}</span>`).join('')}</div>
+          </div>
         </div>
       `;
 
@@ -2464,6 +2666,7 @@
           const act = btn.dataset.drawerAction;
           if (act.startsWith('cmd:')) {
             const cmd = act.slice(4);
+            drawerRailSync.active = false;
             closeAllOverlays();
             lenis.scrollTo(document.getElementById('contact'), { lerp: 0.09 });
             setTimeout(() => {
@@ -2474,7 +2677,21 @@
         });
       });
 
-      const alreadyOpen = drawer.classList.contains('open');
+      updateActiveCardHighlight(idx);
+
+      // Sync the physical hanging board rail behind the drawer so you SEE cards glide & swing as you step Prev/Next!
+      if (!boardHidden) {
+        const tgt = computeCardTarget(idx, true);
+        if (tgt) {
+          if (!drawerRailSync.active) drawerRailSync.curX = lastBoardX > -90000 ? lastBoardX : tgt.trackX;
+          drawerRailSync.active = true;
+          drawerRailSync.targetX = tgt.trackX;
+          drawerRailSync.targetSy = tgt.sy;
+          // Give the newly focused hanging card a crisp physical pendulum impulse!
+          if (hangPhysics[idx]) hangPhysics[idx].angVel += (dir >= 0 ? 18 : -18);
+        }
+      }
+
       overlayOpen = true;
       drawerBody.scrollTop = 0;
       lenis.stop();
@@ -2504,21 +2721,52 @@
     }
 
     document.querySelectorAll('[data-dossier]').forEach((card) => {
-      card.addEventListener('click', () => openDossier(card.dataset.dossier));
+      card.addEventListener('click', () => openDossier(card.dataset.dossier, 0));
     });
     document.querySelectorAll('[data-quick-dossier]').forEach((btn) => {
-      btn.addEventListener('click', () => openDossier(btn.dataset.quickDossier));
+      btn.addEventListener('click', () => openDossier(btn.dataset.quickDossier, 0));
     });
     document.getElementById('open-quick-btn').addEventListener('click', openQuickView);
     document.getElementById('quick-close').addEventListener('click', closeAllOverlays);
     document.getElementById('dr-close').addEventListener('click', closeAllOverlays);
     backdrop.addEventListener('click', closeAllOverlays);
     document.getElementById('dr-prev').addEventListener('click', () => {
-      openDossier(dossierKeys[(activeDossierIdx - 1 + dossierKeys.length) % dossierKeys.length]);
+      openDossier(dossierKeys[(activeDossierIdx - 1 + dossierKeys.length) % dossierKeys.length], -1);
     });
     document.getElementById('dr-next').addEventListener('click', () => {
-      openDossier(dossierKeys[(activeDossierIdx + 1) % dossierKeys.length]);
+      openDossier(dossierKeys[(activeDossierIdx + 1) % dossierKeys.length], 1);
     });
+
+    // Touch swipe left/right inside the mobile drawer to switch case studies natively!
+    let drTouchX = 0, drTouchY = 0;
+    drawer.addEventListener('touchstart', (e) => {
+      if (!e.touches || !e.touches.length) return;
+      drTouchX = e.touches[0].clientX;
+      drTouchY = e.touches[0].clientY;
+    }, { passive: true });
+    drawer.addEventListener('touchend', (e) => {
+      if (!drawer.classList.contains('open') || !e.changedTouches || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - drTouchX;
+      const dy = e.changedTouches[0].clientY - drTouchY;
+      if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+        if (dx < 0) document.getElementById('dr-next').click();
+        else document.getElementById('dr-prev').click();
+      }
+    }, { passive: true });
+
+    // Mobile bottom board HUD prev/next tap controls
+    const hudPrev = document.getElementById('board-hud-prev');
+    const hudNext = document.getElementById('board-hud-next');
+    if (hudPrev && hudNext) {
+      const glideMobileCard = (delta) => {
+        const curIdx = Math.max(0, (lastHudCard > 0 ? lastHudCard - 1 : 0));
+        const nextIdx = clamp(curIdx + delta, 0, dossierKeys.length - 1);
+        const tgt = computeCardTarget(nextIdx, false);
+        if (tgt) lenis.scrollTo(tgt.sy, { lerp: 0.1 });
+      };
+      hudPrev.addEventListener('click', () => glideMobileCard(-1));
+      hudNext.addEventListener('click', () => glideMobileCard(1));
+    }
     document.getElementById('quick-ctf-btn').addEventListener('click', () => {
       closeAllOverlays();
       lenis.scrollTo(document.getElementById('contact'), { lerp: 0.09 });
@@ -3871,9 +4119,29 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
     let lastBoardY = -99999;
     let lastVoxelSnap = -1;
     let lastHudCard = -1;
+    let prevTrackX = 0;
+    let filtTrackVel = 0;
     const beatHidden = beats.map(() => true);
     const hasHoverPointer = !!(window.matchMedia && window.matchMedia('(hover: hover)').matches);
     const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+
+    // Living hanging-card spring physics: top-rail drop-in + smooth damped pendulum sway!
+    const hangPhysics = Array.from(document.querySelectorAll('.hang-unit')).map((el, i) => ({
+      el,
+      idx: i,
+      left: 0,
+      width: 320,
+      entered: false,
+      enterDelay: 0,
+      dropY: -78,
+      dropVel: 0,
+      angle: 0,
+      angVel: 0,
+      stiffness: 38 + (i % 3) * 6,   // organic phase differences by wire length
+      damping: 4.7 + (i % 2) * 0.5,  // silky underdamped pendulum (zero jiggle!)
+      breezeFreq: 0.85 + i * 0.13,
+      phase: i * 1.15
+    }));
 
     function measureAll() {
       const prevT = Math.max(0, portalState.lastT);
@@ -3906,6 +4174,12 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
       metrics.contactTop = contactEl.offsetTop;
       metrics.maxSlide = Math.max(0, totalW + padL + padR - window.innerWidth);
       metrics.railHeight = railLine ? railLine.clientHeight : 400;
+
+      // Cache hanging unit horizontal layout positions once on measure/resize (zero per-frame layout reads!)
+      for (let i = 0; i < hangPhysics.length; i++) {
+        hangPhysics[i].left = hangPhysics[i].el.offsetLeft;
+        hangPhysics[i].width = hangPhysics[i].el.offsetWidth;
+      }
 
       boardTrack.style.transform = prevTransform;
       portalState.lastT = prevT;
@@ -4018,18 +4292,38 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
         }
       }
 
-      // 3) VERTICAL SLIDE-UP #board-layer (composited in single Skia pass — no DRM overlay smearing!)
+      // 3) VERTICAL SLIDE-UP #board-layer + LIVING TOP-RAIL DROP-IN & PENDULUM PHYSICS
       const vh = metrics.vh;
+      const vw = metrics.vw;
       const showBoard = boardRelTop < vh + 2 && contactRelTop > -2;
       if (!showBoard) {
         if (!boardHidden) {
           boardLayer.style.visibility = 'hidden';
           boardHidden = true;
         }
+        // Reset card drop-in when scrolled back above #board so re-entering replays the crisp rail drop!
+        if (boardRelTop > vh + 40) {
+          for (let i = 0; i < hangPhysics.length; i++) {
+            const hp = hangPhysics[i];
+            if (hp.entered || hp.enterDelay > 0) {
+              hp.entered = false;
+              hp.enterDelay = 0;
+              hp.dropY = -78;
+              hp.dropVel = 0;
+              hp.angle = 0;
+              hp.angVel = 0;
+              hp.el.classList.remove('in-view');
+              hp.el.style.transform = 'translate3d(0, -78px, 0)';
+              hp.el.style.opacity = '0';
+            }
+          }
+        }
       } else {
         if (boardHidden) {
           boardLayer.style.visibility = 'visible';
           boardHidden = false;
+          prevTrackX = drawerRailSync.active ? drawerRailSync.curX : -clamp((sy - metrics.boardTop) / metrics.boardRange, 0, 1) * metrics.maxSlide;
+          filtTrackVel = 0;
         }
         let boardY = 0;
         if (boardRelTop > 0) {
@@ -4042,18 +4336,92 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
           lastBoardY = boardY;
         }
 
-        const boardP = clamp((sy - metrics.boardTop) / metrics.boardRange, 0, 1);
-        const boardX = -boardP * metrics.maxSlide;
+        // Track X is driven by smooth Lenis scroll normally, OR glides live when stepping Prev/Next inside the right drawer!
+        let boardX;
+        let boardP;
+        if (drawerRailSync.active) {
+          drawerRailSync.curX += (drawerRailSync.targetX - drawerRailSync.curX) * Math.min(1, dt * 8.5);
+          boardX = drawerRailSync.curX;
+          boardP = metrics.maxSlide > 0 ? clamp(-boardX / metrics.maxSlide, 0, 1) : 0;
+        } else {
+          boardP = clamp((sy - metrics.boardTop) / metrics.boardRange, 0, 1);
+          boardX = -boardP * metrics.maxSlide;
+        }
+
         if (Math.abs(boardX - lastBoardX) > 0.04) {
           boardTrack.style.transform = `translate3d(${boardX.toFixed(2)}px, 0, 0)`;
           lastBoardX = boardX;
           if (boardHudFill) boardHudFill.style.transform = `scaleX(${boardP.toFixed(4)})`;
-          if (boardHudCount) {
-            const cardIdx = Math.min(6, Math.max(1, Math.round(boardP * 5) + 1));
-            if (cardIdx !== lastHudCard) {
-              lastHudCard = cardIdx;
-              boardHudCount.textContent = `0${cardIdx} / 06`;
+          if (boardHudCount && hangPhysics.length) {
+            let bestIdx = 0;
+            let bestDist = Infinity;
+            const screenMid = vw * 0.5;
+            for (let i = 0; i < hangPhysics.length; i++) {
+              const dist = Math.abs((hangPhysics[i].left + hangPhysics[i].width * 0.5 + boardX) - screenMid);
+              if (dist < bestDist) { bestDist = dist; bestIdx = i; }
             }
+            const cardNum = bestIdx + 1;
+            if (cardNum !== lastHudCard) {
+              lastHudCard = cardNum;
+              boardHudCount.textContent = `0${cardNum} / 0${hangPhysics.length}`;
+            }
+          }
+        }
+
+        // Smooth filtered horizontal track velocity drives natural hanging pendulum physics (ZERO jiggle!)
+        const physDt = Math.min(dt, 0.033);
+        const instVelX = (boardX - prevTrackX) / Math.max(physDt, 0.008);
+        prevTrackX = boardX;
+        filtTrackVel += (clamp(instVelX, -2200, 2200) - filtTrackVel) * Math.min(1, physDt * 9);
+
+        const boardRevealed = boardY < vh * 0.72;
+        for (let i = 0; i < hangPhysics.length; i++) {
+          const hp = hangPhysics[i];
+          const screenLeft = hp.left + boardX;
+          const screenRight = screenLeft + hp.width;
+          const isNearViewport = screenRight > -140 && screenLeft < vw + 140;
+
+          if (!hp.entered && boardRevealed && screenLeft < vw + 80) {
+            if (hp.enterDelay === 0 && boardP < 0.06 && i > 0) {
+              hp.enterDelay = i * 0.085;
+            }
+            if (hp.enterDelay > 0) {
+              hp.enterDelay = Math.max(0, hp.enterDelay - physDt);
+            }
+            if (hp.enterDelay <= 0) {
+              hp.entered = true;
+              hp.dropVel = 42;
+              // Subtle catch impulse as the poster drops down onto its crimson wire!
+              hp.angVel += (i % 2 === 0 ? 16 : -14);
+              hp.el.classList.add('in-view');
+            }
+          }
+
+          if (hp.entered && isNearViewport) {
+            // Spring drop from top crimson rail (-78px -> 0 with gentle organic settle)
+            if (Math.abs(hp.dropY) > 0.15 || Math.abs(hp.dropVel) > 0.5) {
+              const dropAcc = (0 - hp.dropY) * 82 - hp.dropVel * 11.5;
+              hp.dropVel += dropAcc * physDt;
+              hp.dropY += hp.dropVel * physDt;
+            } else {
+              hp.dropY = 0;
+              hp.dropVel = 0;
+            }
+
+            // Underdamped pendulum spring chasing smooth rail inertia + subtle ambient breeze
+            const inertiaTilt = clamp(-filtTrackVel * 0.0044, -5.8, 5.8);
+            const breeze = Math.sin(elapsed * hp.breezeFreq + hp.phase) * 0.42;
+            const targetAngle = inertiaTilt + breeze;
+            const angAcc = (targetAngle - hp.angle) * hp.stiffness - hp.angVel * hp.damping;
+            hp.angVel += angAcc * physDt;
+            hp.angle = clamp(hp.angle + hp.angVel * physDt, -9.5, 9.5);
+
+            const op = clamp(1 + hp.dropY / 72, 0, 1);
+            hp.el.style.opacity = op > 0.99 ? '1' : op.toFixed(3);
+            hp.el.style.transform = `translate3d(0, ${hp.dropY.toFixed(2)}px, 0) rotate(${hp.angle.toFixed(2)}deg)`;
+          } else if (!hp.entered) {
+            hp.el.style.opacity = '0';
+            hp.el.style.transform = 'translate3d(0, -78px, 0)';
           }
         }
       }
