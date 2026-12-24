@@ -19,7 +19,6 @@
       --crimson-glow: #FF5763;
       --muted-light: #4A4D58;
       --muted-dark: #9499A8;
-      --sway: 0deg;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -355,9 +354,13 @@
       pointer-events: auto;
     }
 
+    @media (max-height: 740px) {
+      .hero-mid-sub { top: 58%; }
+    }
+
     @media (max-width: 760px) {
       .hero-right-cta { align-items: flex-start; }
-      .hero-mid-sub { top: 60%; }
+      .hero-mid-sub { top: 58%; }
     }
 
     .hero-tagline {
@@ -691,7 +694,11 @@
       padding: clamp(18px, 2vh, 28px);
       color: #FFFFFF;
       transform-style: preserve-3d;
-      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.25s ease;
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+    }
+
+    .card-poster.tilting {
+      transition: transform 0.06s linear, border-color 0.2s ease;
     }
 
     .hang-card {
@@ -710,7 +717,6 @@
 
     .hang-card:hover .card-poster {
       border-color: var(--crimson);
-      box-shadow: 0 22px 44px rgba(230, 50, 62, 0.2);
     }
 
     /* Cursor-tracked specular sheen (visible ONLY while hovering a single card — 0 scroll cost!) */
@@ -1025,7 +1031,7 @@
     }
 
     .term-out {
-      height: 230px;
+      height: clamp(240px, 28vh, 330px);
       overflow-y: auto;
       padding: 14px 16px;
       border-radius: 6px 6px 0 0;
@@ -1077,23 +1083,23 @@
     .term-input::placeholder { color: #646C7E; }
 
     /* =========================================================
-       SLIDE-OVER CASE-STUDY DRAWER & QUICK-VIEW MODAL
+       SLIDE-OVER CASE-STUDY DRAWER & QUICK-VIEW MODAL (ZERO BLUR LAG!)
     ========================================================= */
     .overlay-backdrop {
       position: fixed;
       inset: 0;
       z-index: 120;
-      background: rgba(4, 5, 9, 0.72);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      background: rgba(5, 6, 10, 0.76);
       opacity: 0;
       visibility: hidden;
-      transition: opacity 0.28s ease, visibility 0.28s ease;
+      pointer-events: none;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
     }
 
     .overlay-backdrop.open {
       opacity: 1;
       visibility: visible;
+      pointer-events: auto;
     }
 
     .dossier-drawer {
@@ -1108,12 +1114,20 @@
       border-left: 2px solid var(--crimson);
       display: flex;
       flex-direction: column;
-      transform: translate3d(102%, 0, 0);
-      transition: transform 0.36s cubic-bezier(0.16, 1, 0.3, 1);
-      box-shadow: -24px 0 70px rgba(0, 0, 0, 0.65);
+      contain: layout paint style;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translate3d(100%, 0, 0);
+      will-change: transform;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.24s;
     }
 
-    .dossier-drawer.open { transform: translate3d(0, 0, 0); }
+    .dossier-drawer.open {
+      visibility: visible;
+      pointer-events: auto;
+      transform: translate3d(0, 0, 0);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+    }
 
     .drawer-head {
       padding: 20px 26px;
@@ -1259,21 +1273,21 @@
       position: fixed;
       top: 50%;
       left: 50%;
-      transform: translate3d(-50%, -46%, 0) scale(0.96);
+      transform: translate3d(-50%, -48%, 0) scale(0.97);
       width: min(860px, 94vw);
       max-height: 88vh;
       z-index: 135;
       background: #0B0D14;
       color: #F3F4F6;
-      border: 1.5px solid rgba(230, 50, 62, 0.6);
+      border: 1.5px solid rgba(230, 50, 62, 0.65);
       border-radius: 14px;
       display: flex;
       flex-direction: column;
       overflow: hidden;
       opacity: 0;
       visibility: hidden;
-      transition: opacity 0.26s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.26s ease;
-      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.72);
+      will-change: transform, opacity;
+      transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.2s ease;
     }
 
     .quick-modal.open {
@@ -1351,7 +1365,7 @@
   </style>
 </head>
 <body>
-  <!-- CTF Recon Bonus: base64(ZmxhZ3tjYWNoeW9zXzBtYWRfYnVpbGRlcn0=) — submit it inside the terminal at #contact! -->
+  <!-- Recon note: curious people check hidden directories and environment variables inside the terminal at #contact. -->
   <!-- FULLSCREEN 3D WEBGL WORLD -->
   <canvas id="world-canvas"></canvas>
 
@@ -1771,22 +1785,21 @@
         </div>
       </div>
 
-      <div class="term-panel">
+      <div class="term-panel" id="term-panel">
         <div class="term-bar">
           <span id="term-host">omux@cachyos:~</span>
-          <span>TYPE A COMMAND OR CLICK BELOW</span>
+          <span>ZSH // TYPE 'help'</span>
         </div>
         <div class="cmd-chips" id="cmd-chips">
-          <button class="cmd-chip" data-cmd="help" type="button">$ help</button>
-          <button class="cmd-chip active" data-cmd="neofetch" type="button">$ neofetch</button>
-          <button class="cmd-chip" data-cmd="ls -la" type="button">$ ls -la</button>
-          <button class="cmd-chip" data-cmd="cat notes/oracle.txt" type="button">$ notes</button>
-          <button class="cmd-chip" data-cmd="ctf" type="button">$ ctf</button>
+          <button class="cmd-chip active" data-cmd="neofetch" type="button">neofetch</button>
+          <button class="cmd-chip" data-cmd="projects" type="button">projects</button>
+          <button class="cmd-chip" data-cmd="cat ~/notes/oracle.txt" type="button">notes</button>
+          <button class="cmd-chip" data-cmd="help" type="button">help</button>
         </div>
         <div class="term-out" id="term-out" data-lenis-prevent></div>
         <form class="term-input-row" id="term-form" autocomplete="off">
           <span class="term-prompt" id="term-prompt">omux@cachyos:~$</span>
-          <input class="term-input" id="term-input" type="text" spellcheck="false" placeholder="type 'help', 'neofetch', 'ls -la', 'ctf'..." aria-label="Interactive terminal command" />
+          <input class="term-input" id="term-input" type="text" spellcheck="false" placeholder="try: pwd, ls, cd notes, neofetch, help..." aria-label="Interactive terminal command" />
         </form>
         <div class="term-actions">
           <a class="dev-btn crimson" style="justify-content:center;" href="https://github.com/Omux25" target="_blank" rel="noopener">&gt; github("Omux25") ↗</a>
@@ -1797,7 +1810,7 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v3.0</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v3.1</span>
     </footer>
   </section>
 
@@ -1882,6 +1895,7 @@
         const target = document.querySelector(id);
         if (!target) return;
         e.preventDefault();
+        if (typeof closeAllOverlays === 'function') closeAllOverlays();
         lenis.scrollTo(target, { lerp: 0.08 });
       });
     });
@@ -1955,7 +1969,7 @@
         stack: ['Live Price Engine', 'Compatibility Validation', 'Oracle Cloud Free Tier', 'Linux & Automation'],
         links: [
           { label: '> open("pcbuilder.ma") ↗', href: 'https://pcbuilder.ma', primary: true },
-          { label: 'Read Oracle Free Tier Note in Shell', action: 'cmd:cat notes/oracle.txt' }
+          { label: 'Read Oracle Free Tier Note in Shell', action: 'cmd:cat ~/notes/oracle.txt' }
         ]
       },
       gemini: {
@@ -1999,7 +2013,7 @@
         stack: ['Web Security', 'CTF Challenges', 'Linux Internals', 'DevSecOps', 'Isolated VM Labs'],
         links: [
           { label: '> launch_mini_ctf() →', action: 'cmd:ctf', primary: true },
-          { label: 'Read CTF Workflow Note', action: 'cmd:cat notes/ctf.txt' }
+          { label: 'Read CTF Workflow Note', action: 'cmd:cat ~/notes/ctf.txt' }
         ]
       },
       ijoin: {
@@ -2079,8 +2093,10 @@
     const drawerBody = document.getElementById('drawer-body');
     const drawerFoot = document.getElementById('drawer-foot');
     const quickModal = document.getElementById('quick-modal');
+    let overlayOpen = false;
 
     function closeAllOverlays() {
+      overlayOpen = false;
       backdrop.classList.remove('open');
       drawer.classList.remove('open');
       drawer.setAttribute('aria-hidden', 'true');
@@ -2148,14 +2164,27 @@
         });
       });
 
-      backdrop.classList.add('open');
-      drawer.classList.add('open');
-      drawer.setAttribute('aria-hidden', 'false');
+      const alreadyOpen = drawer.classList.contains('open');
+      overlayOpen = true;
       drawerBody.scrollTop = 0;
       lenis.stop();
+      if (alreadyOpen) {
+        backdrop.classList.add('open');
+        drawer.classList.add('open');
+        drawer.setAttribute('aria-hidden', 'false');
+      } else {
+        // Defer transform class by 1 rAF so newly injected DOM paints before GPU slide starts (zero first-frame stutter!)
+        requestAnimationFrame(() => {
+          if (!overlayOpen) return;
+          backdrop.classList.add('open');
+          drawer.classList.add('open');
+          drawer.setAttribute('aria-hidden', 'false');
+        });
+      }
     }
 
     function openQuickView() {
+      overlayOpen = true;
       drawer.classList.remove('open');
       drawer.setAttribute('aria-hidden', 'true');
       backdrop.classList.add('open');
@@ -2196,23 +2225,32 @@
       }
     });
 
-    // Hover-only 3D tilt + specular sheen (ONLY touches the single hovered card — 0 FPS cost while scrolling!)
+    // Hover-only 3D tilt + specular sheen (cached rect, instant cursor tracking, zero scroll cost!)
     document.querySelectorAll('.hang-card').forEach((card) => {
       const poster = card.querySelector('.card-poster');
       if (!poster) return;
+      let rect = null;
+      card.addEventListener('mouseenter', () => {
+        rect = poster.getBoundingClientRect();
+        poster.classList.add('tilting');
+      });
       card.addEventListener('mousemove', (e) => {
-        const r = poster.getBoundingClientRect();
-        const px = (e.clientX - r.left) / r.width;
-        const py = (e.clientY - r.top) / r.height;
-        const rx = (0.5 - py) * 9;
-        const ry = (px - 0.5) * 9;
+        if (!rect || rect.width === 0) rect = poster.getBoundingClientRect();
+        const px = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+        const py = clamp((e.clientY - rect.top) / rect.height, 0, 1);
+        const rx = (0.5 - py) * 8;
+        const ry = (px - 0.5) * 8;
         poster.style.setProperty('--gx', (px * 100).toFixed(1) + '%');
         poster.style.setProperty('--gy', (py * 100).toFixed(1) + '%');
         poster.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translate3d(0, -6px, 0)`;
       }, { passive: true });
-      card.addEventListener('mouseleave', () => {
+      const resetTilt = () => {
+        rect = null;
+        poster.classList.remove('tilting');
         poster.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) translate3d(0, 0, 0)';
-      });
+      };
+      card.addEventListener('mouseleave', resetTilt);
+      card.addEventListener('click', resetTilt);
     });
 
     // Live GitHub public API hydration (silent fallback if offline/rate-limited)
@@ -2248,8 +2286,9 @@
       .catch(() => {});
 
     // =========================================================================
-    // 2C. REAL INTERACTIVE CACHYOS TERMINAL + BUILT-IN MINI-CTF ENGINE
+    // 2C. REAL VIRTUAL-FILESYSTEM CACHYOS SHELL + UNSPOILED 2-STEP MINI-CTF
     // =========================================================================
+    const termPanel = document.getElementById('term-panel');
     const termOut = document.getElementById('term-out');
     const termForm = document.getElementById('term-form');
     const termInput = document.getElementById('term-input');
@@ -2258,34 +2297,418 @@
     const cmdHistory = [];
     let histIdx = -1;
     let ctfSolved = false;
+    let cwd = '/home/omux';
 
-    const VFS = {
-      'README.md': `<b>OMUX // SALMANE EL HJOUJI</b>
+    // Real hierarchical virtual filesystem (hidden dotfiles/dirs ONLY show with -a / -la!)
+    const FS = {
+      '/home/omux': {
+        type: 'dir',
+        children: {
+          'README.md': {
+            type: 'file',
+            size: '412',
+            content: `<b>OMUX // SALMANE EL HJOUJI</b>
 4th Year Engineering @ EMSI Casablanca (Cybersecurity Track)
 Flagship : https://pcbuilder.ma (Oracle Cloud Free Tier · 0 MAD/mo)
 Daily OS : CachyOS on Ryzen 7 7800X3D + RX 9070 XT + 32GB DDR5
-Tip      : Try 'neofetch', 'ls -la', 'cat notes/oracle.txt', or 'ctf'.`,
-      'notes/oracle.txt': `<b>[NOTE] Running pcbuilder.ma for 0 MAD/mo on Oracle Free Tier</b>
+Notes    : Browse <b>notes/</b> or <b>projects/</b> using standard Linux commands.`
+          },
+          'notes': {
+            type: 'dir',
+            children: {
+              'oracle.txt': {
+                type: 'file',
+                size: '528',
+                content: `<b>[NOTE] Running pcbuilder.ma for 0 MAD/mo on Oracle Free Tier</b>
 1. Always-Free ARM compute gives real headroom if you don't waste it on bloated stacks.
 2. Cache store catalog snapshots aggressively instead of hammering live scrapes per user request.
-3. Keep compatibility validation deterministic & fast in-memory (sockets, RAM, clearances, PSU wattage).
-4. Zero sponsored rankings = zero ad scripts, faster pages, real trust from Moroccan builders.`,
-      'notes/ctf.txt': `<b>[NOTE] How I approach CTFs & Security Labs</b>
-• Recon first: read everything—headers, source comments, hidden dotfiles, error messages.
-• Test assumptions in isolated VM labs on CachyOS before jumping to conclusions.
-• Every bug you exploit in a CTF makes you write cleaner auth & validation in Django/Symfony/Rust.`,
-      '.hint': `<span class="ok">[CTF CLUE]</span> Nice—you checked hidden files!
-Next step: inspect <b>flag.enc</b> with <b>cat flag.enc</b>, then decode it right here using:
-  <b>base64 -d flag.enc</b>
-Once decoded, run <b>submit &lt;flag&gt;</b> to unlock root mode.`,
-      'flag.enc': `ZmxhZ3tjYWNoeW9zXzBtYWRfYnVpbGRlcn0=`
+3. Keep compatibility validation deterministic &amp; fast in-memory (sockets, RAM, clearances, PSU wattage).
+4. Zero sponsored rankings = zero ad scripts, faster pages, real trust from Moroccan builders.`
+              },
+              'ctf.txt': {
+                type: 'file',
+                size: '390',
+                content: `<b>[NOTE] How I approach CTFs &amp; Security Labs</b>
+• Recon first: inspect hidden dotfiles, environment variables, and headers before guessing.
+• Test assumptions in isolated VM labs on CachyOS.
+• Every bug you exploit in a CTF makes you write cleaner auth &amp; validation in real apps.`
+              }
+            }
+          },
+          'projects': {
+            type: 'dir',
+            children: {
+              'pcbuilder.txt': {
+                type: 'file',
+                size: '286',
+                content: `<b>pcbuilder.ma</b> — Independent Moroccan PC configurator &amp; live MAD price engine.\nURL: https://pcbuilder.ma`
+              },
+              'gemini-desktop.txt': {
+                type: 'file',
+                size: '240',
+                content: `<b>gemini-desktop</b> — Native Google Gemini desktop client built with Rust, Tauri v2 &amp; Svelte 5.\nRepo: https://github.com/Omux25/gemini-desktop`
+              },
+              'ijoin.txt': {
+                type: 'file',
+                size: '254',
+                content: `<b>ijoin</b> — Community-first social platform built with Django 6, Django Ninja, PostgreSQL, JWT &amp; property tests.\nRepo: https://github.com/Omux25/ijoin`
+              }
+            }
+          },
+          '.vault': {
+            type: 'dir',
+            children: {
+              '.manifest': {
+                type: 'file',
+                size: '164',
+                content: `<span class="ok">[VAULT MANIFEST]</span> Good recon.
+1. Decode <b>payload.b64</b> with <b>base64 -d payload.b64</b>.
+2. Still looks scrambled? Check <b>env</b> to see which cipher wraps it.
+3. Verify the real flag with <b>submit &lt;flag&gt;</b>.`
+              },
+              'payload.b64': {
+                type: 'file',
+                size: '36',
+                // base64("synt{pnpulbf_0znq_ohvyqre}") -> ROT13 -> "flag{cachyos_0mad_builder}"
+                content: 'c3ludHtwbnB1bGJmXzB6bnFfb2h2eXFyZX0='
+              }
+            }
+          }
+        }
+      }
     };
 
     const REAL_FLAG = 'flag{cachyos_0mad_builder}';
 
+    const ENV_VARS = {
+      USER: 'omux',
+      HOME: '/home/omux',
+      SHELL: '/bin/zsh',
+      DISTRO: 'CachyOS',
+      CPU: 'Ryzen_7_7800X3D',
+      GPU: 'Radeon_RX_9070_XT',
+      CLOUD_BILL: '0_MAD',
+      VAULT_CIPHER: 'rot13'
+    };
+
+    function rot13(str) {
+      return str.replace(/[a-zA-Z]/g, (c) => {
+        const base = c <= 'Z' ? 65 : 97;
+        return String.fromCharCode(((c.charCodeAt(0) - base + 13) % 26) + base);
+      });
+    }
+
+    function resolvePathRaw(inputPath) {
+      if (!inputPath || inputPath === '~') return '/home/omux';
+      let p = inputPath.startsWith('~/') ? '/home/omux/' + inputPath.slice(2)
+        : inputPath.startsWith('/') ? inputPath
+        : cwd + '/' + inputPath;
+      const segs = p.split('/').filter(Boolean);
+      const stack = [];
+      for (const s of segs) {
+        if (s === '.') continue;
+        if (s === '..') stack.pop();
+        else stack.push(s);
+      }
+      return '/' + stack.join('/');
+    }
+
+    function resolvePath(inputPath) {
+      const out = resolvePathRaw(inputPath);
+      if (out !== '/home/omux' && !out.startsWith('/home/omux/')) return null;
+      return out;
+    }
+
+    function getNode(absPath) {
+      if (!absPath) return null;
+      if (absPath === '/home/omux') return FS['/home/omux'];
+      const rel = absPath.replace(/^\/home\/omux\/?/, '');
+      if (!rel) return FS['/home/omux'];
+      const parts = rel.split('/');
+      let cur = FS['/home/omux'];
+      for (const part of parts) {
+        if (!cur || cur.type !== 'dir' || !cur.children[part]) return null;
+        cur = cur.children[part];
+      }
+      return cur;
+    }
+
+    function stripHtml(s) {
+      return String(s).replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    }
+
+    function shortCwd() {
+      return cwd === '/home/omux' ? '~' : '~' + cwd.slice('/home/omux'.length);
+    }
+
+    function updatePromptUI() {
+      const user = ctfSolved ? 'root' : 'omux';
+      const sigil = ctfSolved ? '#' : '$';
+      const sc = shortCwd();
+      termPrompt.textContent = `${user}@cachyos:${sc}${sigil}`;
+      termHost.textContent = ctfSolved ? `root@cachyos:${sc} [CTF SOLVED]` : `omux@cachyos:${sc}`;
+      termPrompt.classList.toggle('root', ctfSolved);
+    }
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '>');
+    }
+
     function appendTerm(html) {
       termOut.innerHTML += (termOut.innerHTML ? '\n' : '') + html;
       termOut.scrollTop = termOut.scrollHeight;
+    }
+
+    function execStage(stageRaw, stdin) {
+      const cmd = stageRaw.trim();
+      if (!cmd) return '';
+      const parts = cmd.split(/\s+/);
+      const bin = parts[0].toLowerCase();
+      const args = parts.slice(1);
+      const argStr = args.join(' ');
+
+      if (bin === 'clear') return '__CLEAR__';
+      if (bin === 'help') {
+        return `<b>Shell Commands</b>  <span class="dim">(pipes | supported!)</span>
+  ls [-a|-la] [dir]   List directory contents
+  cd [dir]            Change directory (supports .. and ~)
+  pwd / tree / find   Inspect working path &amp; tree
+  cat &lt;file&gt;          Read a file
+  grep &lt;pat&gt; [file]   Search inside a file or piped input
+  env / id / uname    Inspect environment &amp; system info
+  echo / date / history
+  neofetch            Hardware &amp; CachyOS readout
+  projects / contact  Quick overview &amp; channels
+  base64 -d / rot13   Decode utilities (file, string, or pipe)
+  submit &lt;flag&gt;       Verify a captured flag
+  clear               Clear screen
+<span class="dim">ps: there is a flag hidden somewhere on this machine.</span>`;
+      }
+      if (bin === 'pwd') return cwd;
+      if (bin === 'cd') {
+        const rawTarget = resolvePathRaw(args[0] || '~');
+        if (rawTarget !== '/home/omux' && !rawTarget.startsWith('/home/omux/')) {
+          return `cd: permission denied: sandboxed to /home/omux`;
+        }
+        const node = getNode(rawTarget);
+        if (!node) return `cd: no such file or directory: ${esc(args[0])}`;
+        if (node.type !== 'dir') return `cd: not a directory: ${esc(args[0])}`;
+        cwd = rawTarget;
+        updatePromptUI();
+        return '';
+      }
+      if (bin === 'ls') {
+        const flags = args.filter((a) => a.startsWith('-')).join('');
+        const pathArg = args.find((a) => !a.startsWith('-'));
+        const showAll = flags.includes('a');
+        const longFmt = flags.includes('l');
+        const target = resolvePath(pathArg || '.');
+        const node = getNode(target);
+        if (!node) return `ls: cannot access '${esc(pathArg)}': No such file or directory`;
+        if (node.type === 'file') return esc(pathArg);
+        const entries = Object.entries(node.children).filter(([name]) => showAll || !name.startsWith('.'));
+        if (!entries.length) return `<span class="dim">(empty)</span>`;
+        if (longFmt) {
+          const lines = [];
+          if (showAll) {
+            lines.push(`drwxr-xr-x  omux  .`);
+            lines.push(`drwxr-xr-x  omux  ..`);
+          }
+          entries.forEach(([name, meta]) => {
+            const perm = meta.type === 'dir' ? 'drwxr-xr-x' : '-rw-r--r--';
+            const label = meta.type === 'dir' ? `<b>${esc(name)}/</b>` : esc(name);
+            lines.push(`${perm}  omux  ${label}`);
+          });
+          return lines.join('\n');
+        }
+        return entries.map(([name, meta]) => (meta.type === 'dir' ? `<b>${esc(name)}/</b>` : esc(name))).join('   ');
+      }
+      if (bin === 'tree') {
+        const showAll = args.some((a) => a.startsWith('-') && a.includes('a'));
+        const pathArg = args.find((a) => !a.startsWith('-'));
+        const target = resolvePath(pathArg || '.');
+        const node = getNode(target);
+        if (!node || node.type !== 'dir') return `tree: '${esc(pathArg || '.')}' is not a directory`;
+        const out = [esc(pathArg || '.')];
+        const walk = (dir, prefix) => {
+          const list = Object.entries(dir.children).filter(([n]) => showAll || !n.startsWith('.'));
+          list.forEach(([n, meta], i) => {
+            const last = i === list.length - 1;
+            const branch = last ? '└── ' : '├── ';
+            out.push(`${prefix}${branch}${meta.type === 'dir' ? `<b>${esc(n)}/</b>` : esc(n)}`);
+            if (meta.type === 'dir') walk(meta, prefix + (last ? '    ' : '│   '));
+          });
+        };
+        walk(node, '');
+        return out.join('\n');
+      }
+      if (bin === 'find') {
+        const pathArg = args.find((a) => !a.startsWith('-')) || '.';
+        const target = resolvePath(pathArg);
+        const node = getNode(target);
+        if (!node) return `find: '${esc(pathArg)}': No such file or directory`;
+        const base = pathArg.replace(/\/$/, '');
+        const out = [esc(base)];
+        const walk = (dir, cur) => {
+          Object.entries(dir.children).forEach(([n, meta]) => {
+            const next = `${cur}/${n}`;
+            out.push(esc(next));
+            if (meta.type === 'dir') walk(meta, next);
+          });
+        };
+        if (node.type === 'dir') walk(node, base);
+        return out.join('\n');
+      }
+      if (bin === 'cat') {
+        if (!args[0]) return stdin !== null ? stdin : `<span class="dim">usage: cat &lt;file&gt;</span>`;
+        const target = resolvePath(args[0]);
+        const node = getNode(target);
+        if (!node) return `cat: ${esc(args[0])}: No such file or directory`;
+        if (node.type === 'dir') return `cat: ${esc(args[0])}: Is a directory`;
+        return node.content;
+      }
+      if (bin === 'grep') {
+        const ignoreCase = args.includes('-i');
+        const cleanArgs = args.filter((a) => !a.startsWith('-'));
+        if (!cleanArgs.length) return `<span class="dim">usage: grep [-i] &lt;pattern&gt; [file]</span>`;
+        const pat = cleanArgs[0];
+        let sourceText = '';
+        if (cleanArgs[1]) {
+          const node = getNode(resolvePath(cleanArgs[1]));
+          if (!node || node.type !== 'file') return `grep: ${esc(cleanArgs[1])}: No such file`;
+          sourceText = stripHtml(node.content);
+        } else if (stdin !== null) {
+          sourceText = stripHtml(stdin);
+        } else {
+          return `<span class="dim">usage: grep &lt;pattern&gt; &lt;file&gt; (or pipe input)</span>`;
+        }
+        const needle = ignoreCase ? pat.toLowerCase() : pat;
+        const matches = sourceText.split('\n').filter((l) => (ignoreCase ? l.toLowerCase() : l).includes(needle));
+        return matches.length ? matches.map(esc).join('\n') : `<span class="dim">(no matches)</span>`;
+      }
+      if (bin === 'id') {
+        return ctfSolved
+          ? `<span class="ok">uid=0(root) gid=0(root) groups=0(root)</span>`
+          : `uid=1000(omux) gid=1000(omux) groups=1000(omux),998(wheel),972(docker)`;
+      }
+      if (bin === 'uname') {
+        return argStr.includes('-a')
+          ? `Linux omux-rig 6.12.6-2-cachyos #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux`
+          : `Linux`;
+      }
+      if (bin === 'env') {
+        return Object.entries({ ...ENV_VARS, PWD: cwd, USER: ctfSolved ? 'root' : 'omux' })
+          .map(([k, v]) => `<b>${k}</b>=${esc(v)}`)
+          .join('\n');
+      }
+      if (bin === 'echo') {
+        const expanded = argStr
+          .replace(/^["']|["']$/g, '')
+          .replace(/\$USER/g, ctfSolved ? 'root' : 'omux')
+          .replace(/\$PWD/g, cwd)
+          .replace(/\$HOME/g, '/home/omux')
+          .replace(/\$VAULT_CIPHER/g, 'rot13');
+        return esc(expanded);
+      }
+      if (bin === 'date') return new Date().toUTCString();
+      if (bin === 'history') {
+        return cmdHistory.slice().reverse().map((c, i) => `${String(i + 1).padStart(3, ' ')}  ${esc(c)}`).join('\n');
+      }
+      if (bin === 'sudo') {
+        return ctfSolved ? `<span class="ok">Already root.</span>` : `[sudo] password for omux: nice try—earn root through the hidden vault first.`;
+      }
+      if (bin === 'rm' || bin === 'touch' || bin === 'mkdir' || bin === 'chmod') {
+        return `${esc(bin)}: read-only filesystem.`;
+      }
+      if (bin === 'vim' || bin === 'nvim' || bin === 'nano') {
+        return `${esc(bin)}: read-only shell (and let's be honest, exiting vim here would trap you forever).`;
+      }
+      if (bin === 'exit') {
+        return `<span class="dim">Nowhere to exit—scroll up or keep exploring.</span>`;
+      }
+      if (bin === 'neofetch') {
+        return `<b>   /\\</b>         <b>${ctfSolved ? 'root' : 'omux'}@cachyos</b>
+<b>  /  \\</b>        -------------------------
+<b> / /\\ \\</b>       <b>OS</b>      : CachyOS (Arch-based)
+<b>/ ____ \\</b>      <b>Kernel</b>  : 6.12.6-2-cachyos
+<b>\\/    \\/</b>      <b>CPU</b>     : AMD Ryzen 7 7800X3D
+              <b>GPU</b>     : AMD Radeon RX 9070 XT (RDNA 4)
+              <b>Memory</b>  : 32GB DDR5
+              <b>Cloud</b>   : Oracle Free Tier (0 MAD/mo)
+              <b>School</b>  : EMSI · 4th Year (Cybersecurity)
+              <b>Build</b>   : pcbuilder.ma · Rust · Django 6`;
+      }
+      if (bin === 'whoami') return ctfSolved ? `<span class="ok">root</span>` : `omux`;
+      if (bin === 'ctf') {
+        return `<b>[MINI-CTF // RECON REQUIRED]</b>
+Somewhere inside <b>/home/omux</b> is an encoded flag.
+No hand-holding: use standard Linux recon commands to find and decode it, then verify with <b>submit &lt;flag&gt;</b>.`;
+      }
+      if (bin === 'base64') {
+        const target = args.find((a) => !a.startsWith('-'));
+        let payload = '';
+        if (target) {
+          const node = getNode(resolvePath(target));
+          payload = node && node.type === 'file' ? stripHtml(node.content) : target;
+        } else if (stdin !== null) {
+          payload = stripHtml(stdin);
+        } else {
+          return `<span class="dim">usage: base64 -d &lt;file_or_string&gt; (or pipe input)</span>`;
+        }
+        try {
+          return `<span class="ok">${esc(atob(payload.trim()))}</span>`;
+        } catch (err) {
+          return `base64: invalid input`;
+        }
+      }
+      if (bin === 'rot13') {
+        let text = '';
+        if (argStr) {
+          const node = getNode(resolvePath(argStr));
+          text = node && node.type === 'file' ? stripHtml(node.content) : argStr;
+        } else if (stdin !== null) {
+          text = stripHtml(stdin).trim();
+        } else {
+          return `<span class="dim">usage: rot13 &lt;text_or_file&gt; (or pipe input)</span>`;
+        }
+        return `<span class="ok">${esc(rot13(text))}</span>`;
+      }
+      if (bin === 'submit') {
+        const candidate = (argStr || (stdin !== null ? stripHtml(stdin) : '')).trim();
+        if (candidate === REAL_FLAG) {
+          ctfSolved = true;
+          updatePromptUI();
+          return `<span class="ok">╔══════════════════════════════════════╗
+║   ROOT ACCESS GRANTED · GG, SOLVER!  ║
+╚══════════════════════════════════════╝</span>
+Verified: <span class="ok">${REAL_FLAG}</span>
+Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
+        }
+        return `<b>[DENIED]</b> Wrong flag. Keep digging.`;
+      }
+      if (bin === 'projects') {
+        return `<b>Featured Builds</b> (click any card above for its full case-study drawer):
+• pcbuilder.ma       — Moroccan PC configurator &amp; live MAD price engine
+• gemini-desktop     — Rust + Tauri v2 + Svelte 5 native desktop client
+• ijoin              — Django 6 + Django Ninja + Postgres + property tests
+• crafted-symfony    — Symfony 8 RBAC artisan marketplace`;
+      }
+      if (bin === 'contact') {
+        return `<b>Direct Channels</b>
+• Email    : salmaneworks@gmail.com
+• LinkedIn : linkedin.com/in/salmaneelhjouji
+• GitHub   : github.com/Omux25
+• Discord  : omux25`;
+      }
+      if (bin === 'open') {
+        const map = { github: 'https://github.com/Omux25', pcbuilder: 'https://pcbuilder.ma', linkedin: 'https://www.linkedin.com/in/salmaneelhjouji/' };
+        if (map[argStr.toLowerCase()]) {
+          window.open(map[argStr.toLowerCase()], '_blank', 'noopener');
+          return `Opening ${map[argStr.toLowerCase()]}...`;
+        }
+        return `<span class="dim">usage: open github | pcbuilder | linkedin</span>`;
+      }
+      return `zsh: command not found: ${esc(bin)} — type <b>help</b>.`;
     }
 
     function runShellCommand(raw) {
@@ -2294,125 +2717,31 @@ Once decoded, run <b>submit &lt;flag&gt;</b> to unlock root mode.`,
       cmdHistory.unshift(cmd);
       histIdx = -1;
 
-      const prefix = ctfSolved ? 'root@cachyos:~#' : 'omux@cachyos:~$';
-      appendTerm(`<span class="cmd-echo">${prefix} ${cmd.replace(/</g, '&lt;')}</span>`);
+      appendTerm(`<span class="cmd-echo">${esc(termPrompt.textContent)} ${esc(cmd)}</span>`);
 
-      const parts = cmd.split(/\s+/);
-      const bin = parts[0].toLowerCase();
-      const arg = parts.slice(1).join(' ');
-
-      if (bin === 'clear') {
-        termOut.innerHTML = '';
-        return;
-      }
-      if (bin === 'help') {
-        appendTerm(`<b>Available Commands</b>
-  neofetch            Hardware, OS &amp; stack readout
-  whoami              Identity &amp; contact dossier
-  ls / ls -la         Explore virtual filesystem &amp; notes
-  cat &lt;file&gt;          Read README.md or notes/oracle.txt
-  ctf                 Start the built-in mini-CTF challenge
-  base64 -d &lt;arg&gt;     Decode a base64 string or file
-  submit &lt;flag&gt;       Submit a captured CTF flag
-  projects / contact  Quick links &amp; socials
-  clear               Clear terminal output`);
-        return;
-      }
-      if (bin === 'neofetch') {
-        appendTerm(`<b>   /\\</b>         <b>omux@cachyos</b>
-<b>  /  \\</b>        -------------------------
-<b> / /\\ \\</b>       <b>OS</b>      : CachyOS (Arch-based)
-<b>/ ____ \\</b>      <b>Host</b>    : OMUX-RIG-01 (Casablanca)
-<b>\\/    \\/</b>      <b>CPU</b>     : AMD Ryzen 7 7800X3D
-              <b>GPU</b>     : AMD Radeon RX 9070 XT (RDNA 4)
-              <b>Memory</b>  : 32GB DDR5
-              <b>Cloud</b>   : Oracle Free Tier (0 MAD/mo)
-              <b>School</b>  : EMSI · 4th Year (Cybersecurity)
-              <b>Build</b>   : pcbuilder.ma · Rust · Django 6`);
-        return;
-      }
-      if (bin === 'whoami') {
-        appendTerm(ctfSolved
-          ? `<span class="ok">root (verified problem solver)</span> — Salmane El Hjouji / Omux · Casablanca, MA`
-          : `<b>Salmane El Hjouji</b> (Omux / omux25) · Born 2005-09-15 · EMSI 4th Year (Cybersecurity)
-Open to Cybersecurity, Backend &amp; DevSecOps internships.`);
-        return;
-      }
-      if (bin === 'ls') {
-        if (arg.includes('-a') || arg.includes('-la') || arg.includes('-al')) {
-          appendTerm(`drwxr-xr-x  notes/
--rw-r--r--  README.md
--rw-r--r--  <b>.hint</b>
--rw-------  <b>flag.enc</b>`);
-        } else {
-          appendTerm(`README.md   notes/   flag.enc  <span class="dim">(try 'ls -la' to see hidden files)</span>`);
+      const stages = cmd.split('|').map((s) => s.trim()).filter(Boolean);
+      let acc = null;
+      for (const stage of stages) {
+        const out = execStage(stage, acc);
+        if (out === '__CLEAR__') {
+          termOut.innerHTML = '';
+          return;
         }
-        return;
+        acc = out;
       }
-      if (bin === 'cat') {
-        if (!arg) {
-          appendTerm(`<span class="dim">usage: cat README.md | cat notes/oracle.txt | cat notes/ctf.txt | cat .hint</span>`);
-        } else if (VFS[arg]) {
-          appendTerm(VFS[arg]);
-        } else {
-          appendTerm(`cat: ${arg.replace(/</g, '&lt;')}: No such file (try <b>ls -la</b> or <b>cat notes/oracle.txt</b>)`);
-        }
-        return;
-      }
-      if (bin === 'ctf') {
-        appendTerm(`<b>[MINI-CTF // CAPTURE THE FLAG]</b>
-Objective: Recover the hidden <b>flag{...}</b> stored on this machine and verify it with <b>submit &lt;flag&gt;</b>.
-Start with basic Linux recon: try <b>ls -la</b>.`);
-        return;
-      }
-      if (bin === 'base64' || bin === 'decode') {
-        const target = parts[parts.length - 1];
-        const payload = VFS[target] || target;
-        try {
-          const decoded = atob(payload.trim());
-          appendTerm(`<span class="ok">${decoded.replace(/</g, '&lt;')}</span>`);
-        } catch (err) {
-          appendTerm(`decode error: provide a valid base64 string or filename (e.g. <b>base64 -d flag.enc</b>)`);
-        }
-        return;
-      }
-      if (bin === 'submit') {
-        if (arg.trim() === REAL_FLAG) {
-          ctfSolved = true;
-          termPrompt.textContent = 'root@cachyos:~#';
-          termPrompt.classList.add('root');
-          termHost.textContent = 'root@cachyos:~ [CTF SOLVED]';
-          appendTerm(`<span class="ok">╔══════════════════════════════════════╗
-║   ROOT ACCESS GRANTED · GG, SOLVER!  ║
-╚══════════════════════════════════════╝</span>
-Flag verified: <span class="ok">${REAL_FLAG}</span>
-If you enjoyed poking around, say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`);
-        } else {
-          appendTerm(`<b>[DENIED]</b> Incorrect flag. Hint: run <b>ls -la</b> then <b>cat .hint</b>.`);
-        }
-        return;
-      }
-      if (bin === 'projects') {
-        appendTerm(`<b>Featured Builds</b> (click any card above to open its full case-study drawer):
-• pcbuilder.ma       — Moroccan PC configurator &amp; live MAD price engine
-• gemini-desktop     — Rust + Tauri v2 + Svelte 5 native desktop client
-• ijoin              — Django 6 + Django Ninja + Postgres + property tests
-• crafted-symfony    — Symfony 8 RBAC artisan marketplace`);
-        return;
-      }
-      if (bin === 'contact') {
-        appendTerm(`<b>Direct Channels</b>
-• Email    : salmaneworks@gmail.com
-• LinkedIn : linkedin.com/in/salmaneelhjouji
-• GitHub   : github.com/Omux25
-• Discord  : omux25`);
-        return;
-      }
-      appendTerm(`zsh: command not found: ${bin.replace(/</g, '&lt;')} — type <b>help</b> to see available commands.`);
+      if (acc) appendTerm(acc);
     }
 
-    // Boot terminal with crisp neofetch
+    // Boot terminal cleanly with neofetch
+    updatePromptUI();
     runShellCommand('neofetch');
+
+    // Clicking inside terminal focuses the input (unless highlighting text)
+    termPanel.addEventListener('click', (e) => {
+      if (e.target.closest('button, a, input')) return;
+      if (window.getSelection && window.getSelection().toString()) return;
+      termInput.focus({ preventScroll: true });
+    });
 
     document.querySelectorAll('.cmd-chip').forEach((c) => {
       c.addEventListener('click', () => {
@@ -2440,10 +2769,31 @@ If you enjoyed poking around, say hi on Discord (<b>omux25</b>) or email <b>salm
         termInput.value = histIdx === -1 ? '' : cmdHistory[histIdx];
       } else if (e.key === 'Tab') {
         e.preventDefault();
-        const cur = termInput.value.trim();
-        const cmds = ['help', 'neofetch', 'whoami', 'ls -la', 'cat notes/oracle.txt', 'cat notes/ctf.txt', 'cat .hint', 'base64 -d flag.enc', 'ctf', 'projects', 'contact', 'clear'];
-        const match = cmds.find((x) => x.startsWith(cur));
-        if (match) termInput.value = match;
+        const raw = termInput.value;
+        const tokens = raw.split(/\s+/);
+        if (tokens.length <= 1 && !raw.endsWith(' ')) {
+          const cur = tokens[0] || '';
+          const cmds = ['help', 'neofetch', 'whoami', 'pwd', 'ls', 'cd', 'cat', 'grep', 'tree', 'find', 'env', 'id', 'uname -a', 'base64 -d', 'rot13', 'submit', 'projects', 'contact', 'clear'];
+          const match = cmds.find((x) => x.startsWith(cur));
+          if (match) termInput.value = match;
+        } else {
+          const last = raw.endsWith(' ') ? '' : tokens[tokens.length - 1];
+          const slashIdx = last.lastIndexOf('/');
+          const dirPart = slashIdx >= 0 ? last.slice(0, slashIdx + 1) : '';
+          const namePart = slashIdx >= 0 ? last.slice(slashIdx + 1) : last;
+          const dirNode = getNode(resolvePath(dirPart || '.'));
+          if (dirNode && dirNode.type === 'dir') {
+            const match = Object.keys(dirNode.children).find((k) => {
+              if (k.startsWith('.') && !namePart.startsWith('.')) return false;
+              return k.startsWith(namePart);
+            });
+            if (match) {
+              const suffix = dirNode.children[match].type === 'dir' ? '/' : '';
+              const prefix = raw.slice(0, raw.length - last.length);
+              termInput.value = prefix + dirPart + match + suffix;
+            }
+          }
+        }
       }
     });
 
@@ -3095,6 +3445,8 @@ If you enjoyed poking around, say hi on Discord (<b>omux25</b>) or email <b>salm
     const scrollRail = document.querySelector('.scroll-rail');
     const railLine = document.querySelector('.rail-line');
     const metrics = {
+      vw: window.innerWidth,
+      vh: window.innerHeight,
       maxScroll: 1,
       flightTop: 0,
       flightRange: 1,
@@ -3107,6 +3459,8 @@ If you enjoyed poking around, say hi on Discord (<b>omux25</b>) or email <b>salm
 
     function measureAll() {
       drawPortalWall();
+      metrics.vw = window.innerWidth;
+      metrics.vh = window.innerHeight;
       const prevTransform = boardTrack.style.transform;
       boardTrack.style.transform = 'translate3d(0, 0, 0)';
 
@@ -3246,7 +3600,7 @@ If you enjoyed poking around, say hi on Discord (<b>omux25</b>) or email <b>salm
       }
 
       // 3) VERTICAL SLIDE-UP #board-layer (composited in single Skia pass — no DRM overlay smearing!)
-      const vh = window.innerHeight;
+      const vh = metrics.vh;
       const showBoard = boardRelTop < vh + 2 && contactRelTop > -2;
       if (!showBoard) {
         if (!boardHidden) {
@@ -3288,8 +3642,8 @@ If you enjoyed poking around, say hi on Discord (<b>omux25</b>) or email <b>salm
         lastOnDark = wantDark;
       }
 
-      // 5) THREE.JS FLIGHT — stays warm (~12 tiny draw calls when culled) so scrolling UP never triggers a Wayland/ANGLE swapchain cold-wake stutter!
-      if (renderer) {
+      // 5) THREE.JS FLIGHT — stays warm during scroll, pauses ONLY while a drawer/modal is open so drawer slides at locked 144fps!
+      if (renderer && !overlayOpen) {
         mouse.x += (mouse.tx - mouse.x) * 0.07;
         mouse.y += (mouse.ty - mouse.y) * 0.07;
 
@@ -3340,7 +3694,7 @@ If you enjoyed poking around, say hi on Discord (<b>omux25</b>) or email <b>salm
             const unlock = norm(vP, 0.22, 0.72);
             const easeUnlock = 1 - Math.pow(1 - unlock, 3);
 
-            vaultObj.position.x = (window.innerWidth < 1000 ? -2.4 : -2.25) + Math.sin(vP * Math.PI) * 0.35;
+            vaultObj.position.x = (metrics.vw < 1000 ? -2.4 : -2.25) + Math.sin(vP * Math.PI) * 0.35;
             vaultObj.position.y = 0.05 + Math.sin(elapsed * 1.6) * 0.16;
             vaultObj.rotation.y = -0.45 + vP * 1.15 + mouse.x * 0.25;
             vaultObj.rotation.x = 0.15 - vP * 0.22 - mouse.y * 0.15;
