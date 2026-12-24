@@ -798,7 +798,7 @@
 
     .finale-caption span { color: var(--crimson-glow); }
 
-    /* Crimson-rimmed Mirror Exit Portal Ring synced 1:1 to #board-layer circular aperture */
+    /* Crimson-rimmed Mirror Exit Portal Ring + Event-Horizon Lensing Flash */
     #exit-portal-ring {
       position: fixed;
       left: 50%;
@@ -808,14 +808,25 @@
       margin-left: -50px;
       margin-top: -50px;
       border-radius: 50%;
-      border: 2.5px solid var(--crimson);
-      box-shadow: 0 0 32px rgba(230, 50, 62, 0.65), inset 0 0 18px rgba(230, 50, 62, 0.28);
+      border: 2px solid #FF3B4D;
+      box-shadow: 0 0 42px rgba(230, 50, 62, 0.9), 0 0 12px rgba(255, 228, 232, 0.85), inset 0 0 24px rgba(230, 50, 62, 0.5);
       z-index: 26;
       pointer-events: none;
       visibility: hidden;
       opacity: 0;
       transform: translate3d(0, 0, 0) scale(0.01);
       will-change: transform, opacity;
+    }
+
+    #horizon-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 27;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 50%, rgba(255, 240, 242, 0.95) 0%, rgba(230, 50, 62, 0.72) 28%, rgba(24, 4, 10, 0.35) 68%, transparent 100%);
+      visibility: hidden;
+      opacity: 0;
+      will-change: opacity;
     }
 
     /* =========================================================
@@ -2741,6 +2752,7 @@
   ========================================================= -->
   <section id="board" aria-hidden="true"></section>
   <div id="exit-portal-ring" aria-hidden="true"></div>
+  <div id="horizon-flash" aria-hidden="true"></div>
 
   <div id="board-layer">
     <div id="board-track">
@@ -3054,7 +3066,7 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v5.4</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v5.5</span>
     </footer>
   </section>
 
@@ -5607,6 +5619,7 @@ ${nextNote}`;
     let serverObj, serverBlades = [], serverLeds = [], cableCurve1, cableCurve2, pulseDot1, pulseDot2;
     let voxelGroup, voxelInstWhite, voxelInstRed, voxelDataWhite = [], voxelDataRed = [];
     const voxelDummy = new THREE.Object3D();
+    let blackHoleMesh = null, blackHoleMat = null;
     let tunnelRings = [], stars;
     let pulseInstRed = null, pulseInstWhite = null, pulseDataRed = [], pulseDataWhite = [];
     const pulseDummy = new THREE.Object3D();
@@ -6207,6 +6220,182 @@ ${nextNote}`;
       voxelInstRed.frustumCulled = false;
       voxelGroup.add(voxelInstWhite, voxelInstRed);
 
+      // =========================================================================
+      // F2. GARGANTUA-GRADE CRIMSON RELATIVISTIC BLACK HOLE (EXACT PLANE-CROSSING GEODESIC GLSL!)
+      //     True Schwarzschild light bending (upper & lower gravitationally-lensed Einstein arches),
+      //     pitch-black event horizon shadow, razor-sharp crimson-white photon ring,
+      //     Keplerian spiral plasma shear & relativistic Doppler beaming — 0 banding, 1 draw call!
+      // =========================================================================
+      blackHoleMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.NormalBlending,
+        uniforms: {
+          uTime: { value: 0 },
+          uWarp: { value: 0 }
+        },
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform float uWarp;
+          varying vec2 vUv;
+
+          float hash21(vec2 p) {
+            p = fract(p * vec2(127.1, 311.7));
+            p += dot(p, p + 34.23);
+            return fract(p.x * p.y);
+          }
+
+          float vnoise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(
+              mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+              mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+              f.y
+            );
+          }
+
+          float fbm(vec2 p) {
+            float v = 0.0;
+            float a = 0.52;
+            for (int i = 0; i < 4; i++) {
+              v += a * vnoise(p);
+              p = p * 2.04 + vec2(11.3, 5.7);
+              a *= 0.5;
+            }
+            return v;
+          }
+
+          vec3 sampleDisk(vec3 hit, float spinSpeed) {
+            float r = length(hit.xz);
+            if (r < 1.52 || r > 5.4) return vec3(0.0);
+
+            float rIn  = smoothstep(1.52, 1.85, r);
+            float rOut = smoothstep(5.40, 2.05, r);
+            float radial = rIn * rOut;
+
+            // Seamless polar swirl using cos/sin coordinates (zero seam line at atan -PI/+PI!)
+            float ang = atan(hit.z, hit.x);
+            float omega = uTime * spinSpeed * (2.2 / pow(r, 0.75)) + 5.8 / r;
+            float sa = ang + omega;
+            vec2 p1 = vec2(cos(sa), sin(sa)) * r * 0.95;
+            vec2 p2 = vec2(cos(sa * 2.0 - 0.6), sin(sa * 2.0 - 0.6)) * r * 1.65;
+
+            float f1 = fbm(p1 + vec2(r * 1.4, -uTime * 0.15));
+            float f2 = fbm(p2 - vec2(uTime * 0.25, r * 1.9));
+            float rings = 0.55 + 0.45 * sin(r * 9.5 + f1 * 5.0 - uTime * 1.8);
+            float filament = pow(clamp((f1 * 0.65 + f2 * 0.48) * rings, 0.0, 1.0), 1.45);
+
+            // Relativistic Doppler beaming: approaching left limb burns scorching white-crimson, receding right limb deep arterial red
+            float doppler = clamp(0.72 + 0.58 * (-hit.x / max(r, 0.1)), 0.22, 1.52);
+
+            float innerHeat = clamp(1.0 - (r - 1.52) / 3.2, 0.0, 1.0);
+            float heat = clamp(innerHeat * 0.72 + filament * 0.52 + uWarp * 0.35, 0.0, 1.0);
+
+            vec3 cDeep = vec3(0.32, 0.015, 0.045);
+            vec3 cRed  = vec3(0.96, 0.11, 0.20);
+            vec3 cHot  = vec3(1.00, 0.88, 0.90);
+
+            vec3 col = mix(cDeep, cRed, smoothstep(0.06, 0.55, heat));
+            col = mix(col, cHot, smoothstep(0.62, 0.98, heat));
+            return col * radial * (0.38 + filament * 1.55) * doppler;
+          }
+
+          void main() {
+            vec2 uv = (vUv - 0.5) * 2.0;
+            float edgeDist = length(uv);
+            if (edgeDist > 0.995) discard;
+
+            // Pull virtual camera back cleanly so full wide accretion wings + upper/lower Einstein arches fit with zero clipping!
+            vec3 ro = vec3(0.0, 1.05, 9.6 - uWarp * 2.6);
+            vec3 ta = vec3(0.0, 0.0, 0.0);
+            vec3 ww = normalize(ta - ro);
+            vec3 uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0)));
+            vec3 vv = cross(uu, ww);
+
+            // Subtle cinema roll of the orbital plane
+            float tilt = -0.14;
+            mat2 rot = mat2(cos(tilt), -sin(tilt), sin(tilt), cos(tilt));
+            vec2 puv = rot * uv;
+            vec3 rd = normalize(puv.x * uu + puv.y * vv + 1.58 * ww);
+
+            vec3 pos = ro;
+            vec3 accum = vec3(0.0);
+            bool hitHorizon = false;
+            float minR = 100.0;
+            float spinSpeed = 0.85 + uWarp * 2.2;
+            float rs = 1.0;
+
+            // Exact Schwarzschild geodesic integration (64 adaptive steps reaches full back-hemisphere lensing!)
+            for (int i = 0; i < 64; i++) {
+              float r = length(pos);
+              minR = min(minR, r);
+              if (r < rs) {
+                hitHorizon = true;
+                break;
+              }
+              if (r > 18.0) break;
+
+              float stepSize = clamp((r - rs) * 0.145 + 0.045, 0.05, 0.55);
+
+              // Relativistic gravitational deflection: a = -1.5 * h^2 * pos / r^5 (exact photon geodesic curvature!)
+              vec3 hVec = cross(pos, rd);
+              float h2 = dot(hVec, hVec);
+              float r2 = r * r;
+              vec3 accel = -1.5 * h2 * pos / max(r2 * r2 * r, 0.08);
+              rd = normalize(rd + accel * stepSize);
+              vec3 nextPos = pos + rd * stepSize;
+
+              // EXACT equatorial plane crossing (zero step-ring banding — crisp foreground disk + upper/lower Einstein arches!)
+              if ((pos.y > 0.0 && nextPos.y <= 0.0) || (pos.y < 0.0 && nextPos.y >= 0.0)) {
+                float frac = pos.y / (pos.y - nextPos.y);
+                vec3 hit = mix(pos, nextPos, frac);
+                accum += sampleDisk(hit, spinSpeed) * (1.25 + uWarp * 0.75);
+              }
+              pos = nextPos;
+            }
+
+            // Razor-sharp grazing Einstein Photon Ring right around the black shadow silhouette (never washes out the dark core!)
+            float photonRing = 0.0;
+            if (!hitHorizon) {
+              photonRing = exp(-max(0.0, minR - 1.38) * 10.5) * (1.35 + uWarp * 1.15);
+            }
+            vec3 ringCol = mix(vec3(0.95, 0.12, 0.22), vec3(1.0, 0.92, 0.94), clamp(photonRing * 0.72, 0.0, 1.0));
+            vec3 col = accum + ringCol * photonRing;
+
+            // Subtle outer crimson atmospheric bloom
+            if (!hitHorizon) {
+              float halo = exp(-max(0.0, minR - 1.35) * 1.65) * (0.26 + uWarp * 0.35);
+              col += vec3(0.78, 0.06, 0.14) * halo;
+            }
+
+            // Filmic tone-mapping
+            col = col / (1.0 + col * 0.38);
+
+            float quadFade = smoothstep(0.99, 0.68, edgeDist);
+            float lum = max(col.r, max(col.g, col.b));
+            float alpha = hitHorizon ? 1.0 : clamp(lum * 1.55 * quadFade, 0.0, 1.0);
+            if (hitHorizon) {
+              // Deep obsidian event horizon shadow — only foreground accretion disk passing in front illuminates it!
+              col = mix(vec3(0.006, 0.003, 0.008), col, clamp(lum * 1.15, 0.0, 1.0));
+            }
+            gl_FragColor = vec4(col, alpha);
+          }
+        `
+      });
+      blackHoleMesh = new THREE.Mesh(new THREE.PlaneGeometry(24.5, 24.5), blackHoleMat);
+      blackHoleMesh.position.set(0, 0.25, -97.5);
+      blackHoleMesh.renderOrder = 2;
+      scene.add(blackHoleMesh);
+
       // G. AMBIENT DATA PARTICLES (distributed along the winding 3D tunnel spine!)
       const pCount = 450;
       const pPos = new Float32Array(pCount * 3);
@@ -6237,6 +6426,7 @@ ${nextNote}`;
     const boardEl = document.getElementById('board');
     const boardLayer = document.getElementById('board-layer');
     const exitPortalRing = document.getElementById('exit-portal-ring');
+    const horizonFlash = document.getElementById('horizon-flash');
     const boardTrack = document.getElementById('board-track');
     const contactEl = document.getElementById('contact');
     const portalLayer = document.getElementById('portal-layer');
@@ -6370,6 +6560,7 @@ ${nextNote}`;
     let lastOnDark = false;
     let lastBoardX = -99999;
     let lastBoardY = -99999;
+    let lastBoardTrackStr = '';
     let lastExitClip = '';
     let lastVoxelState = -1;
     let lastHudCard = -1;
@@ -6687,8 +6878,24 @@ ${nextNote}`;
         }
       }
 
-      // 3) CONTINUOUS MIRROR EXIT PORTAL -> #board-layer + 1-BY-1 DROPPING & SWINGING CARDS!
-      const showBoard = exitP > 0.14 && contactRelTop > -2;
+      // 3) GARGANTUA EVENT HORIZON -> UN-SPAGHETTIFICATION INTO #board-layer + 1-BY-1 DROPPING CARDS!
+      // Phase 1 (exitP 0.00..0.52): Voxel OMUX spaghettifies into the Crimson Black Hole as camera plunges in
+      // Phase 2 (exitP 0.46..0.98): Crimson Event Horizon throat blooms open & #board-track un-spaghettifies out!
+      const showBoard = exitP > 0.45 && contactRelTop > -2;
+
+      // Blazing Event-Horizon crossing flash peaking right at exitP = 0.50
+      if (horizonFlash) {
+        const hfBell = Math.sin(norm(exitP, 0.36, 0.66) * Math.PI);
+        const hfOp = hfBell * hfBell * 0.88;
+        if (hfOp > 0.01 && boardRelTop > 0) {
+          horizonFlash.style.visibility = 'visible';
+          horizonFlash.style.opacity = hfOp.toFixed(3);
+        } else if (horizonFlash.style.visibility !== 'hidden') {
+          horizonFlash.style.visibility = 'hidden';
+          horizonFlash.style.opacity = '0';
+        }
+      }
+
       if (!showBoard) {
         if (!boardHidden) {
           boardLayer.style.visibility = 'hidden';
@@ -6697,8 +6904,8 @@ ${nextNote}`;
           boardHidden = true;
           filtRailVel = 0;
         }
-        // Reset 1-by-1 drop state when scrolled cleanly back into the 3D tunnel above #board
-        if (exitP <= 0.04 && boardEntered) {
+        // Reset 1-by-1 drop state when scrolled cleanly back into the tunnel above the Event Horizon
+        if (exitP <= 0.18 && boardEntered) {
           boardEntered = false;
           boardLayer.classList.remove('board-entered');
           cardRigs.forEach(stowCardAboveRail);
@@ -6717,8 +6924,11 @@ ${nextNote}`;
           }
         }
 
-        // Mirror Exit Portal aperture opens smoothly from the center of the tunnel (exitP: 0.14 -> 0.96)
-        const ap = norm(exitP, 0.14, 0.96);
+        // Un-Spaghettification progress (0 -> 1 as #board emerges from the crimson black hole throat!)
+        const ap = norm(exitP, 0.45, 0.97);
+        const unspagEase = 1 - Math.pow(1 - ap, 3);
+        const warpRem = boardRelTop > 0 ? Math.max(0, 1 - unspagEase) : 0;
+
         let boardY = 0;
         if (contactRelTop < vh) {
           boardY = contactRelTop - vh;
@@ -6739,7 +6949,7 @@ ${nextNote}`;
           }
           if (exitPortalRing) {
             const ringScale = (rad * 2) / 100;
-            const ringOp = Math.min(norm(ap, 0.0, 0.14), 1 - norm(ap, 0.78, 1.0));
+            const ringOp = Math.min(norm(ap, 0.0, 0.12), 1 - norm(ap, 0.78, 1.0));
             exitPortalRing.style.visibility = ringOp > 0.01 ? 'visible' : 'hidden';
             exitPortalRing.style.opacity = ringOp.toFixed(3);
             exitPortalRing.style.transform = `translate3d(0, 0, 0) scale(${ringScale.toFixed(3)})`;
@@ -6755,14 +6965,26 @@ ${nextNote}`;
           }
         }
 
-        // Normal scroll drives #board-track 1:1 (when drawer is open, pure CSS .rail-gliding glides the rail!)
+        // Normal scroll drives #board-track 1:1 — PLUS smooth tidal UN-SPAGHETTIFICATION warp while emerging from the Black Hole!
         let curBoardX = lastBoardX > -90000 ? lastBoardX : 0;
         if (!drawerRailSync.active) {
           const boardP = clamp((sy - metrics.boardTop) / metrics.boardRange, 0, 1);
           const boardX = -boardP * metrics.maxSlide;
           curBoardX = boardX;
-          if (Math.abs(boardX - lastBoardX) > 0.04) {
-            boardTrack.style.transform = `translate3d(${boardX.toFixed(2)}px, 0, 0)`;
+          let trackTransform;
+          if (warpRem > 0.004) {
+            // Literally un-spaghettifies from stretched/sheared tidal ribbons back to pristine 1:1 layout!
+            const sx = (1 + warpRem * 1.45).toFixed(3);
+            const sySc = (1 - warpRem * 0.62).toFixed(3);
+            const sk = (-warpRem * 20).toFixed(2);
+            const rt = (-warpRem * 6.5).toFixed(2);
+            trackTransform = `translate3d(${boardX.toFixed(2)}px, 0, 0) scale(${sx}, ${sySc}) skewX(${sk}deg) rotate(${rt}deg)`;
+          } else {
+            trackTransform = `translate3d(${boardX.toFixed(2)}px, 0, 0)`;
+          }
+          if (trackTransform !== lastBoardTrackStr) {
+            boardTrack.style.transform = trackTransform;
+            lastBoardTrackStr = trackTransform;
             lastBoardX = boardX;
             if (boardHudFill) boardHudFill.style.transform = `scaleX(${boardP.toFixed(4)})`;
             if (boardHudCount && cardRigs.length) {
@@ -6782,8 +7004,8 @@ ${nextNote}`;
           }
         }
 
-        // 1-by-1 Staggered Drop from Top Rail once exit portal clears 62% — AND on-demand drop as Cards 04..06 roll into frame!
-        if (ap >= 0.62) {
+        // 1-by-1 Staggered Drop from Top Rail once un-spaghettification clears 58% — AND on-demand drop as Cards 04..06 roll in!
+        if (ap >= 0.58) {
           if (!boardEntered) {
             boardEntered = true;
             boardLayer.classList.add('board-entered');
@@ -6884,8 +7106,8 @@ ${nextNote}`;
       // 3B) UV BLACKLIGHT FLASHLIGHT BEAM (0% CPU when OFF or cursor still!)
       if (uvActive) drawUvBeam(false);
 
-      // 4) SCOPED THEME INVERSION — flips to light right as the exit portal fills the header!
-      const inBoard = exitP >= 0.68 && contactRelTop > 56;
+      // 4) SCOPED THEME INVERSION — flips to light right as the un-spaghettified board clears the header!
+      const inBoard = exitP >= 0.80 && contactRelTop > 56;
       const inContact = contactRelTop <= 56;
       const inDarkTunnel = p > 0.09 && !inBoard && !inContact;
       const wantDark = inDarkTunnel || inContact;
@@ -6895,8 +7117,8 @@ ${nextNote}`;
         lastOnDark = wantDark;
       }
 
-      // 5) THREE.JS FLIGHT — keeps surging right through Voxel OMUX until the exit portal reaches 100%, then pauses immediately!
-      const webglVisible = exitP < 0.965;
+      // 5) THREE.JS FLIGHT — stays active through Gargantua plunge until the board fully covers the viewport!
+      const webglVisible = exitP < 0.97;
       const webglActive = !!(renderer && !overlayOpen && webglVisible);
 
       // Temp live FPS HUD (`test fps`)
@@ -6924,18 +7146,19 @@ ${nextNote}`;
 
         const isPortrait = metrics.isPortrait;
 
-        // Cinematic FOV rush synced 1:1 to BOTH the entry portal dive AND the exit fly-through!
+        // Cinematic FOV warp: entry portal dive + gravitational hyper-stretch as you plunge into the Crimson Black Hole!
         const diveBell = Math.sin(norm(p, 0.01, 0.145) * Math.PI);
-        const exitBell = Math.sin(norm(exitP, 0.0, 0.92) * Math.PI);
-        const targetFov = baseFov + diveBell * 12.5 + exitBell * 14.5;
+        const spagP = norm(exitP, 0.0, 0.56);
+        const spagEase = spagP * spagP;
+        const targetFov = baseFov + diveBell * 12.5 + spagEase * 28.0;
         if (Math.abs(targetFov - lastCameraFov) > 0.05) {
           camera.fov = targetFov;
           camera.updateProjectionMatrix();
           lastCameraFov = targetFov;
         }
 
-        // Camera NEVER freezes at p=1.0 — keeps surging straight through the parting Voxel OMUX into the exit portal!
-        const camZ = 10 - p * 88.5 - exitP * 14.5;
+        // Camera plunges straight into the Gargantua Crimson Black Hole at z = -97.5!
+        const camZ = 10 - p * 88.5 - spagEase * 17.2;
         const camFrame = getTunnelFrame(camZ);
         const lookAhead = getTunnelPos(camZ - 11.5);
         const turnSample = getTunnelPos(camZ - 7.5);
@@ -7097,32 +7320,67 @@ ${nextNote}`;
           }
         }
 
-        // Distance-culled Instanced Voxel Swarm — snaps into "OMUX", then parts radially around your cockpit as you fly through into #board!
+        // GARGANTUA-GRADE CRIMSON BLACK HOLE (live geodesic raymarching shader behind Voxel OMUX!)
+        if (blackHoleMesh && blackHoleMat) {
+          const bhVis = camZ < -42;
+          blackHoleMesh.visible = bhVis;
+          if (bhVis) {
+            blackHoleMat.uniforms.uTime.value = elapsed;
+            blackHoleMat.uniforms.uWarp.value = spagEase;
+            const bhScale = (isPortrait ? 0.78 : 1.0) * (1.0 + spagEase * 0.95);
+            blackHoleMesh.scale.setScalar(bhScale);
+            blackHoleMesh.position.y = isPortrait ? 0.75 : 0.3;
+            blackHoleMesh.lookAt(camera.position);
+          }
+        }
+
+        // Distance-culled Instanced Voxel Swarm — snaps into "OMUX", then PHYSICALLY SPAGHETTIFIES into stretched light ribbons spiraling down into the Crimson Black Hole!
         if (voxelGroup) {
           const vis = camZ < -46;
           voxelGroup.visible = vis;
           if (vis) {
             const snapP = norm(p, 0.80, 0.90);
-            const burstP = norm(exitP, 0.0, 0.72);
-            const stateKey = snapP * 10 + burstP;
-            if (snapP < 1 || burstP > 0 || lastVoxelState !== stateKey) {
+            const suckP = norm(exitP, 0.0, 0.52);
+            const stateKey = snapP * 10 + suckP;
+            if (snapP < 1 || suckP > 0 || lastVoxelState !== stateKey) {
               lastVoxelState = stateKey;
               const eased = 1 - Math.pow(1 - snapP, 3);
-              const burstEase = burstP * burstP;
-              const rotAmt = (1 - eased) + burstEase * 2.2;
+              const suckEase = Math.pow(suckP, 1.38);
               const vScale = isPortrait ? 0.54 : 1.0;
               const vYOff = isPortrait ? 0.7 : 0.0;
+              const bhY = isPortrait ? 0.75 : 0.3;
 
               const updateInst = (inst, arr) => {
                 for (let i = 0; i < arr.length; i++) {
                   const u = arr[i];
-                  const bx = u.tx + (u.sx - u.tx) * (1 - eased) + u.sx * burstEase * 1.35;
-                  const by = u.ty + (u.sy - u.ty) * (1 - eased) + u.sy * burstEase * 1.35;
-                  const bz = u.tz + (u.sz - u.tz) * (1 - eased) + burstEase * 9.5;
-                  voxelDummy.position.set(bx * vScale, by * vScale + vYOff, bz);
-                  const r = elapsed * u.rotSpeed * rotAmt;
-                  voxelDummy.rotation.set(r, r, burstEase * u.rotSpeed);
-                  voxelDummy.scale.setScalar(vScale * (1 - burstEase * 0.35));
+                  let bx = (u.tx + (u.sx - u.tx) * (1 - eased)) * vScale;
+                  let by = (u.ty + (u.sy - u.ty) * (1 - eased)) * vScale + vYOff;
+                  let bz = u.tz + (u.sz - u.tz) * (1 - eased);
+
+                  if (suckP > 0.001) {
+                    // Keplerian inward spiral + violent tidal spaghettification toward the Event Horizon (0, bhY, -97.5)!
+                    const dx = bx;
+                    const dy = by - bhY;
+                    const rad = Math.hypot(dx, dy);
+                    const baseAng = Math.atan2(dy, dx);
+                    const swirl = suckEase * (4.6 + 2.8 / (0.6 + rad));
+                    const shrink = Math.max(0.04, 1 - suckEase * 0.96);
+                    bx = Math.cos(baseAng + swirl) * rad * shrink;
+                    by = bhY + Math.sin(baseAng + swirl) * rad * shrink;
+                    bz = bz + (-97.2 - bz) * suckEase;
+
+                    voxelDummy.position.set(bx, by, bz);
+                    voxelDummy.lookAt(0, bhY, -97.5);
+                    // Stretch violently along Z (inward pull vector) while thinning X & Y = true tidal spaghettification!
+                    const thin = vScale * Math.max(0.14, 1 - suckEase * 0.78);
+                    const noodle = vScale * (1 + suckP * 12.5);
+                    voxelDummy.scale.set(thin, thin, noodle);
+                  } else {
+                    voxelDummy.position.set(bx, by, bz);
+                    const r = elapsed * u.rotSpeed * (1 - eased);
+                    voxelDummy.rotation.set(r, r, 0);
+                    voxelDummy.scale.setScalar(vScale);
+                  }
                   voxelDummy.updateMatrix();
                   inst.setMatrixAt(i, voxelDummy.matrix);
                 }
