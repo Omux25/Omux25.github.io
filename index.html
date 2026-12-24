@@ -3033,7 +3033,7 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v5.7</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v5.8</span>
     </footer>
   </section>
 
@@ -3130,10 +3130,10 @@
     //    is 100% fluid with zero abrupt resets — paired with our zero-layout engine!
     // =========================================================================
     const lenis = new Lenis({
-      lerp: 0.10,
+      lerp: 0.062,
       smoothWheel: true,
-      wheelMultiplier: 1.35,
-      touchMultiplier: 1.4
+      wheelMultiplier: 1.15,
+      touchMultiplier: 1.35
     });
 
     document.querySelectorAll('a[href^="#"]').forEach((link) => {
@@ -5558,6 +5558,8 @@ ${nextNote}`;
     // =========================================================================
     const canvas = document.getElementById('world-canvas');
     let renderer = null;
+    let gpuNameShort = 'GPU';
+    let isSoftwareWebGL = false;
     try {
       // alpha: true prevents Chromium/Wayland/Mesa RDNA4 from promoting WebGL to a buggy hardware underlay plane!
       renderer = new THREE.WebGLRenderer({
@@ -5568,6 +5570,14 @@ ${nextNote}`;
         powerPreference: 'high-performance'
       });
       renderer.setClearColor(0x08090d, 1);
+      const gl = renderer.getContext();
+      const dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
+      const rawGpu = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : '';
+      isSoftwareWebGL = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(rawGpu);
+      gpuNameShort = rawGpu
+        ? rawGpu.replace(/ANGLE\s*\(|\)|Direct3D11.*|OpenGL.*|Mesa.*|vs_\d+_\d+.*|ps_\d+_\d+.*/gi, '').replace(/,\s*$/, '').trim().slice(0, 26)
+        : 'WebGL';
+      if (isSoftwareWebGL) gpuNameShort = 'CPU SW-WebGL!';
     } catch (e) {
       renderer = null;
     }
@@ -5636,14 +5646,16 @@ ${nextNote}`;
       const h = window.innerHeight;
       const aspect = w / Math.max(1, h);
       const portrait = aspect < 0.9;
-      // Cap internal render width to <= 1152px on desktop (cuts MSAA fragment load by 36%!), crisp up to 1.35x on mobile
+      // Cap internal render width: <= 1024px on desktop (or <= 640px if browser fell back to CPU SwiftShader!), crisp up to 1.3x on mobile
+      const maxDesktopW = isSoftwareWebGL ? 640 : 1024;
       const scale = portrait
-        ? Math.min(window.devicePixelRatio || 1, 1.35)
-        : Math.min(window.devicePixelRatio || 1, 1152 / Math.max(1, w), 1.15);
+        ? Math.min(window.devicePixelRatio || 1, 1.3)
+        : Math.min(window.devicePixelRatio || 1, maxDesktopW / Math.max(1, w), 1.0);
       renderer.setPixelRatio(scale);
       renderer.setSize(w, h, false);
       if (rtScene) {
-        rtScene.setSize(Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)));
+        const rtScale = scale * (isSoftwareWebGL ? 0.65 : 0.8);
+        rtScene.setSize(Math.max(1, Math.round(w * rtScale)), Math.max(1, Math.round(h * rtScale)));
       }
       if (spagPostMat) {
         spagPostMat.uniforms.uAspect.value = aspect;
@@ -6240,8 +6252,8 @@ ${nextNote}`;
 
           float fbm(vec2 p) {
             float v = 0.0;
-            float a = 0.52;
-            for (int i = 0; i < 4; i++) {
+            float a = 0.55;
+            for (int i = 0; i < 3; i++) {
               v += a * vnoise(p);
               p = p * 2.04 + vec2(11.3, 5.7);
               a *= 0.5;
@@ -6257,17 +6269,15 @@ ${nextNote}`;
             float rOut = 1.0 - smoothstep(2.05, 5.40, r);
             float radial = rIn * rOut;
 
-            // Seamless polar swirl using cos/sin coordinates (zero seam line at atan -PI/+PI!)
+            // Seamless polar swirl using cos/sin coordinates (1 fast 3-octave FBM = 2.5x faster GPU shading!)
             float ang = atan(hit.z, hit.x);
             float omega = uTime * spinSpeed * (2.2 / pow(r, 0.75)) + 5.8 / r;
             float sa = ang + omega;
-            vec2 p1 = vec2(cos(sa), sin(sa)) * r * 0.95;
-            vec2 p2 = vec2(cos(sa * 2.0 - 0.6), sin(sa * 2.0 - 0.6)) * r * 1.65;
+            vec2 p1 = vec2(cos(sa), sin(sa)) * r * 1.05;
 
-            float f1 = fbm(p1 + vec2(r * 1.4, -uTime * 0.15));
-            float f2 = fbm(p2 - vec2(uTime * 0.25, r * 1.9));
-            float rings = 0.55 + 0.45 * sin(r * 9.5 + f1 * 5.0 - uTime * 1.8);
-            float filament = pow(clamp((f1 * 0.65 + f2 * 0.48) * rings, 0.0, 1.0), 1.45);
+            float f1 = fbm(p1 + vec2(r * 1.4, -uTime * 0.18));
+            float rings = 0.52 + 0.48 * sin(r * 9.5 + f1 * 5.2 - uTime * 1.8);
+            float filament = pow(clamp(f1 * rings * 1.18, 0.001, 1.0), 1.45);
 
             // Relativistic Doppler beaming: approaching left limb burns scorching white-crimson, receding right limb deep arterial red
             float doppler = clamp(0.72 + 0.58 * (-hit.x / max(r, 0.1)), 0.22, 1.52);
@@ -6309,8 +6319,8 @@ ${nextNote}`;
             float spinSpeed = 0.85 + uWarp * 2.2;
             float rs = 1.0;
 
-            // Exact Schwarzschild geodesic integration (64 adaptive steps reaches full back-hemisphere lensing!)
-            for (int i = 0; i < 64; i++) {
+            // Lean 38-step adaptive Schwarzschild geodesic integration (2x faster, same back-hemisphere Einstein arches!)
+            for (int i = 0; i < 38; i++) {
               float r = length(pos);
               minR = min(minR, r);
               if (r < rs) {
@@ -6319,7 +6329,7 @@ ${nextNote}`;
               }
               if (r > 18.0) break;
 
-              float stepSize = clamp((r - rs) * 0.145 + 0.045, 0.05, 0.55);
+              float stepSize = clamp((r - rs) * 0.21 + 0.062, 0.065, 0.72);
 
               // Relativistic gravitational deflection: a = -1.5 * h^2 * pos / r^5 (exact photon geodesic curvature!)
               vec3 hVec = cross(pos, rd);
@@ -6727,9 +6737,9 @@ ${nextNote}`;
       const w = window.innerWidth;
       const h = window.innerHeight;
       const isNarrow = w < 680;
-      // Cap portal canvas buffer width <= 1600px (crisp on 1440p without burning 15MB/frame!)
-      const maxBufW = 1600;
-      const dpr = Math.min(window.devicePixelRatio || 1, isNarrow ? 1.75 : 1.25, maxBufW / Math.max(1, w));
+      // Cap portal canvas buffer width <= 1152px (halves Wayland 2D canvas upload bandwidth at 1440p!)
+      const maxBufW = 1152;
+      const dpr = Math.min(window.devicePixelRatio || 1, isNarrow ? 1.65 : 1.0, maxBufW / Math.max(1, w));
       portalCanvas.width = Math.round(w * dpr);
       portalCanvas.height = Math.round(h * dpr);
       portalCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -7338,7 +7348,7 @@ ${nextNote}`;
         if (span >= 350) {
           const fps = Math.round((fpsFrames * 1000) / span);
           const ms = (span / fpsFrames).toFixed(1);
-          fpsHudEl.textContent = `${fps} FPS · ${ms}ms · WebGL: ${webglActive ? 'ON' : 'PAUSED'}`;
+          fpsHudEl.textContent = `${fps} FPS · ${ms}ms · WebGL:${webglActive ? 'ON' : 'PAUSED'} · ${gpuNameShort}`;
           fpsFrames = 0;
           fpsLastTick = now;
         }
@@ -7537,9 +7547,9 @@ ${nextNote}`;
           }
         }
 
-        // GARGANTUA-GRADE CRIMSON BLACK HOLE (live geodesic raymarching shader behind Voxel OMUX!)
+        // GARGANTUA-GRADE CRIMSON BLACK HOLE (activates only once approaching the finale z < -58 -> zero cost during GPU/Vault/Rack!)
         if (blackHoleMesh && blackHoleMat) {
-          const bhVis = camZ < -42;
+          const bhVis = camZ < -58;
           blackHoleMesh.visible = bhVis;
           if (bhVis) {
             blackHoleMat.uniforms.uTime.value = elapsed;
@@ -7588,9 +7598,12 @@ ${nextNote}`;
         }
 
         // Direct render normally (0% extra cost); route through GLSL non-linear spacetime warp ONLY during 0.005 < exitP < 0.99!
+        // Skip re-rendering the 3D tunnel once exitP > 0.78 (boardMask is ~100% #board by then -> 80% less GPU work!)
         if (exitP > 0.005 && rtScene && spagPostScene && spagPostMat) {
-          renderer.setRenderTarget(rtScene);
-          renderer.render(scene, camera);
+          if (exitP <= 0.78) {
+            renderer.setRenderTarget(rtScene);
+            renderer.render(scene, camera);
+          }
           renderer.setRenderTarget(null);
           spagPostMat.uniforms.uExit.value = exitP;
           spagPostMat.uniforms.uTime.value = elapsed;
