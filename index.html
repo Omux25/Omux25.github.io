@@ -3063,7 +3063,7 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v6.5</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v6.6</span>
     </footer>
   </section>
 
@@ -6252,6 +6252,7 @@ ${nextNote}`;
           uTime:     { value: 0 },
           uWarp:     { value: 0 },
           uApproach: { value: 0 },
+          uFade:     { value: 1 },
           uMouse:    { value: new THREE.Vector2(0, 0) }
         },
         vertexShader: `
@@ -6265,6 +6266,7 @@ ${nextNote}`;
           uniform float uTime;
           uniform float uWarp;
           uniform float uApproach;
+          uniform float uFade;
           uniform vec2 uMouse;
           varying vec2 vUv;
 
@@ -6481,13 +6483,14 @@ ${nextNote}`;
             if (hitHorizon) {
               col = mix(vec3(0.0008, 0.0004, 0.0012), col, clamp(pow(max(lum, 0.0001), 0.58) * 1.18, 0.0, 1.0));
             }
-            gl_FragColor = vec4(col, alpha);
+            gl_FragColor = vec4(col, alpha * uFade);
             #include <colorspace_fragment>
           }
         `
       });
       blackHoleMesh = new THREE.Mesh(new THREE.PlaneGeometry(36.0, 21.5), blackHoleMat);
       blackHoleMesh.position.set(0, 0.25, -97.5);
+      blackHoleMesh.frustumCulled = false;
       blackHoleMesh.renderOrder = 2;
       scene.add(blackHoleMesh);
 
@@ -6686,6 +6689,23 @@ ${nextNote}`;
         `
       });
       spagPostScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), spagPostMat));
+
+      // Startup GPU shader + 2x MSAA HalfFloat FBO pre-warm (eliminates first-time transition compile/allocation lag!)
+      try {
+        if (blackHoleMesh) blackHoleMesh.visible = true;
+        if (voxelGroup) voxelGroup.visible = true;
+        renderer.compile(scene, camera);
+        renderer.compile(spagPostScene, spagPostCam);
+        renderer.setRenderTarget(rtScene);
+        renderer.render(scene, camera);
+        spagPostMat.uniforms.uExit.value = 0.55;
+        spagPostMat.uniforms.uFront.value = 0.45;
+        renderer.setRenderTarget(null);
+        renderer.render(spagPostScene, spagPostCam);
+        spagPostMat.uniforms.uExit.value = 0;
+        spagPostMat.uniforms.uFront.value = -1;
+        renderer.render(scene, camera);
+      } catch (e) {}
 
       window.addEventListener('resize', setWebGLSize);
     }
@@ -7205,6 +7225,33 @@ ${nextNote}`;
     window.addEventListener('resize', measureAll);
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(measureAll);
+    }
+
+    // Silent 2-frame DOM/tile pre-warm of #board-layer behind the opaque hero/WebGL canvas so the first transition never hitches!
+    let boardPrewarmed = false;
+    function prewarmBoardTiles() {
+      if (boardPrewarmed || !boardLayer) return;
+      boardPrewarmed = true;
+      if (window.scrollY > 120) return;
+      boardLayer.style.zIndex = '0';
+      boardLayer.style.pointerEvents = 'none';
+      boardLayer.style.opacity = '1';
+      boardLayer.style.visibility = 'visible';
+      boardLayer.style.transform = 'translate3d(0, 0, 0)';
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (boardHidden) {
+            boardLayer.style.visibility = 'hidden';
+            boardLayer.style.zIndex = '25';
+            boardLayer.style.pointerEvents = '';
+          }
+        });
+      });
+    }
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(prewarmBoardTiles);
+    } else {
+      requestAnimationFrame(prewarmBoardTiles);
     }
 
     if (hasHoverPointer) {
@@ -7732,14 +7779,16 @@ ${nextNote}`;
           }
         }
 
-        // MEGA-FILM ANIMATED CRIMSON BLACK HOLE (activates only once approaching z < -58; virtual camera ro plunges inside shader -> compact quad = 3x less GPU fill!)
+        // MEGA-FILM ANIMATED CRIMSON BLACK HOLE (fades in smoothly from deep in the tunnel at camZ < -24 so you see it burning ahead early!)
         if (blackHoleMesh && blackHoleMat) {
-          const bhVis = camZ < -58;
+          const bhVis = camZ < -24;
           blackHoleMesh.visible = bhVis;
           if (bhVis) {
+            const fadeT = clamp((-camZ - 24) / 26, 0, 1);
+            blackHoleMat.uniforms.uFade.value = fadeT * fadeT * (3 - 2 * fadeT);
             blackHoleMat.uniforms.uTime.value = elapsed;
             blackHoleMat.uniforms.uWarp.value = spagEase;
-            blackHoleMat.uniforms.uApproach.value = norm(p, 0.76, 1.0);
+            blackHoleMat.uniforms.uApproach.value = norm(p, 0.55, 1.0);
             blackHoleMat.uniforms.uMouse.value.set(mouse.x, mouse.y);
             const bhScale = (isPortrait ? 0.78 : 1.0) * (1.0 + spagEase * 0.14);
             blackHoleMesh.scale.setScalar(bhScale);
