@@ -2188,9 +2188,14 @@
       overflow: hidden;
     }
 
+    html:has(body.meltdown-active),
     body.meltdown-active {
       background: #050609 !important;
       overflow: hidden;
+    }
+
+    body.meltdown-active #board-layer {
+      visibility: hidden !important;
     }
 
     body.meltdown-active #meltdown-fx {
@@ -3039,14 +3044,14 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v4.5</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v4.6</span>
     </footer>
   </section>
 
   <!-- SUDO RM -RF / CATACLYSMIC MELTDOWN FX + CACHYOS KERNEL PANIC RECOVERY SCREEN -->
   <div id="meltdown-fx" aria-hidden="true"></div>
   <canvas id="md-canvas" aria-hidden="true"></canvas>
-  <div id="md-thermal-hud" aria-hidden="true">⚠ RX 9070 XT: 118°C // VRAM ECC FAULT</div>
+  <div id="md-thermal-hud" aria-hidden="true">[CRIT] RX 9070 XT: 118°C // VRAM ECC FAULT</div>
   <div id="md-blackout" aria-hidden="true"></div>
   <div class="md-crt-flash" id="md-crt-flash" aria-hidden="true"></div>
   <div id="panic-screen" role="dialog" aria-modal="true" aria-hidden="true">
@@ -3086,7 +3091,7 @@
       <button class="icon-btn" id="copy-reward-token" type="button" style="border-color:rgba(192,132,252,0.55); color:#E9D5FF;">Copy Proof</button>
     </div>
     <div style="display:flex; flex-wrap:wrap; gap:10px;">
-      <button class="dev-btn crimson" id="toggle-overclock-btn" type="button" style="background:#9333EA;">⚡ Toggle 3D Overclock</button>
+      <button class="dev-btn crimson" id="toggle-overclock-btn" type="button" style="background:#9333EA;">&gt; overclock()</button>
       <button class="dev-btn ink" id="reward-dismiss-btn" type="button" style="border:1px solid rgba(255,255,255,0.16);">Back to Terminal</button>
     </div>
   </div>
@@ -3127,19 +3132,19 @@
 
       <div class="quick-grid">
         <button class="quick-item" type="button" data-quick-dossier="pcbuilder">
-          <strong>⚡ pcbuilder.ma (Flagship)</strong>
+          <strong>01 / pcbuilder.ma (Flagship)</strong>
           <span>Morocco's independent PC configurator &amp; live MAD price engine. 0% paid rankings, hosted on Oracle Free Tier.</span>
         </button>
         <button class="quick-item" type="button" data-quick-dossier="gemini">
-          <strong>🖥️ gemini-desktop (Rust · Tauri v2)</strong>
+          <strong>02 / gemini-desktop (Rust · Tauri v2)</strong>
           <span>Native desktop client for Google Gemini built with Rust, Tauri v2 &amp; Svelte 5—skipping heavy Electron bloat.</span>
         </button>
         <button class="quick-item" type="button" data-quick-dossier="ctf">
-          <strong>🔐 Cybersecurity, CTFs &amp; DevSecOps</strong>
+          <strong>03 / Cybersecurity, CTFs &amp; DevSecOps</strong>
           <span>Web security, Linux internals, isolated VM labs—plus a real mini-CTF challenge hidden in this site's shell.</span>
         </button>
         <button class="quick-item" type="button" data-quick-dossier="ijoin">
-          <strong>👥 ijoin &amp; Backend Systems</strong>
+          <strong>04 / ijoin &amp; Backend Systems</strong>
           <span>Django 6 + Django Ninja + PostgreSQL + property-based pytest suites, Symfony 8 RBAC, and manual-memory C.</span>
         </button>
       </div>
@@ -4004,7 +4009,7 @@ Notes    : Browse <b>notes/</b> or <b>projects/</b> using standard Linux command
     if (toggleOverclockBtn) {
       toggleOverclockBtn.addEventListener('click', () => {
         setOverclockMode(!overclockActive);
-        toggleOverclockBtn.textContent = overclockActive ? '⚡ 3D Overclock: ON' : '⚡ 3D Overclock: OFF';
+        toggleOverclockBtn.textContent = overclockActive ? 'overclock(): ON' : 'overclock(): OFF';
       });
     }
 
@@ -4324,8 +4329,8 @@ Verify either flag with <b>submit &lt;flag&gt;</b>.`;
         if (!uvSolved) return `<b>[LOCKED]</b> Clear the Blacklight Protocol CTF first to unlock 3D Overclock.`;
         setOverclockMode(!overclockActive);
         return overclockActive
-          ? `<span class="ok">⚡ 3D OVERCLOCK ENGAGED</span> — Scroll up to the 3D tunnel to see ultraviolet overdrive.`
-          : `<span class="dim">3D Overclock disengaged.</span>`;
+          ? `<span class="ok">[OC] 3D OVERCLOCK ENGAGED</span> — Scroll up to the 3D tunnel to see ultraviolet overdrive.`
+          : `<span class="dim">[OC] 3D Overclock disengaged.</span>`;
       }
       if (bin === 'hex' || bin === 'xxd') {
         const clean = args.filter((a) => a !== '-d' && a !== '-r' && a !== '-p').join(' ');
@@ -4380,7 +4385,7 @@ Verify either flag with <b>submit &lt;flag&gt;</b>.`;
           try { localStorage.setItem('omux_ctf1', '1'); } catch (e) {}
           updatePromptUI();
           const nextHint = uvSolved
-            ? `\n<span class="ok">★ FULL CLEAR [2/2] ACHIEVED!</span> Run <b>overclock</b> anytime.`
+            ? `\n<span class="ok">[2/2] FULL CLEAR ACHIEVED.</span> Run <b>overclock</b> anytime.`
             : `\n<span class="dim">[TRACE] Something else is written on these walls — try turning off the lights.</span>`;
           if (uvSolved) setTimeout(openRewardModal, 350);
           if (window.innerWidth < 560) {
@@ -4401,13 +4406,13 @@ Verified: <span class="ok">${REAL_FLAG}</span>${nextHint}`;
           if (window.innerWidth < 560) {
             return `<span class="ok">[ BLACKLIGHT PROTOCOL CLEARED! ]</span>
 Verified: <span class="ok">${UV_FLAG}</span>
-⚡ <b>3D Overclock</b> unlocked (cmd: <b>overclock</b>).`;
+[OC] <b>3D Overclock</b> unlocked (cmd: <b>overclock</b>).`;
           }
           return `<span class="ok">╔══════════════════════════════════════╗
 ║  BLACKLIGHT PROTOCOL · SIGNAL CLEAR! ║
 ╚══════════════════════════════════════╝</span>
 Verified: <span class="ok">${UV_FLAG}</span>
-⚡ <b>3D Overclock Mode</b> engaged! Type <b>overclock</b> to toggle anytime.`;
+[OC] <b>3D Overclock Mode</b> engaged! Type <b>overclock</b> to toggle anytime.`;
         }
         return `<b>[DENIED]</b> Wrong flag. Keep digging.`;
       }
@@ -4472,7 +4477,7 @@ Verified: <span class="ok">${UV_FLAG}</span>
           updatePromptUI();
           setOverclockMode(true);
           setTimeout(openRewardModal, 180);
-          return `<span class="ok">★ TEST: Unlocked 2/2 FULL CLEAR + 3D Overclock + Reward Modal.</span>`;
+          return `<span class="ok">[TEST] Unlocked 2/2 FULL CLEAR + 3D Overclock + Reward Modal.</span>`;
         }
         if (sub === 'reset') {
           ctfSolved = false;
@@ -4485,7 +4490,7 @@ Verified: <span class="ok">${UV_FLAG}</span>
         }
         if (sub === 'overclock' || sub === 'oc') {
           setOverclockMode(!overclockActive);
-          return overclockActive ? `<span class="ok">⚡ 3D Overclock ON</span> (try: <b>test goto gpu</b>).` : `<span class="dim">3D Overclock OFF.</span>`;
+          return overclockActive ? `<span class="ok">[OC] 3D Overclock ON</span> (try: <b>test goto gpu</b>).` : `<span class="dim">[OC] 3D Overclock OFF.</span>`;
         }
         if (sub === 'drawer') {
           const n = clamp(parseInt(arg2 || '1', 10) || 1, 1, dossierKeys.length);
@@ -4555,14 +4560,17 @@ Verified: <span class="ok">${UV_FLAG}</span>
     let mdSavedEls = [];
     let mdBodies = [];
     let mdSparks = [];
-    let mdCracks = [];
+    let mdDeadLines = [];
+    let mdDeadPages = [];
+    let mdPageCols = 0;
+    let mdPageRows = 0;
     let mdHexDrops = [];
     let mdAudio = null;
     let mdState = {
-      phase: 0,      // 0: idle, 1: strip+glitch, 2: ragdoll+crash, 3: vram+singularity, 4: crt-dead
+      phase: 0,      // 0: idle, 1: strip+glitch, 2: ragdoll+crash, 3: vram-death+hsync, 4: no-signal, 5: crt-dead
       shake: 0,
       vramAmt: 0,
-      singularity: 0,
+      deathP: 0,
       tempC: 52,
       cw: 0,
       ch: 0,
@@ -4741,21 +4749,39 @@ Verified: <span class="ok">${UV_FLAG}</span>
       }
     }
 
-    function buildFractureCracks(cw, ch) {
-      const cx = cw * 0.5;
-      const cy = ch * 0.5;
-      const maxR = Math.hypot(cw, ch) * 0.65;
-      mdCracks = [];
-      for (let i = 0; i < 16; i++) {
-        const baseAng = (i / 16) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
-        const pts = [{ x: cx, y: cy }];
-        let r = 0, ang = baseAng;
-        while (r < maxR) {
-          r += 24 + Math.random() * 44;
-          ang += (Math.random() - 0.5) * 0.28;
-          pts.push({ x: cx + Math.cos(ang) * r, y: cy + Math.sin(ang) * r });
+    function buildHardwareFailureGrid(cw, ch) {
+      // 1) Razor-sharp 1px/2px OLED/IPS dead column & row driver lines (real display ribbon failure!)
+      mdDeadLines = [];
+      const linePalette = ['#FF2E43', '#38BDF8', '#34D399', '#FFFFFF', '#FF2E43', '#E879F9'];
+      for (let i = 0; i < 22; i++) {
+        const vertical = i < 15;
+        mdDeadLines.push({
+          vertical,
+          pos: Math.random() * (vertical ? cw : ch),
+          w: i % 4 === 0 ? 2 : 1,
+          color: linePalette[i % linePalette.length],
+          at: (i / 22) * 0.82
+        });
+      }
+
+      // 2) Shuffled GDDR6 VRAM memory-page tile grid that progressively unmaps into dead black / corrupted blocks
+      mdPageCols = 14;
+      mdPageRows = 9;
+      mdDeadPages = [];
+      for (let r = 0; r < mdPageRows; r++) {
+        for (let c = 0; c < mdPageCols; c++) {
+          mdDeadPages.push({
+            c, r,
+            mode: Math.random() < 0.72 ? 'void' : (Math.random() < 0.55 ? 'checker' : 'hex'),
+            tint: linePalette[(r * 7 + c * 3) % linePalette.length]
+          });
         }
-        mdCracks.push({ pts, branch: i % 2 === 0 });
+      }
+      for (let i = mdDeadPages.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = mdDeadPages[i];
+        mdDeadPages[i] = mdDeadPages[j];
+        mdDeadPages[j] = tmp;
       }
     }
 
@@ -4765,25 +4791,25 @@ Verified: <span class="ok">${UV_FLAG}</span>
       w.className = 'md-crash-win';
       w.style.left = xPct + '%';
       w.style.top = yPct + '%';
-      w.innerHTML = `<div class="md-crash-bar"><span>⚠ ${esc(title)}</span><span>✕</span></div>
+      w.innerHTML = `<div class="md-crash-bar"><span>[ERR] ${esc(title)}</span><span>[X]</span></div>
         <div class="md-crash-body"><b>${esc(head)}</b>${esc(detail)}<div class="md-crash-meter"><i style="width:${35 + Math.floor(Math.random() * 65)}%"></i></div></div>`;
       meltdownFx.appendChild(w);
       const rect = w.getBoundingClientRect();
-      // Register crash window into the physics list so the singularity sucks it in too!
       mdBodies.push({
         el: w,
         isPopup: true,
         active: false,
         x: 0, y: 0, vx: 0, vy: 0,
-        rot: (Math.random() - 0.5) * 5,
+        rot: (Math.random() - 0.5) * 4,
         vrot: 0,
         scale: 1,
         cx0: rect.left + rect.width * 0.5,
         cy0: rect.top + rect.height * 0.5,
         floorY: window.innerHeight - rect.bottom - 6,
-        bounced: 0
+        bounced: 0,
+        killAt: 0.12 + Math.random() * 0.72
       });
-      w.style.transform = `translate3d(0,0,0) rotate(${((Math.random() - 0.5) * 4).toFixed(1)}deg)`;
+      w.style.transform = `translate3d(0,0,0) rotate(${((Math.random() - 0.5) * 3.5).toFixed(1)}deg)`;
       if (mdAudio) mdAudio.glitch(0.065, 0.26);
     }
 
@@ -4799,15 +4825,22 @@ Verified: <span class="ok">${UV_FLAG}</span>
       mdCanvas.width = mdState.cw;
       mdCanvas.height = mdState.ch;
       mdSparks = [];
-      buildFractureCracks(mdState.cw, mdState.ch);
+      buildHardwareFailureGrid(mdState.cw, mdState.ch);
       mdHexDrops = [];
-      const hexTokens = ['0xDEAD0005', 'SIGSEGV', 'UNLINK', 'NULL', 'ERR_GPU', '0xFF9070', 'PANIC', 'KILL -9'];
-      for (let i = 0; i < 24; i++) {
+      const hexLines = [
+        '00007ffe0a40: 4f4d 5558 dead 0005',
+        '00007ffe0a50: ff90 7000 0000 0000',
+        '00007ffe0a60: 7369 6773 6567 7621',
+        '00007ffe0a70: 5244 4e41 345f 4543',
+        '00007ffe0a80: 0000 0000 6e75 6c6c',
+        '00007ffe0a90: 6b69 6c6c 202d 3920'
+      ];
+      for (let i = 0; i < 18; i++) {
         mdHexDrops.push({
-          x: Math.random() * mdState.cw,
+          x: Math.random() * (mdState.cw * 0.78),
           y: -Math.random() * mdState.ch,
-          vy: 140 + Math.random() * 260,
-          txt: hexTokens[i % hexTokens.length]
+          vy: 130 + Math.random() * 210,
+          txt: hexLines[i % hexLines.length]
         });
       }
 
@@ -4815,7 +4848,7 @@ Verified: <span class="ok">${UV_FLAG}</span>
       mdState.lastMs = performance.now();
 
       function tick(now) {
-        if (!meltdownRunning || mdState.phase === 4) {
+        if (!meltdownRunning || mdState.phase === 5) {
           mdRafId = null;
           return;
         }
@@ -4827,48 +4860,41 @@ Verified: <span class="ok">${UV_FLAG}</span>
         const vwCur = window.innerWidth;
         const vhCur = window.innerHeight;
 
-        // 1) Escalating GPU camera shake on #contact
+        // 1) Escalating GPU camera shake + Act 3 DisplayPort H-Sync horizontal shear!
         if (contactSec && mdState.shake > 0.1) {
           const sx = (Math.random() - 0.5) * 2 * mdState.shake;
           const sy = (Math.random() - 0.5) * 2 * mdState.shake;
-          const sr = (Math.random() - 0.5) * 0.18 * mdState.shake;
-          contactSec.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) rotate(${sr.toFixed(2)}deg)`;
+          const skew = mdState.phase === 3 ? (Math.random() - 0.5) * 16 : 0;
+          const sr = (Math.random() - 0.5) * 0.14 * mdState.shake;
+          contactSec.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) skewX(${skew.toFixed(1)}deg) rotate(${sr.toFixed(2)}deg)`;
         }
 
-        // 2) Live RX 9070 XT thermal runaway counter
-        if (mdThermalHud && mdState.phase >= 1) {
+        // 2) Live RX 9070 XT thermal runaway telemetry (clean monospace — zero emojis!)
+        if (mdThermalHud && mdState.phase >= 1 && mdState.phase < 4) {
           mdState.tempC = Math.min(121, mdState.tempC + dt * (mdState.phase >= 3 ? 28 : 16));
           const tInt = Math.round(mdState.tempC);
           mdThermalHud.textContent = tInt >= 115
-            ? `☢ THERMAL TRIP // RX 9070 XT: ${tInt}°C // VRAM ECC FAULT`
-            : `⚠ OVERHEAT // RX 9070 XT: ${tInt}°C // RING 0 STALL`;
+            ? `[THERMAL TRIP] RX 9070 XT: ${tInt}°C // VRAM ECC FAULT`
+            : `[OVERHEAT] RX 9070 XT: ${tInt}°C // RING 0 STALL`;
         }
 
-        // 3) Real 2D rigid-body physics (blast -> gravity -> floor bounce + sparks -> black-hole implosion!)
+        // 3) Real 2D rigid-body physics (blast -> gravity -> floor bounce + sparks -> Act 3 H-Sync jitter & dealloc!)
         const grav = 2850;
-        const holeX = vwCur * 0.5;
-        const holeY = vhCur * 0.5;
+        if (mdState.phase === 3) {
+          mdState.deathP = Math.min(1, mdState.deathP + dt * 0.92);
+        }
 
         for (let i = 0; i < mdBodies.length; i++) {
           const b = mdBodies[i];
           if (mdState.phase === 3) {
-            // SINGULARITY IMPLOSION: violently rip every piece & crash window into the center vortex!
-            const curCx = b.cx0 + b.x;
-            const curCy = b.cy0 + b.y;
-            const dx = holeX - curCx;
-            const dy = holeY - curCy;
-            const pull = 12.5 + mdState.singularity * 18;
-            // Swirl tangentially while pulling inward
-            b.vx += (dx * pull - dy * 3.8) * dt;
-            b.vy += (dy * pull + dx * 3.8) * dt;
-            b.vx *= 0.91;
-            b.vy *= 0.91;
-            b.x += b.vx * dt;
-            b.y += b.vy * dt;
-            b.rot += (b.vrot + (i % 2 === 0 ? 480 : -480)) * dt;
-            b.scale = Math.max(0.02, b.scale - dt * 1.18);
-            b.el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) rotate(${b.rot.toFixed(1)}deg) scale(${b.scale.toFixed(3)})`;
-            b.el.style.opacity = Math.max(0, b.scale * 1.15).toFixed(2);
+            // Violent horizontal scanline jitter before each element's VRAM page unmaps!
+            if (mdState.deathP > (b.killAt || 0.5)) {
+              b.el.style.opacity = '0';
+            } else {
+              const jx = (Math.random() - 0.5) * 44 * mdState.deathP;
+              const sk = (Math.random() - 0.5) * 18 * mdState.deathP;
+              b.el.style.transform = `translate3d(${(b.x + jx).toFixed(1)}px, ${b.y.toFixed(1)}px, 0) skewX(${sk.toFixed(1)}deg) rotate(${b.rot.toFixed(1)}deg)`;
+            }
           } else if (b.active) {
             b.vy += grav * dt;
             b.x += b.vx * dt;
@@ -4891,7 +4917,6 @@ Verified: <span class="ok">${UV_FLAG}</span>
                 b.vrot *= 0.82;
               }
             }
-            // Keep roughly inside side walls so pile-up stays visible!
             if (b.cx0 + b.x < 30 || b.cx0 + b.x > vwCur - 30) {
               b.vx = -b.vx * 0.55;
             }
@@ -4899,99 +4924,130 @@ Verified: <span class="ok">${UV_FLAG}</span>
           }
         }
 
-        // 4) Draw 144fps Chaos Canvas: VRAM macroblocks, RGB scan-tears, hex rain, fracture cracks, singularity & sparks
+        // 4) Draw 144fps Authentic Hardware Failure Canvas
         mdCtx.clearRect(0, 0, cw, ch);
 
-        // Red radial danger vignette
-        const vigAlpha = mdState.phase >= 3 ? 0.52 : (mdState.phase >= 2 ? 0.34 : 0.18);
-        const vg = mdCtx.createRadialGradient(cw * 0.5, ch * 0.5, cw * 0.18, cw * 0.5, ch * 0.5, cw * 0.72);
+        // Act 4: Authentic Monitor Hardware OSD — DP-1 // NO SIGNAL
+        if (mdState.phase === 4) {
+          mdCtx.fillStyle = '#030407';
+          mdCtx.fillRect(0, 0, cw, ch);
+          // Subtle hardware scanline texture
+          mdCtx.fillStyle = 'rgba(255,255,255,0.03)';
+          for (let y = 0; y < ch; y += 3) mdCtx.fillRect(0, y, cw, 1);
+
+          const bw = Math.min(340, cw * 0.76);
+          const bh = 88;
+          const bx = (cw - bw) * 0.5;
+          const by = (ch - bh) * 0.5;
+          mdCtx.fillStyle = '#090B12';
+          mdCtx.fillRect(bx, by, bw, bh);
+          mdCtx.strokeStyle = '#FF2E43';
+          mdCtx.lineWidth = 1.5;
+          mdCtx.strokeRect(bx, by, bw, bh);
+          mdCtx.fillStyle = '#FF2E43';
+          mdCtx.fillRect(bx, by, bw, 4);
+
+          mdCtx.textAlign = 'center';
+          mdCtx.font = '800 15px "JetBrains Mono", monospace';
+          mdCtx.fillStyle = '#F8FAFC';
+          mdCtx.fillText('DP-1  //  NO SIGNAL', cw * 0.5, by + 40);
+          mdCtx.font = '600 10.5px "JetBrains Mono", monospace';
+          mdCtx.fillStyle = '#94A3B8';
+          mdCtx.fillText('RADEON RX 9070 XT  ·  LINK LOST', cw * 0.5, by + 63);
+          mdCtx.textAlign = 'left';
+          return;
+        }
+
+        // Subtle dark crimson edge stress vignette
+        const vigAlpha = mdState.phase >= 3 ? 0.42 : (mdState.phase >= 2 ? 0.28 : 0.15);
+        const vg = mdCtx.createRadialGradient(cw * 0.5, ch * 0.5, cw * 0.22, cw * 0.5, ch * 0.5, cw * 0.74);
         vg.addColorStop(0, 'rgba(0,0,0,0)');
-        vg.addColorStop(1, `rgba(210, 14, 34, ${vigAlpha})`);
+        vg.addColorStop(1, `rgba(180, 12, 30, ${vigAlpha})`);
         mdCtx.fillStyle = vg;
         mdCtx.fillRect(0, 0, cw, ch);
 
-        // Corrupted RDNA4 VRAM Macroblocks & horizontal RGB scanline tears
-        const tearCount = Math.floor(4 + mdState.vramAmt * 26);
+        // Horizontal H-Sync RGB tearing strips (razor thin, sharp hardware feel)
+        const tearCount = Math.floor(3 + mdState.vramAmt * 22);
         for (let i = 0; i < tearCount; i++) {
           const y = Math.random() * ch;
-          const h = 1.5 + Math.random() * (mdState.vramAmt > 0.7 ? 16 : 6);
-          const x = Math.random() * cw * 0.5;
-          const w = cw * (0.25 + Math.random() * 0.85);
-          const palette = ['rgba(255,46,67,0.55)', 'rgba(56,189,248,0.48)', 'rgba(217,70,239,0.46)', 'rgba(52,211,153,0.42)', 'rgba(255,255,255,0.38)'];
+          const h = 1 + Math.random() * (mdState.phase >= 3 ? 8 : 3.5);
+          const x = Math.random() * cw * 0.35;
+          const w = cw * (0.35 + Math.random() * 0.7);
+          const palette = ['rgba(255,46,67,0.52)', 'rgba(56,189,248,0.44)', 'rgba(255,255,255,0.34)', 'rgba(52,211,153,0.34)'];
           mdCtx.fillStyle = palette[i % palette.length];
           mdCtx.fillRect(x, y, w, h);
         }
 
-        if (mdState.vramAmt > 0.35) {
-          const blockCount = Math.floor(mdState.vramAmt * 38);
-          for (let i = 0; i < blockCount; i++) {
-            const bw = 12 + Math.random() * 68;
-            const bh = 6 + Math.random() * 28;
-            mdCtx.fillStyle = i % 4 === 0
-              ? 'rgba(0,0,0,0.85)'
-              : (i % 4 === 1 ? 'rgba(255,46,67,0.68)' : (i % 4 === 2 ? 'rgba(56,189,248,0.58)' : 'rgba(192,38,211,0.58)'));
-            mdCtx.fillRect(Math.random() * cw, Math.random() * ch, bw, bh);
-          }
-        }
-
-        // Falling hex / segfault memory dump streams
-        mdCtx.font = '700 10px "JetBrains Mono", monospace';
-        mdCtx.fillStyle = 'rgba(255, 87, 99, 0.58)';
+        // Scrolling raw x86-64 hex memory dump streams
+        mdCtx.font = '600 9.5px "JetBrains Mono", monospace';
+        mdCtx.fillStyle = 'rgba(255, 87, 99, 0.52)';
         for (let i = 0; i < mdHexDrops.length; i++) {
           const d = mdHexDrops[i];
-          d.y += d.vy * dt * (1 + mdState.vramAmt * 1.4);
-          if (d.y > ch + 20) { d.y = -15; d.x = Math.random() * cw; }
+          d.y += d.vy * dt * (1 + mdState.vramAmt * 1.3);
+          if (d.y > ch + 20) { d.y = -15; d.x = Math.random() * (cw * 0.72); }
           mdCtx.fillText(d.txt, d.x, d.y);
         }
 
-        // Expanding glowing screen-shatter cracks & black-hole singularity core (Phase 2.5 -> 3)
-        if (mdState.singularity > 0.01) {
-          mdState.singularity = Math.min(1, mdState.singularity + dt * 1.05);
-          const s = mdState.singularity;
-          const cx = cw * 0.5;
-          const cy = ch * 0.5;
+        // ACT 3: AUTHENTIC GDDR6 VRAM PAGE UNMAPPING + DEAD OLED/IPS DRIVER LASER LINES!
+        if (mdState.phase === 3) {
+          const p = mdState.deathP;
+          const tileW = Math.ceil(cw / mdPageCols);
+          const tileH = Math.ceil(ch / mdPageRows);
+          const activePages = Math.floor(p * mdDeadPages.length * 0.92);
 
-          // Spiderweb fracture cracks radiating from center
-          mdCtx.save();
-          mdCtx.lineWidth = 1.4 + s * 1.6;
-          mdCtx.strokeStyle = `rgba(255, 225, 230, ${(0.45 + s * 0.5).toFixed(2)})`;
-          mdCtx.shadowColor = '#FF2E43';
-          mdCtx.shadowBlur = 12;
-          for (let c = 0; c < mdCracks.length; c++) {
-            const pts = mdCracks[c].pts;
-            const maxSeg = Math.max(2, Math.floor(pts.length * Math.min(1, s * 1.35)));
-            mdCtx.beginPath();
-            mdCtx.moveTo(pts[0].x, pts[0].y);
-            for (let k = 1; k < maxSeg; k++) mdCtx.lineTo(pts[k].x, pts[k].y);
-            mdCtx.stroke();
+          for (let i = 0; i < activePages; i++) {
+            const pg = mdDeadPages[i];
+            const px = pg.c * tileW;
+            const py = pg.r * tileH;
+            if (pg.mode === 'void') {
+              // Pitch-black unmapped VRAM page eating the framebuffer tile-by-tile
+              mdCtx.fillStyle = '#040508';
+              mdCtx.fillRect(px, py, tileW + 1, tileH + 1);
+            } else if (pg.mode === 'checker') {
+              // Authentic GDDR6 8x8 corrupted memory channel block
+              mdCtx.fillStyle = '#07080D';
+              mdCtx.fillRect(px, py, tileW, tileH);
+              mdCtx.fillStyle = pg.tint;
+              const sub = 8;
+              for (let yy = 0; yy < tileH; yy += sub) {
+                for (let xx = ((yy / sub) % 2) * sub; xx < tileW; xx += sub * 2) {
+                  mdCtx.fillRect(px + xx, py + yy, sub - 1, sub - 2);
+                }
+              }
+            } else {
+              // Raw memory dump slice printed inside dead tile
+              mdCtx.fillStyle = 'rgba(6, 7, 11, 0.94)';
+              mdCtx.fillRect(px, py, tileW, tileH);
+              mdCtx.strokeStyle = 'rgba(255, 46, 67, 0.35)';
+              mdCtx.lineWidth = 1;
+              mdCtx.strokeRect(px + 0.5, py + 0.5, tileW - 1, tileH - 1);
+              mdCtx.fillStyle = 'rgba(226, 232, 240, 0.72)';
+              mdCtx.font = '700 8.5px "JetBrains Mono", monospace';
+              mdCtx.fillText(`0x${((pg.r * 16 + pg.c) * 4096).toString(16).toUpperCase()}`, px + 4, py + 14);
+              mdCtx.fillStyle = '#FF5763';
+              mdCtx.fillText('UNMAPPED', px + 4, py + 26);
+            }
           }
-          mdCtx.restore();
 
-          // Dark singularity event horizon + blazing crimson/cyan accretion ring
-          const holeR = Math.max(8, (22 + s * Math.min(cw, ch) * 0.24));
-          const ringGrad = mdCtx.createRadialGradient(cx, cy, holeR * 0.55, cx, cy, holeR * 1.85);
-          ringGrad.addColorStop(0, 'rgba(0, 0, 0, 0.98)');
-          ringGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0.96)');
-          ringGrad.addColorStop(0.72, 'rgba(255, 46, 67, 0.92)');
-          ringGrad.addColorStop(0.84, 'rgba(56, 189, 248, 0.55)');
-          ringGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          mdCtx.fillStyle = ringGrad;
-          mdCtx.beginPath();
-          mdCtx.arc(cx, cy, holeR * 1.85, 0, Math.PI * 2);
-          mdCtx.fill();
+          // Razor-sharp 1px/2px vertical & horizontal dead display-driver lines snapping permanently across the panel
+          for (let i = 0; i < mdDeadLines.length; i++) {
+            const ln = mdDeadLines[i];
+            if (p < ln.at) continue;
+            mdCtx.fillStyle = ln.color;
+            if (ln.vertical) {
+              mdCtx.fillRect(Math.round(ln.pos), 0, ln.w, ch);
+            } else {
+              mdCtx.fillRect(0, Math.round(ln.pos), cw, ln.w);
+            }
+          }
         }
 
-        // Update & draw physics sparks
+        // Update & draw physics floor-impact sparks
         for (let i = mdSparks.length - 1; i >= 0; i--) {
           const sp = mdSparks[i];
           sp.life -= dt;
           if (sp.life <= 0) { mdSparks.splice(i, 1); continue; }
-          if (mdState.phase === 3) {
-            sp.vx += (cw * 0.5 - sp.x) * 9 * dt;
-            sp.vy += (ch * 0.5 - sp.y) * 9 * dt;
-          } else {
-            sp.vy += 680 * dt;
-          }
+          sp.vy += 680 * dt;
           sp.x += sp.vx * dt;
           sp.y += sp.vy * dt;
           mdCtx.globalAlpha = Math.max(0, sp.life / sp.maxLife);
@@ -5013,7 +5069,7 @@ Verified: <span class="ok">${UV_FLAG}</span>
       mdState.phase = 0;
       mdState.shake = 0;
       mdState.vramAmt = 0;
-      mdState.singularity = 0;
+      mdState.deathP = 0;
       mdBodies = [];
       mdSparks = [];
 
@@ -5135,7 +5191,8 @@ Verified: <span class="ok">${UV_FLAG}</span>
           cx0: r.left + r.width * 0.5,
           cy0: r.top + r.height * 0.5,
           floorY: Math.max(40, vh - r.bottom - 10),
-          bounced: 0
+          bounced: 0,
+          killAt: 0.14 + Math.random() * 0.72
         };
       });
 
@@ -5150,7 +5207,8 @@ Verified: <span class="ok">${UV_FLAG}</span>
           cx0: tr.left + tr.width * 0.5,
           cy0: tr.top + tr.height * 0.5,
           floorY: Math.max(25, vh - tr.bottom - 8),
-          bounced: 0
+          bounced: 0,
+          killAt: 0.78
         };
         mdBodies.push(termBody);
       }
@@ -5158,7 +5216,7 @@ Verified: <span class="ok">${UV_FLAG}</span>
       mdState.phase = 1;
       mdState.shake = 1.5;
       mdState.vramAmt = 0.08;
-      mdState.singularity = 0;
+      mdState.deathP = 0;
       mdState.tempC = 56;
       document.body.classList.add('meltdown-active');
       if (mdThermalHud) mdThermalHud.classList.add('show');
@@ -5291,24 +5349,29 @@ Verified: <span class="ok">${UV_FLAG}</span>
         }
       }, 2950);
 
-      // ACT 3: VRAM ARTIFACT OVERLOAD + SHATTER CRACKS + BLACK-HOLE SINGULARITY IMPLOSION!
+      // ACT 3: AUTHENTIC GDDR6 VRAM PAGE UNMAPPING + DEAD OLED/IPS DRIVER LINES + H-SYNC TEARING!
       scheduleMd(() => {
         mdState.phase = 3;
-        mdState.shake = 22;
+        mdState.shake = 18;
         mdState.vramAmt = 1.0;
-        mdState.singularity = 0.05;
-        if (mdAudio) mdAudio.glitch(0.25, 0.4);
-        // Burst sparks from screen center as cracks spiderweb outward!
-        spawnMdSparks(window.innerWidth * 0.5, window.innerHeight * 0.5, 34, '#FFFFFF');
-      }, 3450);
+        mdState.deathP = 0.04;
+        if (mdAudio) mdAudio.glitch(0.22, 0.38);
+      }, 3380);
 
-      // ACT 4: VIOLENT 2-STAGE CRT COLLAPSE TO PINPOINT + 480ms DEAD BLACK SILENCE
+      // ACT 4A: MONITOR HARDWARE OSD — DP-1 // NO SIGNAL
       scheduleMd(() => {
         mdState.phase = 4;
-        if (mdGlitchInterval) { clearInterval(mdGlitchInterval); mdGlitchInterval = null; }
-        if (mdRafId) { cancelAnimationFrame(mdRafId); mdRafId = null; }
+        mdState.shake = 0;
         if (contactSec) contactSec.style.transform = '';
         if (mdThermalHud) mdThermalHud.classList.remove('show');
+        if (mdAudio) mdAudio.glitch(0.09, 0.32);
+      }, 4520);
+
+      // ACT 4B: 2-STAGE CRT POWER-OFF COLLAPSE TO PINPOINT + 420ms DEAD BLACK SILENCE
+      scheduleMd(() => {
+        mdState.phase = 5;
+        if (mdGlitchInterval) { clearInterval(mdGlitchInterval); mdGlitchInterval = null; }
+        if (mdRafId) { cancelAnimationFrame(mdRafId); mdRafId = null; }
         if (mdBlackout) mdBlackout.classList.add('open');
         if (mdAudio) mdAudio.crtOff();
 
@@ -5317,7 +5380,7 @@ Verified: <span class="ok">${UV_FLAG}</span>
           void mdCrtFlash.offsetWidth;
           mdCrtFlash.classList.add('tear');
         }
-      }, 4580);
+      }, 4940);
 
       // ACT 5: LIVE-STREAMING CACHYOS KERNEL PANIC TTY + BTRFS RECOVERY
       scheduleMd(() => {
@@ -5374,7 +5437,7 @@ Verified: <span class="ok">${UV_FLAG}</span>
 
           scheduleMd(() => restoreFromMeltdown(false), 2950);
         }, 560);
-      }, 5300);
+      }, 5780);
     }
 
     function runShellCommand(raw) {
