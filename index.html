@@ -159,24 +159,63 @@
 
     .chrome-cta:hover { color: var(--crimson-glow); }
 
-    .chrome-cta.uv-btn {
+    /* Innocently disguised dark/light mode icon button (top-right) — actually triggers UV Blacklight! */
+    .theme-icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
       border: 1px solid currentColor;
-      border-color: rgba(168, 85, 247, 0.45);
-      color: #A855F7;
-      background: rgba(168, 85, 247, 0.08);
-      padding: 5px 9px;
+      border-color: rgba(128, 134, 152, 0.32);
+      background: rgba(128, 134, 152, 0.08);
+      color: inherit;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
     }
 
-    .chrome-cta.uv-btn:hover {
-      background: rgba(168, 85, 247, 0.2);
-      color: #D8B4FE;
+    .theme-icon-btn:hover {
+      border-color: var(--crimson-glow);
+      color: var(--crimson-glow);
+      background: rgba(230, 50, 62, 0.12);
     }
 
-    body.uv-mode .chrome-cta.uv-btn {
-      background: #9333EA;
-      border-color: #D8B4FE;
+    .theme-icon-btn svg {
+      width: 16px;
+      height: 16px;
+      display: block;
+    }
+
+    .theme-icon-btn .icon-sun { display: none; }
+    body.uv-mode .theme-icon-btn .icon-moon { display: none; }
+    body.uv-mode .theme-icon-btn .icon-sun { display: block; }
+
+    /* In UV blackout mode, keep header quietly dimmed while the top-right Sun button stays cleanly accessible */
+    body.uv-mode:not(.overlay-open) .chrome-header {
+      z-index: 145;
       color: #FFFFFF;
-      box-shadow: 0 0 18px rgba(168, 85, 247, 0.65);
+      background: none;
+    }
+
+    body.uv-mode .chrome-brand,
+    body.uv-mode .chrome-nav > :not(.theme-icon-btn) {
+      opacity: 0.22;
+      transition: opacity 0.2s ease;
+    }
+
+    body.uv-mode .chrome-brand:hover,
+    body.uv-mode .chrome-nav > :not(.theme-icon-btn):hover {
+      opacity: 0.92;
+    }
+
+    body.uv-mode .theme-icon-btn {
+      opacity: 1;
+      color: #E9D5FF;
+      border-color: rgba(192, 132, 252, 0.55);
+      background: rgba(24, 10, 48, 0.86);
+      box-shadow: 0 0 16px rgba(147, 51, 234, 0.45);
     }
 
     .nav-short { display: none; }
@@ -193,6 +232,11 @@
         font-size: 11px;
         padding: 5px 6px;
       }
+      .theme-icon-btn {
+        width: 30px;
+        height: 30px;
+      }
+      .theme-icon-btn svg { width: 14px; height: 14px; }
     }
 
     @media (max-width: 480px) {
@@ -206,7 +250,7 @@
       .chrome-nav { gap: 4px; }
       .chrome-cta {
         font-size: 10.5px;
-        padding: 5px 6px;
+        padding: 5px 5px;
       }
     }
 
@@ -1961,122 +2005,89 @@
       display: block;
     }
 
-    /* Hidden UV fluorescent clues: 0 layout/render cost in normal light, glowing 365nm phosphor in UV mode! */
+    /* Hidden UV fluorescent ink: 0 cost in normal light, pure unboxed glowing phosphor ink under blacklight! */
     body:not(.uv-mode) .uv-ink {
       display: none !important;
     }
 
     .uv-ink {
       font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
       color: #E879F9;
-      text-shadow: 0 0 12px rgba(192, 132, 252, 0.9), 0 0 28px rgba(139, 92, 246, 0.65);
-      letter-spacing: 0.04em;
+      text-shadow: 0 0 10px rgba(192, 132, 252, 0.92), 0 0 24px rgba(139, 92, 246, 0.72);
+      letter-spacing: 0.05em;
       user-select: text;
       -webkit-user-select: text;
     }
 
     .uv-ink .uv-cyan {
       color: #67E8F9;
-      text-shadow: 0 0 10px rgba(56, 189, 248, 0.9);
+      text-shadow: 0 0 10px rgba(56, 189, 248, 0.92);
     }
 
+    .uv-ink .uv-sub {
+      display: block;
+      margin-top: 3px;
+      font-weight: 500;
+      font-size: 0.85em;
+      color: rgba(216, 180, 254, 0.86);
+      text-shadow: 0 0 10px rgba(168, 85, 247, 0.65);
+    }
+
+    /* Fragment I: scrawled directly onto the bone-white Hero wall (no debug box!) */
     .uv-hero-clue {
       position: absolute;
-      left: clamp(20px, 4vw, 52px);
+      left: clamp(24px, 4.5vw, 58px);
       top: 15.5%;
       z-index: 38;
-      padding: 8px 12px;
-      border-radius: 6px;
-      border: 1px dashed rgba(216, 180, 254, 0.55);
-      background: rgba(15, 6, 30, 0.88);
-      font-size: clamp(10.5px, 1vw, 13px);
-      line-height: 1.5;
+      font-size: clamp(11px, 1.05vw, 14px);
+      line-height: 1.45;
+      transform: rotate(-1.6deg);
       pointer-events: auto;
     }
 
     .uv-hero-tag {
       position: absolute;
-      right: clamp(20px, 4vw, 52px);
-      top: 15.5%;
+      right: clamp(24px, 4.5vw, 58px);
+      top: 16%;
       z-index: 38;
-      font-size: 11px;
-      opacity: 0.85;
+      font-size: 11.5px;
+      opacity: 0.82;
+      transform: rotate(1.4deg);
       pointer-events: none;
     }
 
     .uv-board-note {
-      margin-top: 16px;
-      padding: 10px 12px;
-      border-radius: 6px;
-      border: 1px dashed rgba(192, 132, 252, 0.5);
-      background: rgba(14, 6, 28, 0.92);
-      font-size: 11.5px;
+      margin-top: 18px;
+      font-size: 12px;
       line-height: 1.5;
+      transform: rotate(-1.2deg);
     }
 
-    .uv-card-stamp {
-      margin-top: 6px;
-      padding: 7px 9px;
-      border-radius: 5px;
-      border: 1px dashed rgba(232, 121, 249, 0.65);
-      background: rgba(18, 6, 36, 0.92);
-      font-size: clamp(9.5px, 1vw, 12px);
+    /* Fragment II: scrawled cleanly on the open wall beneath Card 02 (zero clipping!) */
+    .uv-under-card {
+      margin-top: 12px;
+      align-self: flex-start;
+      font-size: clamp(11px, 1.15vh, 14px);
       line-height: 1.45;
+      transform: rotate(-1.4deg);
     }
 
+    /* Fragment III: glowing phosphor mark tucked at the bottom of Dossier #06 (The Daily Bench) */
     .uv-dossier-clue {
-      padding: 14px 16px;
-      border-radius: 8px;
-      border: 1.5px dashed rgba(216, 180, 254, 0.7);
-      background: rgba(24, 8, 46, 0.92);
-      font-size: 12.5px;
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(192, 132, 252, 0.28);
+      font-size: 13px;
       line-height: 1.6;
-      margin-top: 14px;
     }
 
     .uv-contact-trace {
-      margin-top: 18px;
-      padding: 10px 13px;
-      border-radius: 7px;
-      border: 1px dashed rgba(192, 132, 252, 0.5);
-      background: rgba(18, 7, 36, 0.75);
+      margin-top: 16px;
       font-size: 11.5px;
-      line-height: 1.55;
-      max-width: 440px;
-    }
-
-    /* Floating UV Torch HUD pill (stays above blackout darkness so you can ALWAYS toggle off cleanly!) */
-    .uv-hud-pill {
-      position: fixed;
-      left: 16px;
-      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-      z-index: 150;
-      display: none;
-      align-items: center;
-      gap: 9px;
-      padding: 8px 13px;
-      border-radius: 99px;
-      background: rgba(18, 7, 36, 0.92);
-      border: 1px solid rgba(192, 132, 252, 0.65);
-      color: #E9D5FF;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 0 0 24px rgba(147, 51, 234, 0.45);
-    }
-
-    body.uv-mode .uv-hud-pill {
-      display: inline-flex;
-    }
-
-    .uv-hud-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #D8B4FE;
-      box-shadow: 0 0 10px #C084FC;
-      animation: livePulse 1.6s ease-in-out infinite;
+      line-height: 1.5;
+      opacity: 0.88;
+      transform: rotate(-0.8deg);
     }
 
     /* Solver Completion Reward Modal (z-index 155 — sits crisp above everything!) */
@@ -2126,16 +2137,15 @@
 
     @media (max-width: 760px) {
       .uv-hero-clue {
-        top: 12.5%;
-        left: 16px;
-        right: 16px;
-        font-size: 10.5px;
+        top: 13.5%;
+        left: 18px;
+        right: 18px;
+        font-size: 11px;
       }
       .uv-hero-tag { display: none; }
-      .uv-hud-pill {
-        bottom: calc(58px + env(safe-area-inset-bottom, 0px));
-        font-size: 10px;
-        padding: 7px 11px;
+      .uv-under-card {
+        margin-top: 8px;
+        font-size: 11px;
       }
     }
 
@@ -2163,122 +2173,89 @@
       display: block;
     }
 
-    /* Hidden UV fluorescent clues: 0 layout/render cost in normal light, glowing 365nm phosphor in UV mode! */
+    /* Hidden UV fluorescent ink: 0 cost in normal light, pure unboxed glowing phosphor ink under blacklight! */
     body:not(.uv-mode) .uv-ink {
       display: none !important;
     }
 
     .uv-ink {
       font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
       color: #E879F9;
-      text-shadow: 0 0 12px rgba(192, 132, 252, 0.9), 0 0 28px rgba(139, 92, 246, 0.65);
-      letter-spacing: 0.04em;
+      text-shadow: 0 0 10px rgba(192, 132, 252, 0.92), 0 0 24px rgba(139, 92, 246, 0.72);
+      letter-spacing: 0.05em;
       user-select: text;
       -webkit-user-select: text;
     }
 
     .uv-ink .uv-cyan {
       color: #67E8F9;
-      text-shadow: 0 0 10px rgba(56, 189, 248, 0.9);
+      text-shadow: 0 0 10px rgba(56, 189, 248, 0.92);
     }
 
+    .uv-ink .uv-sub {
+      display: block;
+      margin-top: 3px;
+      font-weight: 500;
+      font-size: 0.85em;
+      color: rgba(216, 180, 254, 0.86);
+      text-shadow: 0 0 10px rgba(168, 85, 247, 0.65);
+    }
+
+    /* Fragment I: scrawled directly onto the bone-white Hero wall (no debug box!) */
     .uv-hero-clue {
       position: absolute;
-      left: clamp(20px, 4vw, 52px);
+      left: clamp(24px, 4.5vw, 58px);
       top: 15.5%;
       z-index: 38;
-      padding: 8px 12px;
-      border-radius: 6px;
-      border: 1px dashed rgba(216, 180, 254, 0.55);
-      background: rgba(15, 6, 30, 0.88);
-      font-size: clamp(10.5px, 1vw, 13px);
-      line-height: 1.5;
+      font-size: clamp(11px, 1.05vw, 14px);
+      line-height: 1.45;
+      transform: rotate(-1.6deg);
       pointer-events: auto;
     }
 
     .uv-hero-tag {
       position: absolute;
-      right: clamp(20px, 4vw, 52px);
-      top: 15.5%;
+      right: clamp(24px, 4.5vw, 58px);
+      top: 16%;
       z-index: 38;
-      font-size: 11px;
-      opacity: 0.85;
+      font-size: 11.5px;
+      opacity: 0.82;
+      transform: rotate(1.4deg);
       pointer-events: none;
     }
 
     .uv-board-note {
-      margin-top: 16px;
-      padding: 10px 12px;
-      border-radius: 6px;
-      border: 1px dashed rgba(192, 132, 252, 0.5);
-      background: rgba(14, 6, 28, 0.92);
-      font-size: 11.5px;
+      margin-top: 18px;
+      font-size: 12px;
       line-height: 1.5;
+      transform: rotate(-1.2deg);
     }
 
-    .uv-card-stamp {
-      margin-top: 6px;
-      padding: 7px 9px;
-      border-radius: 5px;
-      border: 1px dashed rgba(232, 121, 249, 0.65);
-      background: rgba(18, 6, 36, 0.92);
-      font-size: clamp(9.5px, 1vw, 12px);
+    /* Fragment II: scrawled cleanly on the open wall beneath Card 02 (zero clipping!) */
+    .uv-under-card {
+      margin-top: 12px;
+      align-self: flex-start;
+      font-size: clamp(11px, 1.15vh, 14px);
       line-height: 1.45;
+      transform: rotate(-1.4deg);
     }
 
+    /* Fragment III: glowing phosphor mark tucked at the bottom of Dossier #06 (The Daily Bench) */
     .uv-dossier-clue {
-      padding: 14px 16px;
-      border-radius: 8px;
-      border: 1.5px dashed rgba(216, 180, 254, 0.7);
-      background: rgba(24, 8, 46, 0.92);
-      font-size: 12.5px;
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(192, 132, 252, 0.28);
+      font-size: 13px;
       line-height: 1.6;
-      margin-top: 14px;
     }
 
     .uv-contact-trace {
-      margin-top: 18px;
-      padding: 10px 13px;
-      border-radius: 7px;
-      border: 1px dashed rgba(192, 132, 252, 0.5);
-      background: rgba(18, 7, 36, 0.75);
+      margin-top: 16px;
       font-size: 11.5px;
-      line-height: 1.55;
-      max-width: 440px;
-    }
-
-    /* Floating UV Torch HUD pill (stays above blackout darkness so you can ALWAYS toggle off cleanly!) */
-    .uv-hud-pill {
-      position: fixed;
-      left: 16px;
-      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-      z-index: 150;
-      display: none;
-      align-items: center;
-      gap: 9px;
-      padding: 8px 13px;
-      border-radius: 99px;
-      background: rgba(18, 7, 36, 0.92);
-      border: 1px solid rgba(192, 132, 252, 0.65);
-      color: #E9D5FF;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 0 0 24px rgba(147, 51, 234, 0.45);
-    }
-
-    body.uv-mode .uv-hud-pill {
-      display: inline-flex;
-    }
-
-    .uv-hud-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #D8B4FE;
-      box-shadow: 0 0 10px #C084FC;
-      animation: livePulse 1.6s ease-in-out infinite;
+      line-height: 1.5;
+      opacity: 0.88;
+      transform: rotate(-0.8deg);
     }
 
     /* Solver Completion Reward Modal (z-index 155 — sits crisp above everything!) */
@@ -2328,16 +2305,15 @@
 
     @media (max-width: 760px) {
       .uv-hero-clue {
-        top: 12.5%;
-        left: 16px;
-        right: 16px;
-        font-size: 10.5px;
+        top: 13.5%;
+        left: 18px;
+        right: 18px;
+        font-size: 11px;
       }
       .uv-hero-tag { display: none; }
-      .uv-hud-pill {
-        bottom: calc(58px + env(safe-area-inset-bottom, 0px));
-        font-size: 10px;
-        padding: 7px 11px;
+      .uv-under-card {
+        margin-top: 8px;
+        font-size: 11px;
       }
     }
 
@@ -2374,19 +2350,23 @@
       </svg>
     </a>
     <nav class="chrome-nav">
-      <button class="chrome-cta uv-btn" id="uv-toggle-btn" type="button" title="Toggle UV Blacklight Mode (Shortcut: U)">uv()</button>
       <button class="chrome-cta" id="open-quick-btn" type="button" style="background:none; border:none; cursor:pointer;"><span class="nav-full">quick_view()</span><span class="nav-short">quick()</span></button>
       <a class="chrome-cta" href="#board"><span class="nav-full">projects()</span><span class="nav-short">builds()</span></a>
       <a class="chrome-cta" href="#contact"><span class="nav-full">&gt; terminal()</span><span class="nav-short">&gt; sh</span></a>
+      <button class="theme-icon-btn" id="uv-toggle-btn" type="button" aria-label="Toggle dark mode" title="Dark mode">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+      </button>
     </nav>
   </header>
 
-  <!-- UV BLACKLIGHT FLASHLIGHT OVERLAY & FLOATING EXIT PILL -->
+  <!-- DARK-MODE UV FLASHLIGHT CANVAS -->
   <canvas id="uv-canvas" aria-hidden="true"></canvas>
-  <button class="uv-hud-pill" id="uv-hud-pill" type="button" title="Exit UV Blacklight Mode">
-    <span class="uv-hud-dot"></span>
-    <span>UV 365NM ACTIVE · <span class="nav-full">[U] TO EXIT</span><span class="nav-short">TAP OFF</span></span>
-  </button>
 
   <!-- MOBILE TOP PROGRESS LINE -->
   <div class="mobile-progress" aria-hidden="true">
@@ -2424,12 +2404,12 @@
           <div class="hero-sub-badge">CACHYOS · CYBERSEC &amp; SYSTEMS · BORN 2005</div>
         </div>
 
-        <!-- HIDDEN UV INK CLUE 1/3 (ONLY REVEALED UNDER 365NM UV FLASHLIGHT!) -->
+        <!-- HIDDEN UV INK I/III (UNBOXED PHOSPHOR INK ON HERO WALL) -->
         <div class="uv-ink uv-hero-clue">
-          <div><span class="uv-cyan">[UV 1/3 · HEX]</span> 75 76 5f 67 68 6f 73 74</div>
-          <div style="opacity:0.8; font-size:0.88em;">trace -&gt; sweep the hanging builds rail</div>
+          <span class="uv-cyan">I.</span> 75 76 5f 67 68 6f 73 74
+          <span class="uv-sub">↘ check the builds rail</span>
         </div>
-        <div class="uv-ink uv-hero-tag">// 365NM BLACKLIGHT CALIBRATED · OMUX</div>
+        <div class="uv-ink uv-hero-tag">// 05 · casablanca</div>
 
         <div class="hero-mid-sub">
           <div class="hero-crimson-sub">BREAK IT. UNDERSTAND IT. SHIP IT.</div>
@@ -2562,8 +2542,7 @@
           </p>
           <div class="board-hint">SCROLL TO GLIDE · CLICK ANY POSTER TO INSPECT →</div>
           <div class="uv-ink uv-board-note">
-            <span class="uv-cyan">// UV WALL TRACE:</span> 0 MAD/MO STILL UP · RDNA4 &gt; BLOAT<br/>
-            frag 2/3 is stamped on the security poster (#03)
+            // 0 mad/mo — still up
           </div>
         </div>
 
@@ -2642,6 +2621,10 @@
               <div class="card-cta-pill"><span>inspect_case_study()</span><span>→</span></div>
             </div>
           </button>
+          <div class="uv-ink uv-under-card">
+            <span class="uv-cyan">II.</span> 50xumo_
+            <span class="uv-sub">↘ inspect the bench</span>
+          </div>
           </div>
         </div>
 
@@ -2673,9 +2656,6 @@
               <div class="poster-bottom">
                 <div class="poster-big">CTFS &amp; LABS</div>
                 <div class="poster-sub">Web security, Linux internals, isolated VM labs—plus a real mini-CTF hidden inside this site.</div>
-                <div class="uv-ink uv-card-stamp">
-                  <span class="uv-cyan">[UV 2/3 · REV]</span> 50xumo_ · next: open dossier #03
-                </div>
               </div>
             </div>
             <div class="card-meta">
@@ -2828,8 +2808,7 @@
           <button id="copy-discord-footer" type="button">&gt; copy_discord("omux25")</button>
         </div>
         <div class="uv-ink uv-contact-trace">
-          <span class="uv-cyan">[BLACKLIGHT PROTOCOL]</span> 3 UV fragments hidden across hero wall, card #03 &amp; dossier #03.<br/>
-          Shell decoders: <b>hex -d</b>, <b>rev</b>, <b>base64 -d</b> -&gt; <b>submit flag{p1+p2+p3}</b>
+          // hex -d · rev · base64 -d
         </div>
       </div>
 
@@ -2866,7 +2845,7 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v4.0</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v4.1</span>
     </footer>
   </section>
 
@@ -3250,6 +3229,7 @@
         drawerRailSync.releaseTimer = null;
       }
       overlayOpen = false;
+      document.body.classList.remove('overlay-open');
       updateActiveCardHighlight(-1);
       backdrop.classList.remove('open');
       drawer.classList.remove('open');
@@ -3302,10 +3282,10 @@
         return `<div class="dr-stat"><small>${s.k}</small><strong>${val}</strong></div>`;
       }).join('');
 
-      const uvFragmentHtml = key === 'ctf'
+      const uvFragmentHtml = key === 'bench'
         ? `<div class="uv-ink uv-dossier-clue">
-            <div><span class="uv-cyan">[UV 3/3 · B64]</span> X3NpZ25hbA==</div>
-            <div style="opacity:0.85; font-size:0.9em; margin-top:4px;">Combine all 3 decoded fragments into <b>flag{part1+part2+part3}</b> and run <b>submit &lt;flag&gt;</b> in the terminal.</div>
+            <span class="uv-cyan">III.</span> X3NpZ25hbA==
+            <span class="uv-sub">↘ flag{I+II+III} · submit in shell</span>
           </div>`
         : '';
 
@@ -3387,6 +3367,7 @@
       }
 
       overlayOpen = true;
+      document.body.classList.add('overlay-open');
       drawerBody.scrollTop = 0;
       lenis.stop();
       if (alreadyOpen) {
@@ -3406,6 +3387,7 @@
 
     function openQuickView() {
       overlayOpen = true;
+      document.body.classList.add('overlay-open');
       drawer.classList.remove('open');
       drawer.setAttribute('aria-hidden', 'true');
       backdrop.classList.add('open');
@@ -3624,7 +3606,6 @@ Notes    : Browse <b>notes/</b> or <b>projects/</b> using standard Linux command
     const uvCanvas = document.getElementById('uv-canvas');
     const uvCtx = uvCanvas ? uvCanvas.getContext('2d') : null;
     const uvToggleBtn = document.getElementById('uv-toggle-btn');
-    const uvHudPill = document.getElementById('uv-hud-pill');
     const rewardModal = document.getElementById('reward-modal');
     const rewardEyebrow = document.getElementById('reward-eyebrow');
     const rewardTitle = document.getElementById('reward-title');
@@ -3702,7 +3683,10 @@ Notes    : Browse <b>notes/</b> or <b>projects/</b> using standard Linux command
     function toggleUvMode(forceState) {
       uvActive = typeof forceState === 'boolean' ? forceState : !uvActive;
       document.body.classList.toggle('uv-mode', uvActive);
-      if (uvToggleBtn) uvToggleBtn.textContent = uvActive ? 'uv(on)' : 'uv()';
+      if (uvToggleBtn) {
+        uvToggleBtn.setAttribute('title', uvActive ? 'Light mode' : 'Dark mode');
+        uvToggleBtn.setAttribute('aria-label', uvActive ? 'Switch to light mode' : 'Switch to dark mode');
+      }
       if (uvActive) {
         sizeUvCanvas();
         if (uvState.tx <= 1 && uvState.ty <= 1) {
@@ -3715,7 +3699,6 @@ Notes    : Browse <b>notes/</b> or <b>projects/</b> using standard Linux command
     }
 
     if (uvToggleBtn) uvToggleBtn.addEventListener('click', () => toggleUvMode());
-    if (uvHudPill) uvHudPill.addEventListener('click', () => toggleUvMode(false));
 
     window.addEventListener('pointermove', (e) => {
       const yOff = e.pointerType === 'touch' ? -58 : 0;
@@ -3904,7 +3887,7 @@ Notes    : Browse <b>notes/</b> or <b>projects/</b> using standard Linux command
 <b>env / id / uname</b>  sys info
 <b>base64 -d / rot13</b> decode
 <b>hex -d / rev</b>      decode
-<b>uv / ctf / neofetch / clear</b>
+<b>ctf / neofetch / clear</b>
 <b>submit &lt;flag&gt;</b> verify flag
 <span class="dim">ps: 2 CTFs hidden on this site.</span>`;
         }
@@ -3920,7 +3903,7 @@ Notes    : Browse <b>notes/</b> or <b>projects/</b> using standard Linux command
   projects / contact  Quick overview &amp; channels
   base64 -d / rot13   Decode utilities (file, string, or pipe)
   hex -d / rev        Hex &amp; reverse string decoders
-  uv / ctf            Toggle 365nm UV torch / check CTF status
+  ctf                 Check CTF progress
   submit &lt;flag&gt;       Verify a captured flag
   clear               Clear screen
 <span class="dim">ps: two separate CTFs are hidden on this site.</span>`;
@@ -4095,7 +4078,7 @@ Notes    : Browse <b>notes/</b> or <b>projects/</b> using standard Linux command
         const s2 = uvSolved ? '<span class="ok">[SOLVED]</span>' : '<b>[LOCKED]</b>';
         return `<b>[OMUX CTF TRACKER // ${(ctfSolved ? 1 : 0) + (uvSolved ? 1 : 0)}/2 CLEARED]</b>
 1. ${s1} <b>The Vault</b> — Linux filesystem recon inside /home/omux.
-2. ${s2} <b>Blacklight Protocol</b> — Toggle <b>uv()</b> (or press <b>U</b>) to sweep the site in total darkness for hidden 365nm UV fragments.
+2. ${s2} <b>After Dark</b> — Try turning off the lights (top-right ☾) and look closer.
 Verify either flag with <b>submit &lt;flag&gt;</b>.`;
       }
       if (bin === 'uv') {
@@ -4165,7 +4148,7 @@ Verify either flag with <b>submit &lt;flag&gt;</b>.`;
           updatePromptUI();
           const nextHint = uvSolved
             ? `\n<span class="ok">★ FULL CLEAR [2/2] ACHIEVED!</span> Run <b>overclock</b> anytime.`
-            : `\n<span class="dim">[SIGNAL] Hidden 365nm UV ink detected across the site — toggle <b>uv()</b> or press <b>U</b>.</span>`;
+            : `\n<span class="dim">[TRACE] Something else is written on these walls — try turning off the lights (top-right ☾).</span>`;
           if (uvSolved) setTimeout(openRewardModal, 350);
           if (window.innerWidth < 560) {
             return `<span class="ok">[ CTF 1/2 · ROOT ACCESS GRANTED! ]</span>
