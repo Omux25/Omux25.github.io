@@ -3031,7 +3031,7 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v5.2</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v5.3</span>
     </footer>
   </section>
 
@@ -5567,32 +5567,6 @@ ${nextNote}`;
       renderer = null;
     }
 
-    function makeStickerTexture(text, variant = 'code') {
-      const c = document.createElement('canvas');
-      c.width = 512;
-      c.height = 128;
-      const ctx = c.getContext('2d');
-
-      ctx.fillStyle = variant === 'crimson' ? '#E6323E' : variant === 'light' ? '#F5F4F0' : '#0E1018';
-      ctx.beginPath();
-      ctx.roundRect(8, 8, c.width - 16, c.height - 16, 16);
-      ctx.fill();
-
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = variant === 'crimson' ? '#FF8A92' : '#E6323E';
-      ctx.stroke();
-
-      ctx.fillStyle = variant === 'light' ? '#0A0B0F' : '#FFFFFF';
-      ctx.font = '700 33px "JetBrains Mono", monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(text, c.width / 2, c.height / 2 + 2);
-
-      const tex = new THREE.CanvasTexture(c);
-      tex.anisotropy = 4;
-      return tex;
-    }
-
     const OMUX_GRID = [
       '01110.10001.10001.10001',
       '10001.11011.10001.01010',
@@ -5607,7 +5581,9 @@ ${nextNote}`;
     let serverObj, serverBlades = [], serverLeds = [], cableCurve1, cableCurve2, pulseDot1, pulseDot2;
     let voxelGroup, voxelInstWhite, voxelInstRed, voxelDataWhite = [], voxelDataRed = [];
     const voxelDummy = new THREE.Object3D();
-    let stickerMeshes = [], tunnelRings = [], stars;
+    let tunnelRings = [], stars;
+    let pulseInstRed = null, pulseInstWhite = null, pulseDataRed = [], pulseDataWhite = [];
+    const pulseDummy = new THREE.Object3D();
 
     let baseFov = 50;
     let lastCameraFov = 50;
@@ -5646,39 +5622,6 @@ ${nextNote}`;
       return { c, fwd: _vFwd, right: _vRight, up: _vUp };
     }
 
-    function layoutStickersForViewport(portrait) {
-      for (let i = 0; i < stickerMeshes.length; i++) {
-        const m = stickerMeshes[i];
-        const u = m.userData;
-        const fr = getTunnelFrame(u.z);
-        if (u.hero) {
-          const rx = portrait ? u.rx * 0.52 : u.rx;
-          const ry = portrait ? u.ry * 0.85 : u.ry;
-          const ox = Math.cos(u.ang) * rx;
-          const oy = Math.sin(u.ang) * ry;
-          m.position.set(
-            fr.c.x + fr.right.x * ox + fr.up.x * oy,
-            fr.c.y + fr.right.y * ox + fr.up.y * oy,
-            fr.c.z + fr.right.z * ox + fr.up.z * oy
-          );
-          m.scale.setScalar(portrait ? 0.68 : 1.0);
-        } else {
-          const rad = portrait ? u.rad * 0.56 : u.rad;
-          const ox = Math.cos(u.ang) * rad;
-          const oy = Math.sin(u.ang) * rad;
-          m.position.set(
-            fr.c.x + fr.right.x * ox + fr.up.x * oy,
-            fr.c.y + fr.right.y * ox + fr.up.y * oy,
-            fr.c.z + fr.right.z * ox + fr.up.z * oy
-          );
-          const backPt = getTunnelPos(u.z + 4.5);
-          m.lookAt(backPt.x, backPt.y, backPt.z);
-          m.scale.setScalar(portrait ? 0.66 : 1.0);
-        }
-        u.baseY = m.position.y;
-      }
-    }
-
     function setWebGLSize() {
       if (!renderer) return;
       const w = window.innerWidth;
@@ -5698,7 +5641,6 @@ ${nextNote}`;
         lastCameraFov = baseFov;
         camera.updateProjectionMatrix();
       }
-      if (stickerMeshes.length) layoutStickersForViewport(portrait);
     }
 
     if (renderer) {
@@ -5793,54 +5735,69 @@ ${nextNote}`;
       };
       scene.add(makeMergedLines(redLinePos, 0xe6323e, 0.56), makeMergedLines(whiteLinePos, 0xffffff, 0.14));
 
-      // B. FLOATING 3D CODE & INSIDER STICKERS (16 cached textures shared across 32 meshes = half VRAM!)
-      const stickers = [
-        { t: 'pcbuilder.ma', v: 'crimson' },
-        { t: 'CACHYOS', v: 'light' },
-        { t: '7800X3D', v: 'code' },
-        { t: 'RX 9070 XT', v: 'crimson' },
-        { t: 'flag{found_it}', v: 'crimson' },
-        { t: '0 MAD / ORACLE', v: 'code' },
-        { t: 'RUST + TAURI v2', v: 'light' },
-        { t: 'CTFs // WEBSEC', v: 'code' },
-        { t: 'EMSI // 4TH YR', v: 'code' },
-        { t: 'DJANGO 6', v: 'light' },
-        { t: 'DEVSECOPS', v: 'crimson' },
-        { t: 'SYMFONY 8', v: 'code' },
-        { t: 'CASABLANCA', v: 'code' },
-        { t: '32GB DDR5', v: 'light' },
-        { t: 'LINUX INTERNALS', v: 'code' },
-        { t: '404 BUDGET', v: 'crimson' }
-      ];
-      const stickerMats = stickers.map((item) => new THREE.MeshBasicMaterial({
-        map: makeStickerTexture(item.t, item.v),
-        transparent: true,
-        opacity: 0.94,
-        side: THREE.DoubleSide
-      }));
-      const stickerGeo = new THREE.PlaneGeometry(2.6, 0.68);
+      // B. 3D MACHINED TUNNEL PYLON BRACKETS & RACING FIBER-OPTIC DATA STREAKS (INSTANCED = ZERO BLOAT, ZERO TRANSPARENCY BOX BUGS!)
+      const pylonGeo = new THREE.BoxGeometry(0.24, 0.14, 1.05);
+      const pylonLedGeo = new THREE.BoxGeometry(0.06, 0.06, 0.58);
+      const pylonCount = 32 * 4;
+      const pylonInst = new THREE.InstancedMesh(pylonGeo, gunmetalMat, pylonCount);
+      const pylonLedInst = new THREE.InstancedMesh(pylonLedGeo, crimsonGlowMat, 32 * 2);
+      const pDummy = new THREE.Object3D();
+      let pIdx = 0, lIdx = 0;
 
       for (let i = 0; i < 32; i++) {
-        const mesh = new THREE.Mesh(stickerGeo, stickerMats[i % stickerMats.length]);
+        const rz = 6 - i * 3.1;
+        const fr = getTunnelFrame(rz);
+        const nextP = getTunnelPos(rz - 1.5);
+        for (let k = 0; k < 4; k++) {
+          const ang = (k / 4) * Math.PI * 2 + i * 0.25 + Math.PI * 0.25;
+          const rad = 6.26;
+          const ox = Math.cos(ang) * rad;
+          const oy = Math.sin(ang) * rad;
+          pDummy.position.set(
+            fr.c.x + fr.right.x * ox + fr.up.x * oy,
+            fr.c.y + fr.right.y * ox + fr.up.y * oy,
+            fr.c.z + fr.right.z * ox + fr.up.z * oy
+          );
+          pDummy.lookAt(nextP.x + fr.right.x * ox + fr.up.x * oy, nextP.y + fr.right.y * ox + fr.up.y * oy, nextP.z + fr.right.z * ox + fr.up.z * oy);
+          pDummy.updateMatrix();
+          pylonInst.setMatrixAt(pIdx++, pDummy.matrix);
 
-        if (i < 8) {
-          const ang = (i / 8) * Math.PI * 2 + 0.3;
-          const rx = 2.2 + (i % 2) * 1.05;
-          const ry = 1.32;
-          const z = 3.8 - i * 0.9;
-          mesh.rotation.z = (Math.random() - 0.5) * 0.22;
-          mesh.userData = { hero: true, ang, rx, ry, z, baseY: 0, phase: Math.random() * Math.PI * 2 };
-        } else {
-          const idx = i - 8;
-          const ang = idx * 1.15;
-          const rad = 4.65 + (idx % 3) * 0.55;
-          const z = -10 - idx * 2.65;
-          mesh.userData = { hero: false, ang, rad, z, baseY: 0, phase: Math.random() * Math.PI * 2 };
+          if (k % 2 === 0 && lIdx < 64) {
+            const lRad = 6.12;
+            const lox = Math.cos(ang) * lRad;
+            const loy = Math.sin(ang) * lRad;
+            pDummy.position.set(
+              fr.c.x + fr.right.x * lox + fr.up.x * loy,
+              fr.c.y + fr.right.y * lox + fr.up.y * loy,
+              fr.c.z + fr.right.z * lox + fr.up.z * loy
+            );
+            pDummy.updateMatrix();
+            pylonLedInst.setMatrixAt(lIdx++, pDummy.matrix);
+          }
         }
-        scene.add(mesh);
-        stickerMeshes.push(mesh);
       }
-      layoutStickersForViewport((window.innerWidth / Math.max(1, window.innerHeight)) < 0.9);
+      pylonInst.frustumCulled = false;
+      pylonLedInst.frustumCulled = false;
+      scene.add(pylonInst, pylonLedInst);
+
+      // 44 live glowing 3D fiber-optic data streaks continuously racing along the curved helical rails!
+      const streakGeo = new THREE.BoxGeometry(0.055, 0.055, 2.5);
+      for (let i = 0; i < 44; i++) {
+        const railIdx = i % 16;
+        const entry = {
+          baseAngle: (railIdx / 16) * Math.PI * 2,
+          z: 8 - (i / 44) * 102,
+          speed: 10 + (i % 5) * 3.8,
+          rad: 6.32
+        };
+        if (railIdx % 4 === 0 || i % 3 === 0) pulseDataRed.push(entry);
+        else pulseDataWhite.push(entry);
+      }
+      pulseInstRed = new THREE.InstancedMesh(streakGeo, crimsonGlowMat, pulseDataRed.length);
+      pulseInstWhite = new THREE.InstancedMesh(streakGeo, whiteGlowMat, pulseDataWhite.length);
+      pulseInstRed.frustumCulled = false;
+      pulseInstWhite.frustumCulled = false;
+      scene.add(pulseInstRed, pulseInstWhite);
 
       // Helper: crisp chamfered square/rectangular prism (zero round blobs, catches clean studio highlights)
       function makeChamferBox(w, h, d, ch = 0.06, mat = whiteGloss) {
@@ -6881,7 +6838,7 @@ ${nextNote}`;
           lookAhead.z
         );
 
-        // Animate only nearby tunnel rings (rotate around each ring's local curved Z axis!) & stickers
+        // Animate nearby tunnel rings (local curved Z spin) + live racing 3D fiber-optic data streaks along helical rails!
         for (let i = 0; i < tunnelRings.length; i++) {
           const r = tunnelRings[i];
           const near = r.userData.z < camZ + 5 && r.userData.z > camZ - 58;
@@ -6889,12 +6846,29 @@ ${nextNote}`;
           if (near) r.rotateZ(dt * (i % 2 === 0 ? 0.16 : -0.12));
         }
 
-        for (let i = 0; i < stickerMeshes.length; i++) {
-          const m = stickerMeshes[i];
-          const near = m.position.z < camZ + 4 && m.position.z > camZ - 38;
-          m.visible = near;
-          if (near) m.position.y = m.userData.baseY + Math.sin(elapsed * 1.4 + m.userData.phase) * 0.12;
-        }
+        const speedBoost = 1 + Math.min(2.6, Math.abs(smoothVel) * 0.045);
+        const updateStreaks = (inst, arr) => {
+          if (!inst) return;
+          for (let i = 0; i < arr.length; i++) {
+            const s = arr[i];
+            s.z -= dt * s.speed * speedBoost;
+            if (s.z < -94) s.z += 102;
+            const fr = getTunnelFrame(s.z);
+            const ang = s.baseAngle + s.z * 0.026;
+            const ox = Math.cos(ang) * s.rad;
+            const oy = Math.sin(ang) * s.rad;
+            const px = fr.c.x + fr.right.x * ox + fr.up.x * oy;
+            const py = fr.c.y + fr.right.y * ox + fr.up.y * oy;
+            const pz = fr.c.z + fr.right.z * ox + fr.up.z * oy;
+            pulseDummy.position.set(px, py, pz);
+            pulseDummy.lookAt(px + fr.fwd.x, py + fr.fwd.y, pz + fr.fwd.z);
+            pulseDummy.updateMatrix();
+            inst.setMatrixAt(i, pulseDummy.matrix);
+          }
+          inst.instanceMatrix.needsUpdate = true;
+        };
+        updateStreaks(pulseInstRed, pulseDataRed);
+        updateStreaks(pulseInstWhite, pulseDataWhite);
 
         // Distance-culled Artifact 1: Triple-Fan GPU (@ z = -24) — anchored cleanly to curved tunnel frame!
         if (gpuObj) {
