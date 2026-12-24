@@ -37,6 +37,10 @@
       overflow-x: clip;
     }
 
+    html.lenis, html.lenis body { height: auto; }
+    .lenis.lenis-smooth { scroll-behavior: auto !important; }
+    .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+
     .anton { font-family: 'Anton', Impact, sans-serif; letter-spacing: 0.01em; text-transform: uppercase; }
     .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
 
@@ -1451,12 +1455,22 @@
     </footer>
   </section>
 
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
   <script type="module">
     import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
 
     // =========================================================================
-    // 1. PURE NATIVE COMPOSITOR SCROLL (ZERO WHEEL HIJACKING — LOCKED 144HZ!)
+    // 1. CONTINUOUS EXPONENTIAL SLIDE-AND-GLIDE (LENIS LERP — SILKY AT 60-240HZ!)
+    //    Uses continuous lerp (NOT fixed duration!) so reversing direction mid-glide
+    //    is 100% fluid with zero abrupt resets — paired with our zero-layout engine!
     // =========================================================================
+    const lenis = new Lenis({
+      lerp: 0.08,
+      smoothWheel: true,
+      wheelMultiplier: 1.35,
+      touchMultiplier: 1.4
+    });
+
     document.querySelectorAll('a[href^="#"]').forEach((link) => {
       link.addEventListener('click', (e) => {
         const id = link.getAttribute('href');
@@ -1464,7 +1478,7 @@
         const target = document.querySelector(id);
         if (!target) return;
         e.preventDefault();
-        window.scrollTo({ top: target.offsetTop, behavior: 'smooth' });
+        lenis.scrollTo(target, { lerp: 0.08 });
       });
     });
 
@@ -2231,8 +2245,6 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
       document.fonts.ready.then(measureAll);
     }
 
-    let smoothY = window.scrollY;
-    let prevSmoothY = smoothY;
     let portalHidden = false;
     let flightStageHidden = false;
     let lastOnDark = false;
@@ -2247,37 +2259,34 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
 
     const clock = new THREE.Clock();
 
-    function frame() {
+    function frame(now) {
       requestAnimationFrame(frame);
+      lenis.raf(now);
 
       const dt = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.getElapsedTime();
 
-      // Native hardware scroll position + ultra-snappy smooth follow for 3D & horizontal track!
-      const rawY = window.scrollY;
-      const alpha = 1 - Math.exp(-dt * 20);
-      smoothY += (rawY - smoothY) * alpha;
-      if (Math.abs(rawY - smoothY) < 0.15) smoothY = rawY;
-      const smoothVel = (smoothY - prevSmoothY) / Math.max(dt, 0.008) * 0.016;
-      prevSmoothY = smoothY;
+      // Single unified smooth inertial float scroll from Lenis (NO double-lerp!)
+      const sy = typeof lenis.scroll === 'number' ? lenis.scroll : window.scrollY;
+      const smoothVel = typeof lenis.velocity === 'number' ? lenis.velocity : 0;
 
-      const globalP = clamp(rawY / metrics.maxScroll, 0, 1);
+      const globalP = clamp(sy / metrics.maxScroll, 0, 1);
 
       // 100% GPU compositor-only scroll rail
       railFill.style.transform = `scaleY(${globalP.toFixed(4)})`;
       railThumb.style.transform = `translate3d(-50%, ${(globalP * metrics.railHeight - 9).toFixed(1)}px, 0)`;
 
       // Hide fixed #flight overlay cleanly once #board fully covers viewport (zero overlap, instant restore!)
-      const boardRelTop = metrics.boardTop - rawY;
-      const contactRelTop = metrics.contactTop - rawY;
+      const boardRelTop = metrics.boardTop - sy;
+      const contactRelTop = metrics.contactTop - sy;
       const hideFlight = boardRelTop <= 0;
       if (hideFlight !== flightStageHidden) {
         flightStage.style.visibility = hideFlight ? 'hidden' : 'visible';
         flightStageHidden = hideFlight;
       }
 
-      // 3D & beat progress driven by smoothY (butter-smooth even on notched desktop mouse wheels!)
-      const p = clamp((smoothY - metrics.flightTop) / metrics.flightRange, 0, 1);
+      // 3D & beat progress driven directly 1:1 by gliding lenis.scroll!
+      const p = clamp((sy - metrics.flightTop) / metrics.flightRange, 0, 1);
 
       // 1) PORTAL DIVE (tight symmetric 1x <-> 2.5x zoom so scrolling up feels 100% clean!)
       const portalP = norm(p, 0, 0.115);
@@ -2345,8 +2354,8 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
         }
       }
 
-      // 3) HORIZONTAL BOARD TRANSLATION — single GPU layer driven by silky smoothY!
-      const boardP = clamp((smoothY - metrics.boardTop) / metrics.boardRange, 0, 1);
+      // 3) HORIZONTAL BOARD TRANSLATION — single GPU layer gliding 1:1 on Lenis exponential inertia!
+      const boardP = clamp((sy - metrics.boardTop) / metrics.boardRange, 0, 1);
       const boardX = -boardP * metrics.maxSlide;
       if (Math.abs(boardX - lastBoardX) > 0.04) {
         boardTrack.style.transform = `translate3d(${boardX.toFixed(2)}px, 0, 0)`;
