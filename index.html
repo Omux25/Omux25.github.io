@@ -787,14 +787,36 @@
 
     .finale-caption {
       margin-top: 29vh;
-      font-family: 'Anton', sans-serif;
-      font-size: clamp(1.5rem, 3.2vw, 2.7rem);
-      color: #FFFFFF;
-      letter-spacing: 0.04em;
-      text-shadow: 0 4px 14px rgba(0, 0, 0, 0.75);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(0.85rem, 1.35vw, 1.15rem);
+      font-weight: 700;
+      color: #D2D8E4;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      text-shadow: 0 4px 14px rgba(0, 0, 0, 0.8);
     }
 
     .finale-caption span { color: var(--crimson-glow); }
+
+    /* Crimson-rimmed Mirror Exit Portal Ring synced 1:1 to #board-layer circular aperture */
+    #exit-portal-ring {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 100px;
+      height: 100px;
+      margin-left: -50px;
+      margin-top: -50px;
+      border-radius: 50%;
+      border: 2.5px solid var(--crimson);
+      box-shadow: 0 0 32px rgba(230, 50, 62, 0.65), inset 0 0 18px rgba(230, 50, 62, 0.28);
+      z-index: 26;
+      pointer-events: none;
+      visibility: hidden;
+      opacity: 0;
+      transform: translate3d(0, 0, 0) scale(0.01);
+      will-change: transform, opacity;
+    }
 
     /* =========================================================
        SECTION 2: #board (VERTICAL SLIDE-UP TRANSITION + ANTI-DRM-OVERLAY SMEAR FIX)
@@ -2705,19 +2727,20 @@
         </div>
       </div>
 
-      <!-- VOXEL MONUMENT CAPTION (stays live right until #board rises over it!) -->
+      <!-- VOXEL MONUMENT CAPTION (dissolves smoothly as camera surges through Voxel OMUX into the exit portal) -->
       <div class="beat center" id="beat-finale">
         <div class="beat-inner">
-          <div class="finale-caption">CASABLANCA · CACHYOS · <span>0 MAD INFRA.</span></div>
+          <div class="finale-caption">SELECTED <span>WORK ↓</span></div>
         </div>
       </div>
     </div>
   </section>
 
   <!-- =========================================================
-       SECTION 2: #board (SCROLL SPACER + PURE FIXED GPU-TRANSFORMED LAYER)
+       SECTION 2: #board (SCROLL SPACER + MIRROR EXIT PORTAL GALLERY)
   ========================================================= -->
   <section id="board" aria-hidden="true"></section>
+  <div id="exit-portal-ring" aria-hidden="true"></div>
 
   <div id="board-layer">
     <div id="board-track">
@@ -3031,7 +3054,7 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v5.3</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v5.4</span>
     </footer>
   </section>
 
@@ -3527,6 +3550,9 @@
 
       // Pure GPU compositor glide on #board-track behind the drawer + one-shot swing on the focused card!
       if (!boardHidden) {
+        if (typeof revealAllCardsImmediate === 'function' && cardRigs[idx] && !cardRigs[idx].dropped) {
+          revealAllCardsImmediate();
+        }
         const tgt = computeCardTarget(idx, true);
         if (tgt) {
           if (drawerRailSync.releaseTimer) {
@@ -6210,6 +6236,7 @@ ${nextNote}`;
     const flightEl = document.getElementById('flight');
     const boardEl = document.getElementById('board');
     const boardLayer = document.getElementById('board-layer');
+    const exitPortalRing = document.getElementById('exit-portal-ring');
     const boardTrack = document.getElementById('board-track');
     const contactEl = document.getElementById('contact');
     const portalLayer = document.getElementById('portal-layer');
@@ -6343,7 +6370,8 @@ ${nextNote}`;
     let lastOnDark = false;
     let lastBoardX = -99999;
     let lastBoardY = -99999;
-    let lastVoxelSnap = -1;
+    let lastExitClip = '';
+    let lastVoxelState = -1;
     let lastHudCard = -1;
     let prevRailX = 0;
     let filtRailVel = 0;
@@ -6372,13 +6400,72 @@ ${nextNote}`;
       targetTiltY: 0,
       hoverPush: 0,
       hovered: false,
+      dropped: false,
       wakeAt: 0,
       sleeping: true,
       lastRigStr: '',
       lastCardStr: '',
-      stiffness: 46 + (i % 3) * 6,
-      damping: 6.4 + (i % 2) * 0.5
+      stiffness: 38 + (i % 3) * 5,
+      damping: 4.8 + (i % 2) * 0.45
     }));
+
+    function stowCardAboveRail(r) {
+      r.dropped = false;
+      r.dropY = -(window.innerHeight || 900) * 0.92;
+      r.dropVel = 0;
+      r.swing = 0;
+      r.swingVel = 0;
+      r.tiltX = 0;
+      r.tiltY = 0;
+      r.hoverPush = 0;
+      r.hovered = false;
+      r.sleeping = true;
+      r.lastCardStr = '';
+      if (r.rig) {
+        r.rig.classList.remove('is-active');
+        r.lastRigStr = `translate3d(0, ${r.dropY.toFixed(1)}px, 0)`;
+        r.rig.style.transform = r.lastRigStr;
+        r.rig.style.opacity = '0';
+      }
+      if (r.card) r.card.style.transform = '';
+    }
+
+    function dropCardFromRail(r, idx, delayMs, nowMs) {
+      if (r.dropped) return;
+      r.dropped = true;
+      const startY = -(metrics.vh || window.innerHeight || 900) * 0.88;
+      const dir = idx % 2 === 0 ? -1 : 1;
+      r.dropY = startY;
+      r.dropVel = 360;
+      r.swing = dir * 7.8;
+      r.swingVel = -dir * 34;
+      r.wakeAt = nowMs + delayMs;
+      r.sleeping = false;
+      if (r.rig) {
+        r.rig.classList.add('is-active');
+        r.lastRigStr = `translate3d(0, ${startY.toFixed(1)}px, 0) rotate(${r.swing.toFixed(2)}deg)`;
+        r.rig.style.transform = r.lastRigStr;
+        r.rig.style.opacity = '0';
+      }
+    }
+
+    function revealAllCardsImmediate() {
+      for (let i = 0; i < cardRigs.length; i++) {
+        const r = cardRigs[i];
+        r.dropped = true;
+        r.dropY = 0; r.dropVel = 0; r.swing = 0; r.swingVel = 0;
+        r.sleeping = true;
+        r.lastRigStr = ''; r.lastCardStr = '';
+        if (r.rig) {
+          r.rig.classList.remove('is-active');
+          r.rig.style.transform = '';
+          r.rig.style.opacity = '1';
+        }
+        if (r.card) r.card.style.transform = '';
+      }
+    }
+
+    cardRigs.forEach(stowCardAboveRail);
 
     // Connect desktop pointer hover directly into the unified hanging rig:
     // horizontal cursor nudges the ENTIRE wire+clasp+card pendulum; 3D tilt hinges right off the top clasp (zero detach!)
@@ -6437,7 +6524,7 @@ ${nextNote}`;
       metrics.vw = window.innerWidth;
       metrics.vh = window.innerHeight;
       metrics.isPortrait = (metrics.vw / Math.max(1, metrics.vh)) < 0.9;
-      lastVoxelSnap = -1;
+      lastVoxelState = -1;
       updatePromptUI();
 
       const prevTransform = boardTrack.style.transform;
@@ -6519,8 +6606,12 @@ ${nextNote}`;
       }
 
       // Keep .flight-stage permanently mounted on its GPU layer (#board opaque z-index:25 covers it cleanly — zero layer recreation lag!)
+      const vh = metrics.vh;
+      const vw = metrics.vw;
       const boardRelTop = metrics.boardTop - sy;
       const contactRelTop = metrics.contactTop - sy;
+      // Continuous 0->1 Mirror Exit Portal progress across the 100vh bridge from Voxel OMUX straight into #board!
+      const exitP = clamp(1 - boardRelTop / Math.max(1, vh), 0, 1);
 
       // 3D & beat progress driven directly 1:1 by gliding lenis.scroll!
       const p = clamp((sy - metrics.flightTop) / metrics.flightRange, 0, 1);
@@ -6560,14 +6651,16 @@ ${nextNote}`;
         heroUi.style.transform = `translate3d(0, ${(-portalP * 26).toFixed(1)}px, 0)`;
       }
 
-      // 2) IN-FLIGHT STORY BEATS — skip completely when scroll p hasn't moved!
-      if (Math.abs(p - lastBeatP) > 0.00015) {
-        lastBeatP = p;
+      // 2) IN-FLIGHT STORY BEATS — skip completely when scroll p & exitP haven't moved!
+      const beatSig = p + exitP * 0.01;
+      if (Math.abs(beatSig - lastBeatP) > 0.00015) {
+        lastBeatP = beatSig;
         for (let i = 0; i < beats.length; i++) {
           const b = beats[i];
           const local = norm(p, b.s, b.e);
           const fadeIn = norm(local, 0, 0.24);
-          const fadeOut = 1 - norm(local, 0.76, 1.0);
+          let fadeOut = 1 - norm(local, 0.76, 1.0);
+          if (i === beats.length - 1) fadeOut = 1 - norm(exitP, 0.0, 0.28);
           const op = Math.min(fadeIn, fadeOut);
           if (op <= 0.005) {
             if (!beatHidden[i]) {
@@ -6594,28 +6687,21 @@ ${nextNote}`;
         }
       }
 
-      // 3) VERTICAL SLIDE-UP #board-layer + UNIFIED SLEEP-ON-REST HANGING RIGS (0% CPU WHEN SETTLED!)
-      const vh = metrics.vh;
-      const vw = metrics.vw;
-      const showBoard = boardRelTop < vh + 2 && contactRelTop > -2;
+      // 3) CONTINUOUS MIRROR EXIT PORTAL -> #board-layer + 1-BY-1 DROPPING & SWINGING CARDS!
+      const showBoard = exitP > 0.14 && contactRelTop > -2;
       if (!showBoard) {
         if (!boardHidden) {
           boardLayer.style.visibility = 'hidden';
+          if (lastExitClip !== '') { boardLayer.style.clipPath = ''; lastExitClip = ''; }
+          if (exitPortalRing) { exitPortalRing.style.visibility = 'hidden'; exitPortalRing.style.opacity = '0'; }
           boardHidden = true;
           filtRailVel = 0;
         }
-        // Reset drop-in only when scrolled cleanly above #board (never clips cards when scrolling up from #contact!)
-        if (boardRelTop > vh + 80 && boardEntered) {
+        // Reset 1-by-1 drop state when scrolled cleanly back into the 3D tunnel above #board
+        if (exitP <= 0.04 && boardEntered) {
           boardEntered = false;
           boardLayer.classList.remove('board-entered');
-          for (let i = 0; i < cardRigs.length; i++) {
-            const r = cardRigs[i];
-            r.dropY = 0; r.dropVel = 0; r.swing = 0; r.swingVel = 0;
-            r.tiltX = 0; r.tiltY = 0; r.hoverPush = 0; r.hovered = false; r.sleeping = true;
-            r.lastRigStr = ''; r.lastCardStr = '';
-            if (r.rig) { r.rig.classList.remove('is-active'); r.rig.style.transform = ''; }
-            if (r.card) r.card.style.transform = '';
-          }
+          cardRigs.forEach(stowCardAboveRail);
         }
       } else {
         if (boardHidden) {
@@ -6623,11 +6709,18 @@ ${nextNote}`;
           boardHidden = false;
           prevRailX = -clamp((sy - metrics.boardTop) / metrics.boardRange, 0, 1) * metrics.maxSlide;
           filtRailVel = 0;
+          // If re-entering #board from #contact below, reveal all cards immediately (never re-drop backwards!)
+          if (boardRelTop < -vh * 0.25) {
+            boardEntered = true;
+            boardLayer.classList.add('board-entered');
+            revealAllCardsImmediate();
+          }
         }
+
+        // Mirror Exit Portal aperture opens smoothly from the center of the tunnel (exitP: 0.14 -> 0.96)
+        const ap = norm(exitP, 0.14, 0.96);
         let boardY = 0;
-        if (boardRelTop > 0) {
-          boardY = boardRelTop;
-        } else if (contactRelTop < vh) {
+        if (contactRelTop < vh) {
           boardY = contactRelTop - vh;
         }
         if (Math.abs(boardY - lastBoardY) > 0.05) {
@@ -6635,23 +6728,30 @@ ${nextNote}`;
           lastBoardY = boardY;
         }
 
-        // Trigger unified rail drop-in + catch swing once #board-layer clears 22% into view
-        if (!boardEntered && boardY < vh * 0.78) {
-          boardEntered = true;
-          boardLayer.classList.add('board-entered');
-          // Only play top-rail drop cascade when entering from above (NOT when scrolling back up from #contact!)
-          if (boardRelTop > -vh * 0.35) {
-            for (let i = 0; i < cardRigs.length; i++) {
-              const r = cardRigs[i];
-              r.dropY = -44;
-              r.dropVel = 0;
-              r.swing = -2.2;
-              r.swingVel = 11;
-              r.wakeAt = now + i * 55;
-              r.sleeping = false;
-              r.lastRigStr = 'translate3d(0, -44px, 0) rotate(-2.2deg)';
-              if (r.rig) r.rig.style.transform = r.lastRigStr;
-            }
+        if (ap < 0.995 && boardRelTop > 0) {
+          const apEase = ap * ap * (3 - 2 * ap);
+          const maxRad = Math.hypot(vw * 0.5, vh * 0.5) + 28;
+          const rad = Math.max(1, apEase * maxRad);
+          const nextClip = `circle(${rad.toFixed(1)}px at 50% 50%)`;
+          if (nextClip !== lastExitClip) {
+            boardLayer.style.clipPath = nextClip;
+            lastExitClip = nextClip;
+          }
+          if (exitPortalRing) {
+            const ringScale = (rad * 2) / 100;
+            const ringOp = Math.min(norm(ap, 0.0, 0.14), 1 - norm(ap, 0.78, 1.0));
+            exitPortalRing.style.visibility = ringOp > 0.01 ? 'visible' : 'hidden';
+            exitPortalRing.style.opacity = ringOp.toFixed(3);
+            exitPortalRing.style.transform = `translate3d(0, 0, 0) scale(${ringScale.toFixed(3)})`;
+          }
+        } else {
+          if (lastExitClip !== '') {
+            boardLayer.style.clipPath = '';
+            lastExitClip = '';
+          }
+          if (exitPortalRing && exitPortalRing.style.visibility !== 'hidden') {
+            exitPortalRing.style.visibility = 'hidden';
+            exitPortalRing.style.opacity = '0';
           }
         }
 
@@ -6682,19 +6782,38 @@ ${nextNote}`;
           }
         }
 
-        // Pure single-layer #board-track scroll (0 per-card transform thrash during horizontal scroll!).
-        // Individual unified rigs wake ONLY on entrance drop, hover touch, or drawer Prev/Next switch, then sleep at 0% CPU!
+        // 1-by-1 Staggered Drop from Top Rail once exit portal clears 62% — AND on-demand drop as Cards 04..06 roll into frame!
+        if (ap >= 0.62) {
+          if (!boardEntered) {
+            boardEntered = true;
+            boardLayer.classList.add('board-entered');
+          }
+          let waveSlot = 0;
+          for (let i = 0; i < cardRigs.length; i++) {
+            const r = cardRigs[i];
+            if (r.dropped) continue;
+            const sLeft = r.left + curBoardX;
+            if (sLeft < vw * 0.90) {
+              dropCardFromRail(r, i, waveSlot * 145, now);
+              waveSlot++;
+            }
+          }
+        }
+
+        // Pure single-layer #board-track scroll; individual unified rigs wake ONLY on 1-by-1 drop, hover, or drawer switch!
         const physDt = Math.min(dt, 0.033);
         for (let i = 0; i < cardRigs.length; i++) {
           const r = cardRigs[i];
           if (r.sleeping) continue;
           if (now < r.wakeAt) continue;
 
+          if (r.rig && r.rig.style.opacity !== '1') r.rig.style.opacity = '1';
+
           const sLeft = r.left + curBoardX;
           const sRight = sLeft + r.width;
-          const visible = sRight > -100 && sLeft < vw + 100;
+          const visible = sRight > -140 && sLeft < vw + 140;
 
-          if (!visible && !r.hovered && Math.abs(r.dropY) < 0.5) {
+          if (!visible && !r.hovered && Math.abs(r.dropY) < 1) {
             r.swing = 0; r.swingVel = 0; r.tiltX = 0; r.tiltY = 0; r.sleeping = true;
             r.lastRigStr = ''; r.lastCardStr = '';
             if (r.rig) { r.rig.classList.remove('is-active'); r.rig.style.transform = ''; }
@@ -6704,9 +6823,9 @@ ${nextNote}`;
 
           if (r.rig && !r.rig.classList.contains('is-active')) r.rig.classList.add('is-active');
 
-          // 1) Crisp top-rail drop settle (one-shot when entering board)
-          if (Math.abs(r.dropY) > 0.12 || Math.abs(r.dropVel) > 0.4) {
-            const dAcc = (0 - r.dropY) * 115 - r.dropVel * 14.5;
+          // 1) Juicy top-rail drop with tether catch bounce (spring overshoot -> settle at 0)
+          if (Math.abs(r.dropY) > 0.15 || Math.abs(r.dropVel) > 0.5) {
+            const dAcc = (0 - r.dropY) * 76 - r.dropVel * 10.2;
             r.dropVel += dAcc * physDt;
             r.dropY += r.dropVel * physDt;
           } else {
@@ -6714,18 +6833,18 @@ ${nextNote}`;
             r.dropVel = 0;
           }
 
-          // 2) Unified whole-rig pendulum swing (hover push + drawer impulse + drop catch)
+          // 2) Unified whole-rig pendulum swing (drop tether catch + hover push + drawer impulse)
           const targetSwing = r.hoverPush;
           const sAcc = (targetSwing - r.swing) * r.stiffness - r.swingVel * r.damping;
           r.swingVel += sAcc * physDt;
-          r.swing = clamp(r.swing + r.swingVel * physDt, -8.5, 8.5);
+          r.swing = clamp(r.swing + r.swingVel * physDt, -11.5, 11.5);
 
           // 3) Clasp-hinged 3D tilt (pivots cleanly at top clasp — zero detachment from wire!)
           const tiltRate = Math.min(1, physDt * (r.hovered ? 14 : 9));
           r.tiltX += (r.targetTiltX - r.tiltX) * tiltRate;
           r.tiltY += (r.targetTiltY - r.tiltY) * tiltRate;
 
-          const rigSettled = Math.abs(r.dropY) < 0.08 && Math.abs(r.swing) < 0.025 && Math.abs(r.swingVel) < 0.06 && !r.hovered;
+          const rigSettled = Math.abs(r.dropY) < 0.08 && Math.abs(r.swing) < 0.03 && Math.abs(r.swingVel) < 0.08 && !r.hovered;
           const cardSettled = Math.abs(r.tiltX) < 0.025 && Math.abs(r.tiltY) < 0.025 && !r.hovered;
 
           if (rigSettled && cardSettled) {
@@ -6765,8 +6884,8 @@ ${nextNote}`;
       // 3B) UV BLACKLIGHT FLASHLIGHT BEAM (0% CPU when OFF or cursor still!)
       if (uvActive) drawUvBeam(false);
 
-      // 4) SCOPED THEME INVERSION — toggle ONLY on 2 tiny fixed elements (NEVER <html> root recalc!)
-      const inBoard = boardRelTop <= 56 && contactRelTop > 56;
+      // 4) SCOPED THEME INVERSION — flips to light right as the exit portal fills the header!
+      const inBoard = exitP >= 0.68 && contactRelTop > 56;
       const inContact = contactRelTop <= 56;
       const inDarkTunnel = p > 0.09 && !inBoard && !inContact;
       const wantDark = inDarkTunnel || inContact;
@@ -6776,8 +6895,8 @@ ${nextNote}`;
         lastOnDark = wantDark;
       }
 
-      // 5) THREE.JS FLIGHT — pauses immediately once #board-layer (or #contact) reaches y=0 and fully covers WebGL!
-      const webglVisible = boardRelTop > 0;
+      // 5) THREE.JS FLIGHT — keeps surging right through Voxel OMUX until the exit portal reaches 100%, then pauses immediately!
+      const webglVisible = exitP < 0.965;
       const webglActive = !!(renderer && !overlayOpen && webglVisible);
 
       // Temp live FPS HUD (`test fps`)
@@ -6805,16 +6924,18 @@ ${nextNote}`;
 
         const isPortrait = metrics.isPortrait;
 
-        // Cinematic FOV rush synced 1:1 to the portal dive (50° -> 63° -> 50° on desktop; 64° -> 75° -> 64° on mobile)
+        // Cinematic FOV rush synced 1:1 to BOTH the entry portal dive AND the exit fly-through!
         const diveBell = Math.sin(norm(p, 0.01, 0.145) * Math.PI);
-        const targetFov = baseFov + diveBell * 12.5;
+        const exitBell = Math.sin(norm(exitP, 0.0, 0.92) * Math.PI);
+        const targetFov = baseFov + diveBell * 12.5 + exitBell * 14.5;
         if (Math.abs(targetFov - lastCameraFov) > 0.05) {
           camera.fov = targetFov;
           camera.updateProjectionMatrix();
           lastCameraFov = targetFov;
         }
 
-        const camZ = 10 - p * 88.5;
+        // Camera NEVER freezes at p=1.0 — keeps surging straight through the parting Voxel OMUX into the exit portal!
+        const camZ = 10 - p * 88.5 - exitP * 14.5;
         const camFrame = getTunnelFrame(camZ);
         const lookAhead = getTunnelPos(camZ - 11.5);
         const turnSample = getTunnelPos(camZ - 7.5);
@@ -6976,30 +7097,32 @@ ${nextNote}`;
           }
         }
 
-        // Distance-culled Instanced Voxel Swarm — responsive scale so "OMUX" fits 100% on portrait phones!
+        // Distance-culled Instanced Voxel Swarm — snaps into "OMUX", then parts radially around your cockpit as you fly through into #board!
         if (voxelGroup) {
           const vis = camZ < -46;
           voxelGroup.visible = vis;
           if (vis) {
-            const snapP = norm(p, 0.82, 0.905);
-            if (snapP < 1 || lastVoxelSnap !== 1) {
-              lastVoxelSnap = snapP;
+            const snapP = norm(p, 0.80, 0.90);
+            const burstP = norm(exitP, 0.0, 0.72);
+            const stateKey = snapP * 10 + burstP;
+            if (snapP < 1 || burstP > 0 || lastVoxelState !== stateKey) {
+              lastVoxelState = stateKey;
               const eased = 1 - Math.pow(1 - snapP, 3);
-              const rotLeft = 1 - eased;
+              const burstEase = burstP * burstP;
+              const rotAmt = (1 - eased) + burstEase * 2.2;
               const vScale = isPortrait ? 0.54 : 1.0;
               const vYOff = isPortrait ? 0.7 : 0.0;
 
               const updateInst = (inst, arr) => {
                 for (let i = 0; i < arr.length; i++) {
                   const u = arr[i];
-                  voxelDummy.position.set(
-                    (u.sx + (u.tx - u.sx) * eased) * vScale,
-                    (u.sy + (u.ty - u.sy) * eased) * vScale + vYOff,
-                    u.sz + (u.tz - u.sz) * eased
-                  );
-                  const r = elapsed * u.rotSpeed * rotLeft;
-                  voxelDummy.rotation.set(r, r, 0);
-                  voxelDummy.scale.setScalar(vScale);
+                  const bx = u.tx + (u.sx - u.tx) * (1 - eased) + u.sx * burstEase * 1.35;
+                  const by = u.ty + (u.sy - u.ty) * (1 - eased) + u.sy * burstEase * 1.35;
+                  const bz = u.tz + (u.sz - u.tz) * (1 - eased) + burstEase * 9.5;
+                  voxelDummy.position.set(bx * vScale, by * vScale + vYOff, bz);
+                  const r = elapsed * u.rotSpeed * rotAmt;
+                  voxelDummy.rotation.set(r, r, burstEase * u.rotSpeed);
+                  voxelDummy.scale.setScalar(vScale * (1 - burstEase * 0.35));
                   voxelDummy.updateMatrix();
                   inst.setMatrixAt(i, voxelDummy.matrix);
                 }
