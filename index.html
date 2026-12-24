@@ -159,29 +159,54 @@
 
     .chrome-cta:hover { color: var(--crimson-glow); }
 
+    .chrome-cta.uv-btn {
+      border: 1px solid currentColor;
+      border-color: rgba(168, 85, 247, 0.45);
+      color: #A855F7;
+      background: rgba(168, 85, 247, 0.08);
+      padding: 5px 9px;
+    }
+
+    .chrome-cta.uv-btn:hover {
+      background: rgba(168, 85, 247, 0.2);
+      color: #D8B4FE;
+    }
+
+    body.uv-mode .chrome-cta.uv-btn {
+      background: #9333EA;
+      border-color: #D8B4FE;
+      color: #FFFFFF;
+      box-shadow: 0 0 18px rgba(168, 85, 247, 0.65);
+    }
+
+    .nav-short { display: none; }
+    .nav-full { display: inline; }
+
     @media (max-width: 680px) {
       .chrome-header {
-        padding: 14px 16px;
+        padding: 14px 14px;
       }
-      .chrome-word { font-size: 19px; }
-      .pixel-05 { height: 14px; }
+      .chrome-word { font-size: 18px; }
+      .pixel-05 { height: 13px; }
       .chrome-nav { gap: 4px; }
       .chrome-cta {
-        font-size: 11.5px;
-        padding: 6px 7px;
+        font-size: 11px;
+        padding: 5px 6px;
       }
     }
 
-    @media (max-width: 440px) {
+    @media (max-width: 480px) {
+      .nav-full { display: none; }
+      .nav-short { display: inline; }
       .chrome-header { padding: 12px 12px; }
-      .chrome-brand { gap: 7px; }
+      .chrome-brand { gap: 6px; }
       .chrome-word { font-size: 16.5px; }
-      .chrome-sep { height: 14px; }
+      .chrome-sep { height: 13px; }
       .pixel-05 { height: 11px; }
-      .chrome-nav { gap: 2px; }
+      .chrome-nav { gap: 4px; }
       .chrome-cta {
-        font-size: 10px;
-        padding: 5px 5px;
+        font-size: 10.5px;
+        padding: 5px 6px;
       }
     }
 
@@ -942,13 +967,14 @@
       letter-spacing: 0.05em;
     }
 
-    /* Unified Physical Hanging Rig: static .rail-clamp -> swinging .hang-rig (wire + hinged .hang-card + riveted clasp) */
+    /* Unified Physical Hanging Rig: static .rail-clamp -> GPU-isolated .hang-rig (wire + hinged .hang-card + riveted clasp) */
     .hang-unit {
       position: relative;
       flex: 0 0 clamp(295px, min(25vw, 43vh), 520px);
       display: flex;
       flex-direction: column;
       align-items: center;
+      contain: layout style;
     }
 
     /* Fixed rail trolley riveted onto the horizontal crimson track bar (hinge pivot!) */
@@ -967,13 +993,15 @@
       pointer-events: none;
     }
 
-    /* Unified swinging pendulum body: wire + clasp + card move together from the rail pin! */
+    /* Unified swinging pendulum body: stays permanently GPU-isolated (zero layer-promotion stutter!) */
     .hang-rig {
       width: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
       transform-origin: 50% 0%;
+      will-change: transform;
+      backface-visibility: hidden;
     }
 
     .hang-unit.active-card .card-poster {
@@ -1075,15 +1103,22 @@
       border-color: var(--crimson-glow);
     }
 
-    /* Cursor-tracked specular sheen (visible ONLY while hovering a single card — 0 scroll cost!) */
+    /* Pre-painted GPU-translated specular sheen (ZERO gradient repaint on mousemove!) */
     .poster-sheen {
       position: absolute;
-      inset: 0;
+      top: 0;
+      left: 0;
+      width: 340px;
+      height: 340px;
+      margin-left: -170px;
+      margin-top: -170px;
+      border-radius: 50%;
       z-index: 4;
       pointer-events: none;
       opacity: 0;
-      background: radial-gradient(320px circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.16), transparent 62%);
-      transition: opacity 0.25s ease;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 45%, transparent 70%);
+      will-change: transform, opacity;
+      transition: opacity 0.22s ease;
     }
 
     .hang-card:hover .poster-sheen { opacity: 1; }
@@ -1908,9 +1943,401 @@
         width: 96vw;
         max-height: 90dvh;
       }
-      .site-footer {
+      /* =========================================================
+       UV BLACKLIGHT DARK MODE + FLUORESCENT HIDDEN INK + REWARD MODAL
+    ========================================================= */
+    #uv-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      z-index: 140;
+      pointer-events: none;
+      display: none;
+    }
+
+    body.uv-mode #uv-canvas {
+      display: block;
+    }
+
+    /* Hidden UV fluorescent clues: 0 layout/render cost in normal light, glowing 365nm phosphor in UV mode! */
+    body:not(.uv-mode) .uv-ink {
+      display: none !important;
+    }
+
+    .uv-ink {
+      font-family: 'JetBrains Mono', monospace;
+      color: #E879F9;
+      text-shadow: 0 0 12px rgba(192, 132, 252, 0.9), 0 0 28px rgba(139, 92, 246, 0.65);
+      letter-spacing: 0.04em;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .uv-ink .uv-cyan {
+      color: #67E8F9;
+      text-shadow: 0 0 10px rgba(56, 189, 248, 0.9);
+    }
+
+    .uv-hero-clue {
+      position: absolute;
+      left: clamp(20px, 4vw, 52px);
+      top: 15.5%;
+      z-index: 38;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px dashed rgba(216, 180, 254, 0.55);
+      background: rgba(15, 6, 30, 0.88);
+      font-size: clamp(10.5px, 1vw, 13px);
+      line-height: 1.5;
+      pointer-events: auto;
+    }
+
+    .uv-hero-tag {
+      position: absolute;
+      right: clamp(20px, 4vw, 52px);
+      top: 15.5%;
+      z-index: 38;
+      font-size: 11px;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+
+    .uv-board-note {
+      margin-top: 16px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px dashed rgba(192, 132, 252, 0.5);
+      background: rgba(14, 6, 28, 0.92);
+      font-size: 11.5px;
+      line-height: 1.5;
+    }
+
+    .uv-card-stamp {
+      margin-top: 6px;
+      padding: 7px 9px;
+      border-radius: 5px;
+      border: 1px dashed rgba(232, 121, 249, 0.65);
+      background: rgba(18, 6, 36, 0.92);
+      font-size: clamp(9.5px, 1vw, 12px);
+      line-height: 1.45;
+    }
+
+    .uv-dossier-clue {
+      padding: 14px 16px;
+      border-radius: 8px;
+      border: 1.5px dashed rgba(216, 180, 254, 0.7);
+      background: rgba(24, 8, 46, 0.92);
+      font-size: 12.5px;
+      line-height: 1.6;
+      margin-top: 14px;
+    }
+
+    .uv-contact-trace {
+      margin-top: 18px;
+      padding: 10px 13px;
+      border-radius: 7px;
+      border: 1px dashed rgba(192, 132, 252, 0.5);
+      background: rgba(18, 7, 36, 0.75);
+      font-size: 11.5px;
+      line-height: 1.55;
+      max-width: 440px;
+    }
+
+    /* Floating UV Torch HUD pill (stays above blackout darkness so you can ALWAYS toggle off cleanly!) */
+    .uv-hud-pill {
+      position: fixed;
+      left: 16px;
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      z-index: 150;
+      display: none;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 13px;
+      border-radius: 99px;
+      background: rgba(18, 7, 36, 0.92);
+      border: 1px solid rgba(192, 132, 252, 0.65);
+      color: #E9D5FF;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(147, 51, 234, 0.45);
+    }
+
+    body.uv-mode .uv-hud-pill {
+      display: inline-flex;
+    }
+
+    .uv-hud-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #D8B4FE;
+      box-shadow: 0 0 10px #C084FC;
+      animation: livePulse 1.6s ease-in-out infinite;
+    }
+
+    /* Solver Completion Reward Modal (z-index 155 — sits crisp above everything!) */
+    .reward-modal {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate3d(-50%, -48%, 0) scale(0.96);
+      width: min(560px, 94vw);
+      z-index: 155;
+      background: #0A0714;
+      color: #F3F4F6;
+      border: 1.5px solid #C084FC;
+      border-radius: 14px;
+      padding: 24px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      will-change: transform, opacity;
+      transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.22s ease;
+    }
+
+    .reward-modal.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translate3d(-50%, -50%, 0) scale(1);
+    }
+
+    .reward-token-box {
+      margin: 14px 0 18px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: rgba(147, 51, 234, 0.14);
+      border: 1px solid rgba(192, 132, 252, 0.45);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      color: #E9D5FF;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    @media (max-width: 760px) {
+      .uv-hero-clue {
+        top: 12.5%;
+        left: 16px;
+        right: 16px;
+        font-size: 10.5px;
+      }
+      .uv-hero-tag { display: none; }
+      .uv-hud-pill {
+        bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+        font-size: 10px;
+        padding: 7px 11px;
+      }
+    }
+
+    .site-footer {
         font-size: 10.5px;
         padding: 18px 0 24px;
+      }
+    }
+
+    /* =========================================================
+       UV BLACKLIGHT DARK MODE + FLUORESCENT HIDDEN INK + REWARD MODAL
+    ========================================================= */
+    #uv-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      z-index: 140;
+      pointer-events: none;
+      display: none;
+    }
+
+    body.uv-mode #uv-canvas {
+      display: block;
+    }
+
+    /* Hidden UV fluorescent clues: 0 layout/render cost in normal light, glowing 365nm phosphor in UV mode! */
+    body:not(.uv-mode) .uv-ink {
+      display: none !important;
+    }
+
+    .uv-ink {
+      font-family: 'JetBrains Mono', monospace;
+      color: #E879F9;
+      text-shadow: 0 0 12px rgba(192, 132, 252, 0.9), 0 0 28px rgba(139, 92, 246, 0.65);
+      letter-spacing: 0.04em;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .uv-ink .uv-cyan {
+      color: #67E8F9;
+      text-shadow: 0 0 10px rgba(56, 189, 248, 0.9);
+    }
+
+    .uv-hero-clue {
+      position: absolute;
+      left: clamp(20px, 4vw, 52px);
+      top: 15.5%;
+      z-index: 38;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px dashed rgba(216, 180, 254, 0.55);
+      background: rgba(15, 6, 30, 0.88);
+      font-size: clamp(10.5px, 1vw, 13px);
+      line-height: 1.5;
+      pointer-events: auto;
+    }
+
+    .uv-hero-tag {
+      position: absolute;
+      right: clamp(20px, 4vw, 52px);
+      top: 15.5%;
+      z-index: 38;
+      font-size: 11px;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+
+    .uv-board-note {
+      margin-top: 16px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px dashed rgba(192, 132, 252, 0.5);
+      background: rgba(14, 6, 28, 0.92);
+      font-size: 11.5px;
+      line-height: 1.5;
+    }
+
+    .uv-card-stamp {
+      margin-top: 6px;
+      padding: 7px 9px;
+      border-radius: 5px;
+      border: 1px dashed rgba(232, 121, 249, 0.65);
+      background: rgba(18, 6, 36, 0.92);
+      font-size: clamp(9.5px, 1vw, 12px);
+      line-height: 1.45;
+    }
+
+    .uv-dossier-clue {
+      padding: 14px 16px;
+      border-radius: 8px;
+      border: 1.5px dashed rgba(216, 180, 254, 0.7);
+      background: rgba(24, 8, 46, 0.92);
+      font-size: 12.5px;
+      line-height: 1.6;
+      margin-top: 14px;
+    }
+
+    .uv-contact-trace {
+      margin-top: 18px;
+      padding: 10px 13px;
+      border-radius: 7px;
+      border: 1px dashed rgba(192, 132, 252, 0.5);
+      background: rgba(18, 7, 36, 0.75);
+      font-size: 11.5px;
+      line-height: 1.55;
+      max-width: 440px;
+    }
+
+    /* Floating UV Torch HUD pill (stays above blackout darkness so you can ALWAYS toggle off cleanly!) */
+    .uv-hud-pill {
+      position: fixed;
+      left: 16px;
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      z-index: 150;
+      display: none;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 13px;
+      border-radius: 99px;
+      background: rgba(18, 7, 36, 0.92);
+      border: 1px solid rgba(192, 132, 252, 0.65);
+      color: #E9D5FF;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(147, 51, 234, 0.45);
+    }
+
+    body.uv-mode .uv-hud-pill {
+      display: inline-flex;
+    }
+
+    .uv-hud-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #D8B4FE;
+      box-shadow: 0 0 10px #C084FC;
+      animation: livePulse 1.6s ease-in-out infinite;
+    }
+
+    /* Solver Completion Reward Modal (z-index 155 — sits crisp above everything!) */
+    .reward-modal {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate3d(-50%, -48%, 0) scale(0.96);
+      width: min(560px, 94vw);
+      z-index: 155;
+      background: #0A0714;
+      color: #F3F4F6;
+      border: 1.5px solid #C084FC;
+      border-radius: 14px;
+      padding: 24px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      will-change: transform, opacity;
+      transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.22s ease;
+    }
+
+    .reward-modal.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translate3d(-50%, -50%, 0) scale(1);
+    }
+
+    .reward-token-box {
+      margin: 14px 0 18px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: rgba(147, 51, 234, 0.14);
+      border: 1px solid rgba(192, 132, 252, 0.45);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      color: #E9D5FF;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    @media (max-width: 760px) {
+      .uv-hero-clue {
+        top: 12.5%;
+        left: 16px;
+        right: 16px;
+        font-size: 10.5px;
+      }
+      .uv-hero-tag { display: none; }
+      .uv-hud-pill {
+        bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+        font-size: 10px;
+        padding: 7px 11px;
       }
     }
 
@@ -1947,11 +2374,19 @@
       </svg>
     </a>
     <nav class="chrome-nav">
-      <button class="chrome-cta" id="open-quick-btn" type="button" style="background:none; border:none; cursor:pointer;">quick_view()</button>
-      <a class="chrome-cta" href="#board">projects()</a>
-      <a class="chrome-cta" href="#contact">&gt; terminal()</a>
+      <button class="chrome-cta uv-btn" id="uv-toggle-btn" type="button" title="Toggle UV Blacklight Mode (Shortcut: U)">uv()</button>
+      <button class="chrome-cta" id="open-quick-btn" type="button" style="background:none; border:none; cursor:pointer;"><span class="nav-full">quick_view()</span><span class="nav-short">quick()</span></button>
+      <a class="chrome-cta" href="#board"><span class="nav-full">projects()</span><span class="nav-short">builds()</span></a>
+      <a class="chrome-cta" href="#contact"><span class="nav-full">&gt; terminal()</span><span class="nav-short">&gt; sh</span></a>
     </nav>
   </header>
+
+  <!-- UV BLACKLIGHT FLASHLIGHT OVERLAY & FLOATING EXIT PILL -->
+  <canvas id="uv-canvas" aria-hidden="true"></canvas>
+  <button class="uv-hud-pill" id="uv-hud-pill" type="button" title="Exit UV Blacklight Mode">
+    <span class="uv-hud-dot"></span>
+    <span>UV 365NM ACTIVE · <span class="nav-full">[U] TO EXIT</span><span class="nav-short">TAP OFF</span></span>
+  </button>
 
   <!-- MOBILE TOP PROGRESS LINE -->
   <div class="mobile-progress" aria-hidden="true">
@@ -1988,6 +2423,13 @@
           <div class="hero-lead">Salmane El Hjouji — EMSI 4th Year · Casablanca.</div>
           <div class="hero-sub-badge">CACHYOS · CYBERSEC &amp; SYSTEMS · BORN 2005</div>
         </div>
+
+        <!-- HIDDEN UV INK CLUE 1/3 (ONLY REVEALED UNDER 365NM UV FLASHLIGHT!) -->
+        <div class="uv-ink uv-hero-clue">
+          <div><span class="uv-cyan">[UV 1/3 · HEX]</span> 75 76 5f 67 68 6f 73 74</div>
+          <div style="opacity:0.8; font-size:0.88em;">trace -&gt; sweep the hanging builds rail</div>
+        </div>
+        <div class="uv-ink uv-hero-tag">// 365NM BLACKLIGHT CALIBRATED · OMUX</div>
 
         <div class="hero-mid-sub">
           <div class="hero-crimson-sub">BREAK IT. UNDERSTAND IT. SHIP IT.</div>
@@ -2119,6 +2561,10 @@
             Click any poster to open its full architectural breakdown, engineering notes, and live GitHub telemetry—or glide across the rail.
           </p>
           <div class="board-hint">SCROLL TO GLIDE · CLICK ANY POSTER TO INSPECT →</div>
+          <div class="uv-ink uv-board-note">
+            <span class="uv-cyan">// UV WALL TRACE:</span> 0 MAD/MO STILL UP · RDNA4 &gt; BLOAT<br/>
+            frag 2/3 is stamped on the security poster (#03)
+          </div>
         </div>
 
         <!-- CARD 1: PCBUILDER.MA -->
@@ -2227,6 +2673,9 @@
               <div class="poster-bottom">
                 <div class="poster-big">CTFS &amp; LABS</div>
                 <div class="poster-sub">Web security, Linux internals, isolated VM labs—plus a real mini-CTF hidden inside this site.</div>
+                <div class="uv-ink uv-card-stamp">
+                  <span class="uv-cyan">[UV 2/3 · REV]</span> 50xumo_ · next: open dossier #03
+                </div>
               </div>
             </div>
             <div class="card-meta">
@@ -2378,6 +2827,10 @@
           <a href="https://github.com/Omux25" target="_blank" rel="noopener">&gt; github("Omux25") ↗</a>
           <button id="copy-discord-footer" type="button">&gt; copy_discord("omux25")</button>
         </div>
+        <div class="uv-ink uv-contact-trace">
+          <span class="uv-cyan">[BLACKLIGHT PROTOCOL]</span> 3 UV fragments hidden across hero wall, card #03 &amp; dossier #03.<br/>
+          Shell decoders: <b>hex -d</b>, <b>rev</b>, <b>base64 -d</b> -&gt; <b>submit flag{p1+p2+p3}</b>
+        </div>
       </div>
 
       <div class="term-panel" id="term-panel">
@@ -2413,9 +2866,29 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v3.7</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v4.0</span>
     </footer>
   </section>
+
+  <!-- SOLVER REWARD MODAL (UNLOCKED ON COMPLETING BLACKLIGHT PROTOCOL / 2/2 FULL CLEAR) -->
+  <div class="reward-modal" id="reward-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+      <span class="mono" style="font-size:11.5px; color:#D8B4FE; font-weight:700;" id="reward-eyebrow">BLACKLIGHT PROTOCOL // CLEARED</span>
+      <button class="icon-btn" id="reward-close" type="button">✕</button>
+    </div>
+    <h3 class="anton" style="font-size:clamp(2rem, 4vw, 2.8rem); line-height:0.95; color:#FFFFFF; margin-bottom:8px;" id="reward-title">SIGNAL DECODED.</h3>
+    <p style="font-size:14px; line-height:1.6; color:#CBD2E1;" id="reward-copy">
+      You swept the dark, decoded all three UV fragments, and unlocked Overclock mode on the 3D tunnel. Flex your verification token on Discord (<b>omux25</b>).
+    </p>
+    <div class="reward-token-box">
+      <strong id="reward-token">OMUX-UV26-0000</strong>
+      <button class="icon-btn" id="copy-reward-token" type="button" style="border-color:rgba(192,132,252,0.55); color:#E9D5FF;">Copy Proof</button>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:10px;">
+      <button class="dev-btn crimson" id="toggle-overclock-btn" type="button" style="background:#9333EA;">⚡ Toggle 3D Overclock</button>
+      <button class="dev-btn ink" id="reward-dismiss-btn" type="button" style="border:1px solid rgba(255,255,255,0.16);">Back to Terminal</button>
+    </div>
+  </div>
 
   <!-- BACKDROP + SLIDE-OVER CASE-STUDY DRAWER -->
   <div class="overlay-backdrop" id="overlay-backdrop"></div>
@@ -2609,7 +3082,7 @@
         stats: [
           { k: 'Focus', v: 'WebSec · DevSecOps' },
           { k: 'Lab Host', v: 'CachyOS + VMs' },
-          { k: 'Site Challenge', v: '1 Hidden Flag' }
+          { k: 'Site Challenges', v: '2 Hidden CTFs' }
         ],
         friction: 'Security taught purely on slides misses how real systems actually break—misconfigured auth flows, sloppy input handling, leaked secrets, and kernel/container assumptions.',
         arch: [
@@ -2783,6 +3256,7 @@
       drawer.setAttribute('aria-hidden', 'true');
       quickModal.classList.remove('open');
       quickModal.setAttribute('aria-hidden', 'true');
+      if (typeof closeRewardModal === 'function') closeRewardModal();
       lenis.start();
       if (hadSync) {
         window.scrollTo(0, finalSy);
@@ -2828,6 +3302,13 @@
         return `<div class="dr-stat"><small>${s.k}</small><strong>${val}</strong></div>`;
       }).join('');
 
+      const uvFragmentHtml = key === 'ctf'
+        ? `<div class="uv-ink uv-dossier-clue">
+            <div><span class="uv-cyan">[UV 3/3 · B64]</span> X3NpZ25hbA==</div>
+            <div style="opacity:0.85; font-size:0.9em; margin-top:4px;">Combine all 3 decoded fragments into <b>flag{part1+part2+part3}</b> and run <b>submit &lt;flag&gt;</b> in the terminal.</div>
+          </div>`
+        : '';
+
       const animClass = alreadyOpen ? (dir >= 0 ? 'anim-next' : 'anim-prev') : '';
       drawerBody.innerHTML = `
         <div class="drawer-stage ${animClass}">
@@ -2847,6 +3328,7 @@
             <h4>03 // Toolkit</h4>
             <div class="beat-pills" style="margin-top:4px;">${d.stack.map((t) => `<span class="beat-pill">${t}</span>`).join('')}</div>
           </div>
+          ${uvFragmentHtml}
         </div>
       `;
 
@@ -3127,6 +3609,199 @@ Notes    : Browse <b>notes/</b> or <b>projects/</b> using standard Linux command
     };
 
     const REAL_FLAG = 'flag{cachyos_0mad_builder}';
+    const UV_FLAG = 'flag{uv_ghost_omux05_signal}';
+    let uvSolved = false;
+    let overclockActive = false;
+
+    try {
+      if (localStorage.getItem('omux_ctf1') === '1') ctfSolved = true;
+      if (localStorage.getItem('omux_ctf2') === '1') uvSolved = true;
+    } catch (e) {}
+
+    // =========================================================================
+    // 2D. UV 365NM BLACKLIGHT FLASHLIGHT ENGINE (HALF-RES GPU CANVAS — <0.25ms!)
+    // =========================================================================
+    const uvCanvas = document.getElementById('uv-canvas');
+    const uvCtx = uvCanvas ? uvCanvas.getContext('2d') : null;
+    const uvToggleBtn = document.getElementById('uv-toggle-btn');
+    const uvHudPill = document.getElementById('uv-hud-pill');
+    const rewardModal = document.getElementById('reward-modal');
+    const rewardEyebrow = document.getElementById('reward-eyebrow');
+    const rewardTitle = document.getElementById('reward-title');
+    const rewardCopy = document.getElementById('reward-copy');
+    const rewardTokenEl = document.getElementById('reward-token');
+    let uvActive = false;
+    const uvState = { w: 960, h: 540, scale: 0.5, x: 480, y: 270, tx: 480, ty: 270, lastX: -999, lastY: -999 };
+
+    function sizeUvCanvas() {
+      if (!uvCanvas) return;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      // Soft radial spotlight looks identical at <=960px internal width and draws in <0.25ms even at 1440p/4K!
+      const s = Math.min(1, 960 / Math.max(1, vw));
+      uvCanvas.width = Math.max(1, Math.round(vw * s));
+      uvCanvas.height = Math.max(1, Math.round(vh * s));
+      uvState.w = uvCanvas.width;
+      uvState.h = uvCanvas.height;
+      uvState.scale = s;
+      uvState.lastX = -999;
+      if (uvActive) drawUvBeam(true);
+    }
+
+    function drawUvBeam(force = false) {
+      if (!uvActive || !uvCtx) return;
+      const dx = uvState.tx - uvState.x;
+      const dy = uvState.ty - uvState.y;
+      if (Math.abs(dx) > 0.25 || Math.abs(dy) > 0.25) {
+        uvState.x += dx * 0.24;
+        uvState.y += dy * 0.24;
+      } else {
+        uvState.x = uvState.tx;
+        uvState.y = uvState.ty;
+      }
+      if (!force && Math.hypot(uvState.x - uvState.lastX, uvState.y - uvState.lastY) < 0.35) return;
+      uvState.lastX = uvState.x;
+      uvState.lastY = uvState.y;
+
+      const { w, h, scale } = uvState;
+      const cx = uvState.x * scale;
+      const cy = uvState.y * scale;
+      const r = Math.max(115, Math.min(w, h) * (window.innerWidth < 760 ? 0.40 : 0.31));
+
+      uvCtx.globalCompositeOperation = 'source-over';
+      uvCtx.clearRect(0, 0, w, h);
+      // Total blackout outside the flashlight cone
+      uvCtx.fillStyle = 'rgba(2, 1, 7, 0.968)';
+      uvCtx.fillRect(0, 0, w, h);
+
+      // Punch clean bright viewing aperture inside the UV cone
+      uvCtx.globalCompositeOperation = 'destination-out';
+      const cut = uvCtx.createRadialGradient(cx, cy, r * 0.14, cx, cy, r);
+      cut.addColorStop(0, 'rgba(0, 0, 0, 1)');
+      cut.addColorStop(0.54, 'rgba(0, 0, 0, 0.92)');
+      cut.addColorStop(0.82, 'rgba(0, 0, 0, 0.36)');
+      cut.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      uvCtx.fillStyle = cut;
+      uvCtx.beginPath();
+      uvCtx.arc(cx, cy, r, 0, Math.PI * 2);
+      uvCtx.fill();
+
+      // Authentic 365nm ultraviolet phosphor tint & optical corona halo
+      uvCtx.globalCompositeOperation = 'source-over';
+      const glow = uvCtx.createRadialGradient(cx, cy, r * 0.05, cx, cy, r * 1.12);
+      glow.addColorStop(0, 'rgba(192, 132, 252, 0.11)');
+      glow.addColorStop(0.55, 'rgba(147, 51, 234, 0.20)');
+      glow.addColorStop(0.82, 'rgba(107, 33, 168, 0.24)');
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      uvCtx.fillStyle = glow;
+      uvCtx.beginPath();
+      uvCtx.arc(cx, cy, r * 1.12, 0, Math.PI * 2);
+      uvCtx.fill();
+    }
+
+    function toggleUvMode(forceState) {
+      uvActive = typeof forceState === 'boolean' ? forceState : !uvActive;
+      document.body.classList.toggle('uv-mode', uvActive);
+      if (uvToggleBtn) uvToggleBtn.textContent = uvActive ? 'uv(on)' : 'uv()';
+      if (uvActive) {
+        sizeUvCanvas();
+        if (uvState.tx <= 1 && uvState.ty <= 1) {
+          uvState.tx = uvState.x = window.innerWidth * 0.5;
+          uvState.ty = uvState.y = window.innerHeight * 0.42;
+        }
+        drawUvBeam(true);
+      }
+      return uvActive;
+    }
+
+    if (uvToggleBtn) uvToggleBtn.addEventListener('click', () => toggleUvMode());
+    if (uvHudPill) uvHudPill.addEventListener('click', () => toggleUvMode(false));
+
+    window.addEventListener('pointermove', (e) => {
+      const yOff = e.pointerType === 'touch' ? -58 : 0;
+      uvState.tx = e.clientX;
+      uvState.ty = Math.max(24, e.clientY + yOff);
+    }, { passive: true });
+    window.addEventListener('touchstart', (e) => {
+      if (!uvActive || !e.touches || !e.touches.length) return;
+      uvState.tx = e.touches[0].clientX;
+      uvState.ty = Math.max(24, e.touches[0].clientY - 58);
+    }, { passive: true });
+    window.addEventListener('touchmove', (e) => {
+      if (!uvActive || !e.touches || !e.touches.length) return;
+      uvState.tx = e.touches[0].clientX;
+      uvState.ty = Math.max(24, e.touches[0].clientY - 58);
+    }, { passive: true });
+    window.addEventListener('keydown', (e) => {
+      if (e.key && e.key.toLowerCase() === 'u' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const tag = document.activeElement ? document.activeElement.tagName : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        toggleUvMode();
+      }
+    });
+
+    function setOverclockMode(on) {
+      overclockActive = !!on;
+      if (tunnelRings && tunnelRings.length) {
+        tunnelRings.forEach((ring, i) => {
+          const isAccent = i % 3 === 0;
+          if (overclockActive) {
+            ring.material.color.setHex(i % 2 === 0 ? 0xa855f7 : 0xff3b5c);
+            ring.material.opacity = i % 2 === 0 ? 0.68 : 0.34;
+          } else {
+            ring.material.color.setHex(isAccent ? 0xe6323e : 0xffffff);
+            ring.material.opacity = isAccent ? 0.55 : 0.13;
+          }
+        });
+      }
+      if (stars && stars.material) {
+        stars.material.color.setHex(overclockActive ? 0xc084fc : 0xff5763);
+        stars.material.size = overclockActive ? 0.072 : 0.055;
+      }
+    }
+
+    function openRewardModal() {
+      if (!rewardModal) return;
+      const fullClear = ctfSolved && uvSolved;
+      const token = fullClear ? 'OMUX-FULL26-9070XT-ROOT' : 'OMUX-UV26-365NM-CLEAR';
+      if (rewardEyebrow) rewardEyebrow.textContent = fullClear ? 'FULL CLEAR [2/2] // OMUX ROOT + BLACKLIGHT' : 'BLACKLIGHT PROTOCOL [1/2] // CLEARED';
+      if (rewardTitle) rewardTitle.textContent = fullClear ? 'BOTH CTFS CONQUERED.' : 'UV SIGNAL DECODED.';
+      if (rewardCopy) {
+        rewardCopy.innerHTML = fullClear
+          ? 'Respect. You cracked both the hidden Linux Vault and the 365nm Blacklight Protocol. <b>3D Overclock Mode</b> is now active in the tunnel — drop your proof token to <b>omux25</b> on Discord.'
+          : 'You swept the darkness and assembled all 3 UV fragments. <b>3D Overclock Mode</b> is unlocked — crack the terminal Linux Vault too for <b>FULL CLEAR [2/2]</b>!';
+      }
+      if (rewardTokenEl) rewardTokenEl.textContent = token;
+      rewardModal.classList.add('open');
+      rewardModal.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeRewardModal() {
+      if (!rewardModal) return;
+      rewardModal.classList.remove('open');
+      rewardModal.setAttribute('aria-hidden', 'true');
+    }
+
+    const rewardCloseBtn = document.getElementById('reward-close');
+    const rewardDismissBtn = document.getElementById('reward-dismiss-btn');
+    const copyRewardBtn = document.getElementById('copy-reward-token');
+    const toggleOverclockBtn = document.getElementById('toggle-overclock-btn');
+    if (rewardCloseBtn) rewardCloseBtn.addEventListener('click', closeRewardModal);
+    if (rewardDismissBtn) rewardDismissBtn.addEventListener('click', closeRewardModal);
+    if (copyRewardBtn) {
+      copyRewardBtn.addEventListener('click', () => {
+        const tok = rewardTokenEl ? rewardTokenEl.textContent : 'OMUX-UV26';
+        if (navigator.clipboard) navigator.clipboard.writeText(tok).catch(() => {});
+        copyRewardBtn.textContent = '✓ Copied!';
+        setTimeout(() => { copyRewardBtn.textContent = 'Copy Proof'; }, 1600);
+      });
+    }
+    if (toggleOverclockBtn) {
+      toggleOverclockBtn.addEventListener('click', () => {
+        setOverclockMode(!overclockActive);
+        toggleOverclockBtn.textContent = overclockActive ? '⚡ 3D Overclock: ON' : '⚡ 3D Overclock: OFF';
+      });
+    }
 
     const ENV_VARS = {
       USER: 'omux',
@@ -3194,9 +3869,11 @@ Notes    : Browse <b>notes/</b> or <b>projects/</b> using standard Linux command
       const sigil = ctfSolved ? '#' : '$';
       const sc = shortCwd();
       const compact = window.innerWidth < 520;
+      const score = (ctfSolved ? 1 : 0) + (uvSolved ? 1 : 0);
+      const badge = score === 2 ? ' [2/2 FULL CLEAR]' : score === 1 ? ' [1/2 SOLVED]' : '';
       termPrompt.textContent = compact ? `${user}:${sc}${sigil}` : `${user}@cachyos:${sc}${sigil}`;
-      termHost.textContent = ctfSolved ? `root@cachyos:${sc} [CTF SOLVED]` : `omux@cachyos:${sc}`;
-      termPrompt.classList.toggle('root', ctfSolved);
+      termHost.textContent = `${user}@cachyos:${sc}${badge}`;
+      termPrompt.classList.toggle('root', ctfSolved || uvSolved);
     }
 
     function esc(s) {
@@ -3226,9 +3903,10 @@ Notes    : Browse <b>notes/</b> or <b>projects/</b> using standard Linux command
 <b>tree / find</b>  inspect tree
 <b>env / id / uname</b>  sys info
 <b>base64 -d / rot13</b> decode
-<b>neofetch / projects / clear</b>
+<b>hex -d / rev</b>      decode
+<b>uv / ctf / neofetch / clear</b>
 <b>submit &lt;flag&gt;</b> verify flag
-<span class="dim">ps: hidden flag on this box.</span>`;
+<span class="dim">ps: 2 CTFs hidden on this site.</span>`;
         }
         return `<b>Shell Commands</b>  <span class="dim">(pipes | supported!)</span>
   ls [-a|-la] [dir]   List directory contents
@@ -3241,9 +3919,11 @@ Notes    : Browse <b>notes/</b> or <b>projects/</b> using standard Linux command
   neofetch            Hardware &amp; CachyOS readout
   projects / contact  Quick overview &amp; channels
   base64 -d / rot13   Decode utilities (file, string, or pipe)
+  hex -d / rev        Hex &amp; reverse string decoders
+  uv / ctf            Toggle 365nm UV torch / check CTF status
   submit &lt;flag&gt;       Verify a captured flag
   clear               Clear screen
-<span class="dim">ps: there is a flag hidden somewhere on this machine.</span>`;
+<span class="dim">ps: two separate CTFs are hidden on this site.</span>`;
       }
       if (bin === 'pwd') return cwd;
       if (bin === 'cd') {
@@ -3411,9 +4091,42 @@ Notes    : Browse <b>notes/</b> or <b>projects/</b> using standard Linux command
       }
       if (bin === 'whoami') return ctfSolved ? `<span class="ok">root</span>` : `omux`;
       if (bin === 'ctf') {
-        return `<b>[MINI-CTF // RECON REQUIRED]</b>
-Somewhere inside <b>/home/omux</b> is an encoded flag.
-No hand-holding: use standard Linux recon commands to find and decode it, then verify with <b>submit &lt;flag&gt;</b>.`;
+        const s1 = ctfSolved ? '<span class="ok">[SOLVED]</span>' : '<b>[LOCKED]</b>';
+        const s2 = uvSolved ? '<span class="ok">[SOLVED]</span>' : '<b>[LOCKED]</b>';
+        return `<b>[OMUX CTF TRACKER // ${(ctfSolved ? 1 : 0) + (uvSolved ? 1 : 0)}/2 CLEARED]</b>
+1. ${s1} <b>The Vault</b> — Linux filesystem recon inside /home/omux.
+2. ${s2} <b>Blacklight Protocol</b> — Toggle <b>uv()</b> (or press <b>U</b>) to sweep the site in total darkness for hidden 365nm UV fragments.
+Verify either flag with <b>submit &lt;flag&gt;</b>.`;
+      }
+      if (bin === 'uv') {
+        const on = toggleUvMode();
+        return on
+          ? `<span class="ok">365nm UV Blacklight ON.</span> Sweep your cursor across the hero, hanging cards, and dossiers.`
+          : `<span class="dim">UV Blacklight OFF.</span>`;
+      }
+      if (bin === 'overclock') {
+        if (!uvSolved) return `<b>[LOCKED]</b> Clear the Blacklight Protocol CTF first to unlock 3D Overclock.`;
+        setOverclockMode(!overclockActive);
+        return overclockActive
+          ? `<span class="ok">⚡ 3D OVERCLOCK ENGAGED</span> — Scroll up to the 3D tunnel to see ultraviolet overdrive.`
+          : `<span class="dim">3D Overclock disengaged.</span>`;
+      }
+      if (bin === 'hex' || bin === 'xxd') {
+        const clean = args.filter((a) => a !== '-d' && a !== '-r' && a !== '-p').join(' ');
+        const rawHex = (clean || (stdin !== null ? stripHtml(stdin) : '')).replace(/[^0-9a-fA-F]/g, '');
+        if (!rawHex || rawHex.length % 2 !== 0) {
+          return `<span class="dim">usage: hex -d &lt;hex_bytes&gt; (e.g. hex -d 75 76 5f...)</span>`;
+        }
+        let decoded = '';
+        for (let i = 0; i < rawHex.length; i += 2) {
+          decoded += String.fromCharCode(parseInt(rawHex.slice(i, i + 2), 16));
+        }
+        return `<span class="ok">${esc(decoded)}</span>`;
+      }
+      if (bin === 'rev') {
+        const txt = (argStr || (stdin !== null ? stripHtml(stdin) : '')).trim();
+        if (!txt) return `<span class="dim">usage: rev &lt;text&gt; (or pipe input)</span>`;
+        return `<span class="ok">${esc(txt.split('').reverse().join(''))}</span>`;
       }
       if (bin === 'base64') {
         const target = args.find((a) => !a.startsWith('-'));
@@ -3448,17 +4161,37 @@ No hand-holding: use standard Linux recon commands to find and decode it, then v
         const candidate = (argStr || (stdin !== null ? stripHtml(stdin) : '')).trim();
         if (candidate === REAL_FLAG) {
           ctfSolved = true;
+          try { localStorage.setItem('omux_ctf1', '1'); } catch (e) {}
           updatePromptUI();
+          const nextHint = uvSolved
+            ? `\n<span class="ok">★ FULL CLEAR [2/2] ACHIEVED!</span> Run <b>overclock</b> anytime.`
+            : `\n<span class="dim">[SIGNAL] Hidden 365nm UV ink detected across the site — toggle <b>uv()</b> or press <b>U</b>.</span>`;
+          if (uvSolved) setTimeout(openRewardModal, 350);
           if (window.innerWidth < 560) {
-            return `<span class="ok">[ ROOT ACCESS GRANTED · GG! ]</span>
-Verified: <span class="ok">${REAL_FLAG}</span>
-Discord: <b>omux25</b> · salmaneworks@gmail.com`;
+            return `<span class="ok">[ CTF 1/2 · ROOT ACCESS GRANTED! ]</span>
+Verified: <span class="ok">${REAL_FLAG}</span>${nextHint}`;
           }
           return `<span class="ok">╔══════════════════════════════════════╗
-║   ROOT ACCESS GRANTED · GG, SOLVER!  ║
+║   CTF 1/2 · ROOT ACCESS GRANTED!     ║
 ╚══════════════════════════════════════╝</span>
-Verified: <span class="ok">${REAL_FLAG}</span>
-Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
+Verified: <span class="ok">${REAL_FLAG}</span>${nextHint}`;
+        }
+        if (candidate === UV_FLAG) {
+          uvSolved = true;
+          try { localStorage.setItem('omux_ctf2', '1'); } catch (e) {}
+          updatePromptUI();
+          setOverclockMode(true);
+          setTimeout(openRewardModal, 280);
+          if (window.innerWidth < 560) {
+            return `<span class="ok">[ BLACKLIGHT PROTOCOL CLEARED! ]</span>
+Verified: <span class="ok">${UV_FLAG}</span>
+⚡ <b>3D Overclock</b> unlocked (cmd: <b>overclock</b>).`;
+          }
+          return `<span class="ok">╔══════════════════════════════════════╗
+║  BLACKLIGHT PROTOCOL · SIGNAL CLEAR! ║
+╚══════════════════════════════════════╝</span>
+Verified: <span class="ok">${UV_FLAG}</span>
+⚡ <b>3D Overclock Mode</b> engaged! Type <b>overclock</b> to toggle anytime.`;
         }
         return `<b>[DENIED]</b> Wrong flag. Keep digging.`;
       }
@@ -3556,7 +4289,7 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
         const tokens = raw.split(/\s+/);
         if (tokens.length <= 1 && !raw.endsWith(' ')) {
           const cur = tokens[0] || '';
-          const cmds = ['help', 'neofetch', 'whoami', 'pwd', 'ls', 'cd', 'cat', 'grep', 'tree', 'find', 'env', 'id', 'uname -a', 'base64 -d', 'rot13', 'submit', 'projects', 'contact', 'clear'];
+          const cmds = ['help', 'neofetch', 'whoami', 'pwd', 'ls', 'cd', 'cat', 'grep', 'tree', 'find', 'env', 'id', 'uname -a', 'base64 -d', 'rot13', 'hex -d', 'rev', 'uv', 'ctf', 'overclock', 'submit', 'projects', 'contact', 'clear'];
           const match = cmds.find((x) => x.startsWith(cur));
           if (match) termInput.value = match;
         } else {
@@ -4355,6 +5088,7 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
       wire: el.querySelector('.hang-wire'),
       card: el.querySelector('.hang-card'),
       poster: el.querySelector('.card-poster'),
+      sheen: el.querySelector('.poster-sheen'),
       left: 0,
       width: 320,
       wireH: 90,
@@ -4370,6 +5104,8 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
       hovered: false,
       wakeAt: 0,
       sleeping: true,
+      lastRigStr: '',
+      lastCardStr: '',
       stiffness: 46 + (i % 3) * 6,
       damping: 6.4 + (i % 2) * 0.5
     }));
@@ -4381,28 +5117,31 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
         if (!r.card || !r.poster) return;
         let unitRect = null;
         let cardTopOff = 90;
+        let cardW = 320;
         let cardH = 380;
         r.card.addEventListener('mouseenter', (e) => {
           unitRect = r.el.getBoundingClientRect();
           cardTopOff = r.wire ? r.wire.offsetHeight : r.wireH;
+          cardW = r.poster.offsetWidth || unitRect.width || 320;
           cardH = r.poster.offsetHeight || 380;
           r.hovered = true;
           r.sleeping = false;
           const px = clamp((e.clientX - unitRect.left) / Math.max(1, unitRect.width), 0, 1);
-          // Subtle tactile push on entry as if brushing the hanging poster
           r.swingVel += (0.5 - px) * 14;
         });
         r.card.addEventListener('mousemove', (e) => {
           if (!unitRect || unitRect.width === 0) {
             unitRect = r.el.getBoundingClientRect();
             cardTopOff = r.wire ? r.wire.offsetHeight : r.wireH;
+            cardW = r.poster.offsetWidth || unitRect.width || 320;
             cardH = r.poster.offsetHeight || 380;
           }
-          const px = clamp((e.clientX - unitRect.left) / Math.max(1, unitRect.width), 0, 1);
-          const py = clamp((e.clientY - (unitRect.top + cardTopOff)) / Math.max(1, cardH), 0, 1);
-          r.poster.style.setProperty('--gx', (px * 100).toFixed(1) + '%');
-          r.poster.style.setProperty('--gy', (py * 100).toFixed(1) + '%');
-          // Unified physical response: whole rig swings gently on wire + card hinges cleanly off top clasp!
+          const localX = clamp(e.clientX - unitRect.left, 0, cardW);
+          const localY = clamp(e.clientY - (unitRect.top + cardTopOff), 0, cardH);
+          const px = localX / Math.max(1, cardW);
+          const py = localY / Math.max(1, cardH);
+          // Pure GPU translate3d on pre-painted sheen orb (ZERO radial-gradient repaint!)
+          if (r.sheen) r.sheen.style.transform = `translate3d(${localX.toFixed(1)}px, ${localY.toFixed(1)}px, 0)`;
           r.hoverPush = (0.5 - px) * 2.8;
           r.targetTiltX = (0.5 - py) * 6.5;
           r.targetTiltY = (px - 0.5) * 7.5;
@@ -4424,6 +5163,7 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
     function measureAll() {
       const prevT = Math.max(0, portalState.lastT);
       setupPortalCanvas();
+      sizeUvCanvas();
       metrics.vw = window.innerWidth;
       metrics.vh = window.innerHeight;
       metrics.isPortrait = (metrics.vw / Math.max(1, metrics.vh)) < 0.9;
@@ -4589,6 +5329,7 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
             const r = cardRigs[i];
             r.dropY = 0; r.dropVel = 0; r.swing = 0; r.swingVel = 0;
             r.tiltX = 0; r.tiltY = 0; r.hoverPush = 0; r.hovered = false; r.sleeping = true;
+            r.lastRigStr = ''; r.lastCardStr = '';
             if (r.rig) r.rig.style.transform = '';
             if (r.card) r.card.style.transform = '';
           }
@@ -4625,7 +5366,8 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
               r.swingVel = 11;
               r.wakeAt = now + i * 55;
               r.sleeping = false;
-              if (r.rig) r.rig.style.transform = 'translate3d(0, -44px, 0) rotate(-2.2deg)';
+              r.lastRigStr = 'translate3d(0, -44px, 0) rotate(-2.2deg)';
+              if (r.rig) r.rig.style.transform = r.lastRigStr;
             }
           }
         }
@@ -4678,7 +5420,8 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
           // If card scrolled offscreen while active, snap cleanly to rest and sleep immediately
           if (!visible && !r.hovered && Math.abs(r.dropY) < 0.5) {
             r.swing = 0; r.swingVel = 0; r.tiltX = 0; r.tiltY = 0; r.sleeping = true;
-            if (r.rig) r.rig.style.transform = '';
+            r.lastRigStr = 'rotate(0deg)'; r.lastCardStr = '';
+            if (r.rig) r.rig.style.transform = 'rotate(0deg)';
             if (r.card) r.card.style.transform = '';
             continue;
           }
@@ -4710,22 +5453,40 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
           if (rigSettled && cardSettled) {
             r.dropY = 0; r.dropVel = 0; r.swing = 0; r.swingVel = 0; r.tiltX = 0; r.tiltY = 0;
             r.sleeping = true;
-            if (r.rig) r.rig.style.transform = '';
-            if (r.card) r.card.style.transform = '';
+            // Keep .hang-rig promoted at rotate(0deg) (zero GPU layer thrash!), clear only .card tilt
+            if (r.rig && r.lastRigStr !== 'rotate(0deg)') {
+              r.rig.style.transform = 'rotate(0deg)';
+              r.lastRigStr = 'rotate(0deg)';
+            }
+            if (r.card && r.lastCardStr !== '') {
+              r.card.style.transform = '';
+              r.lastCardStr = '';
+            }
           } else {
             if (r.rig) {
-              r.rig.style.transform = Math.abs(r.dropY) > 0.05
-                ? `translate3d(0, ${r.dropY.toFixed(2)}px, 0) rotate(${r.swing.toFixed(2)}deg)`
+              const nextRig = Math.abs(r.dropY) > 0.05
+                ? `translate3d(0, ${r.dropY.toFixed(1)}px, 0) rotate(${r.swing.toFixed(2)}deg)`
                 : `rotate(${r.swing.toFixed(2)}deg)`;
+              if (nextRig !== r.lastRigStr) {
+                r.rig.style.transform = nextRig;
+                r.lastRigStr = nextRig;
+              }
             }
             if (r.card) {
-              r.card.style.transform = (Math.abs(r.tiltX) > 0.02 || Math.abs(r.tiltY) > 0.02)
+              const nextCard = (Math.abs(r.tiltX) > 0.02 || Math.abs(r.tiltY) > 0.02)
                 ? `perspective(1100px) rotateX(${r.tiltX.toFixed(2)}deg) rotateY(${r.tiltY.toFixed(2)}deg)`
                 : '';
+              if (nextCard !== r.lastCardStr) {
+                r.card.style.transform = nextCard;
+                r.lastCardStr = nextCard;
+              }
             }
           }
         }
       }
+
+      // 3B) UV BLACKLIGHT FLASHLIGHT BEAM (0% CPU when OFF or cursor still!)
+      if (uvActive) drawUvBeam(false);
 
       // 4) SCOPED THEME INVERSION — toggle ONLY on 2 tiny fixed elements (NEVER <html> root recalc!)
       const inBoard = boardRelTop <= 56 && contactRelTop > 56;
@@ -4738,8 +5499,10 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
         lastOnDark = wantDark;
       }
 
-      // 5) THREE.JS FLIGHT — stays warm during scroll, pauses ONLY while a drawer/modal is open!
-      if (renderer && !overlayOpen) {
+      // 5) THREE.JS FLIGHT — pauses while overlay is open OR while #board/#contact fully covers WebGL
+      //    (frees 100% GPU bandwidth for buttery 144fps cards, wakes 60px early before board slides down!)
+      const webglVisible = boardRelTop > -60 && contactRelTop > -60;
+      if (renderer && !overlayOpen && webglVisible) {
         if (hasHoverPointer) {
           mouse.x += (mouse.tx - mouse.x) * 0.07;
           mouse.y += (mouse.ty - mouse.y) * 0.07;
@@ -4767,11 +5530,12 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
         camera.lookAt(mouse.x * 0.2, -mouse.y * 0.16, camZ - 14);
 
         // Animate only nearby tunnel rings & stickers
+        const ringBoost = overclockActive ? 2.4 : 1.0;
         for (let i = 0; i < tunnelRings.length; i++) {
           const r = tunnelRings[i];
           const near = r.position.z < camZ + 4 && r.position.z > camZ - 55;
           r.visible = near;
-          if (near) r.rotation.z += dt * (i % 2 === 0 ? 0.14 : -0.1);
+          if (near) r.rotation.z += dt * ringBoost * (i % 2 === 0 ? 0.14 : -0.1);
         }
 
         for (let i = 0; i < stickerMeshes.length; i++) {
