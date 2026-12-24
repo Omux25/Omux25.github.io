@@ -1,0 +1,2349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OMUX // Salmane El Hjouji</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2308090D'/%3E%3Crect x='14' y='14' width='36' height='36' rx='6' fill='none' stroke='%23E6323E' stroke-width='8'/%3E%3C/svg%3E" />
+  <meta name="description" content="Salmane El Hjouji (Omux) — Systems, Cybersecurity & CTFs, Founder of pcbuilder.ma. Built in Casablanca." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #F5F4F0;
+      --ink: #0A0B0F;
+      --panel: #08090D;
+      --panel-fg: #F3F4F6;
+      --crimson: #E6323E;
+      --crimson-glow: #FF5763;
+      --muted-light: #4A4D58;
+      --muted-dark: #9499A8;
+      --sway: 0deg;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'Archivo', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    body {
+      background: var(--paper);
+      overflow-x: clip;
+    }
+
+    .anton { font-family: 'Anton', Impact, sans-serif; letter-spacing: 0.01em; text-transform: uppercase; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+    /* =========================================================
+       FIXED FULLSCREEN WEBGL STAGE
+    ========================================================= */
+    #world-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      display: block;
+      background: var(--panel);
+      pointer-events: none;
+    }
+
+    /* =========================================================
+       ADAPTIVE MINIMAL HEADER & RIGHT-EDGE CIRCUIT RAIL
+    ========================================================= */
+    .chrome-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 80;
+      padding: 20px clamp(18px, 3.5vw, 40px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      color: var(--ink);
+      transition: color 0.3s ease;
+    }
+
+    html.on-dark .chrome-header {
+      color: #FFFFFF;
+      background: linear-gradient(180deg, rgba(8, 9, 13, 0.86) 0%, rgba(8, 9, 13, 0) 100%);
+    }
+
+    .chrome-brand {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .chrome-word {
+      font-family: 'Anton', sans-serif;
+      font-size: 22px;
+      letter-spacing: 0.03em;
+      line-height: 1;
+    }
+
+    .chrome-sep {
+      width: 1.5px;
+      height: 18px;
+      background: currentColor;
+      opacity: 0.3;
+    }
+
+    .pixel-05 {
+      height: 16px;
+      width: auto;
+      display: block;
+      fill: currentColor;
+    }
+
+    .chrome-nav {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .chrome-cta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: inherit;
+      text-decoration: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      transition: color 0.2s ease;
+    }
+
+    .chrome-cta:hover { color: var(--crimson-glow); }
+
+    @media (max-width: 600px) {
+      .chrome-nav .hide-sm { display: none; }
+    }
+
+    /* Right-edge vertical circuit scroll rail */
+    .scroll-rail {
+      position: fixed;
+      right: clamp(12px, 1.8vw, 24px);
+      top: 84px;
+      bottom: 84px;
+      width: 20px;
+      z-index: 80;
+      pointer-events: none;
+      display: flex;
+      justify-content: center;
+      color: var(--ink);
+      transition: color 0.3s ease;
+    }
+
+    html.on-dark .scroll-rail { color: #FFFFFF; }
+
+    .rail-line {
+      width: 1.5px;
+      height: 100%;
+      background: currentColor;
+      opacity: 0.22;
+      position: relative;
+    }
+
+    .rail-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 0%;
+      background: var(--crimson);
+    }
+
+    .rail-thumb {
+      position: absolute;
+      top: 0%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 18px;
+      height: 18px;
+      display: grid;
+      place-items: center;
+      color: var(--crimson);
+    }
+
+    .rail-thumb svg {
+      width: 18px;
+      height: 18px;
+      filter: drop-shadow(0 0 6px rgba(230, 50, 62, 0.55));
+    }
+
+    @media (max-width: 680px) {
+      .scroll-rail { display: none; }
+    }
+
+    /* =========================================================
+       SECTION 1: #flight (PORTAL WALL + 3D TUNNEL BEATS)
+    ========================================================= */
+    #flight {
+      position: relative;
+      height: 1180vh;
+      z-index: 10;
+    }
+
+    .flight-stage {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      width: 100%;
+      overflow: hidden;
+      contain: layout style;
+    }
+
+    /* Pre-rasterized GPU Canvas "OMUX" Portal Cutout */
+    #portal-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      transform-origin: 50% 43%;
+      will-change: transform, opacity;
+      pointer-events: none;
+    }
+
+    .portal-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* Hero foreground copy pinned on top of the white wall */
+    #hero-ui {
+      position: absolute;
+      inset: 0;
+      z-index: 35;
+      padding: clamp(72px, 8.5vh, 96px) clamp(20px, 4vw, 52px) clamp(26px, 4vh, 42px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+      will-change: opacity, transform;
+    }
+
+    .hero-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .hero-lead {
+      font-family: 'Archivo', sans-serif;
+      font-weight: 800;
+      font-size: clamp(1rem, 1.8vw, 1.45rem);
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    .hero-sub-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted-light);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .hero-mid-sub {
+      position: absolute;
+      left: clamp(20px, 4vw, 52px);
+      right: clamp(20px, 4vw, 52px);
+      top: 63.5%;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .hero-crimson-sub {
+      font-family: 'Anton', sans-serif;
+      font-size: clamp(2rem, 5.6vw, 5.2rem);
+      line-height: 0.94;
+      color: var(--crimson);
+      letter-spacing: 0.01em;
+    }
+
+    .hero-scroll-hint {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hero-scroll-hint i {
+      display: inline-block;
+      animation: bob 1.4s ease-in-out infinite;
+      font-style: normal;
+      color: var(--crimson);
+    }
+
+    @keyframes bob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(4px); }
+    }
+
+    .hero-bottom-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .ticker-box {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: clamp(12px, 1.25vw, 15px);
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 24px;
+    }
+
+    .ticker-prompt { color: var(--crimson); }
+
+    .ticker-caret {
+      display: inline-block;
+      width: 9px;
+      height: 16px;
+      background: var(--crimson);
+      animation: caretBlink 0.9s steps(1) infinite;
+    }
+
+    @keyframes caretBlink {
+      0%, 50% { opacity: 1; }
+      51%, 100% { opacity: 0; }
+    }
+
+    .hero-right-cta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    @media (max-width: 760px) {
+      .hero-right-cta { align-items: flex-start; }
+      .hero-mid-sub { top: 60%; }
+    }
+
+    .hero-tagline {
+      font-family: 'Archivo', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .hero-btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .dev-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 11px 18px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .dev-btn:hover { transform: translateY(-2px); }
+
+    .dev-btn.crimson {
+      background: var(--crimson);
+      color: #FFFFFF;
+      box-shadow: 0 8px 24px rgba(230, 50, 62, 0.3);
+    }
+
+    .dev-btn.crimson:hover { background: var(--crimson-glow); }
+
+    .dev-btn.ink {
+      background: var(--ink);
+      color: #FFFFFF;
+    }
+
+    .dev-btn.ink:hover { background: #1A1D28; }
+
+    /* =========================================================
+       IN-FLIGHT STORY BEATS (OVER 3D TUNNEL)
+    ========================================================= */
+    .beat {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      padding: 0 clamp(24px, 6vw, 96px);
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      will-change: opacity, transform;
+    }
+
+    .beat.active-links { pointer-events: auto; }
+
+    .beat-inner {
+      max-width: 530px;
+      pointer-events: none;
+    }
+
+    @media (max-width: 980px) {
+      .beat-inner {
+        max-width: 450px;
+        background: radial-gradient(ellipse at center, rgba(8, 9, 13, 0.76) 0%, rgba(8, 9, 13, 0) 82%);
+        padding: 18px;
+        border-radius: 12px;
+      }
+    }
+
+    .beat.right .beat-inner {
+      margin-left: auto;
+      text-align: left;
+    }
+
+    .beat.center {
+      justify-content: center;
+      text-align: center;
+    }
+
+    .beat.center .beat-inner { max-width: 780px; }
+
+    .beat-fn {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--crimson-glow);
+      margin-bottom: 14px;
+      letter-spacing: 0.03em;
+      background: rgba(230, 50, 62, 0.14);
+      border: 1px solid rgba(255, 87, 99, 0.38);
+      padding: 5px 12px;
+      border-radius: 5px;
+    }
+
+    .beat h2 {
+      font-family: 'Anton', sans-serif;
+      font-size: clamp(2.8rem, 6.2vw, 5.6rem);
+      line-height: 0.94;
+      color: #FFFFFF;
+      text-shadow: 0 10px 36px rgba(0, 0, 0, 0.75);
+      margin-bottom: 18px;
+    }
+
+    .beat h2 span {
+      color: var(--crimson-glow);
+      display: block;
+    }
+
+    .beat p {
+      font-family: 'Archivo', sans-serif;
+      font-size: clamp(1rem, 1.35vw, 1.16rem);
+      line-height: 1.62;
+      color: #D5DAE6;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.88);
+    }
+
+    .beat p strong { color: #FFFFFF; }
+
+    .beat-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .beat-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      color: #E2E6F0;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 5px 10px;
+      border-radius: 5px;
+    }
+
+    .beat-action {
+      margin-top: 22px;
+      display: inline-flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    /* Giant centered zoom milestones (RECON / BREAK / PATCH / SHIP) */
+    .milestone-word {
+      font-family: 'Anton', sans-serif;
+      font-size: clamp(4.6rem, 13vw, 11.8rem);
+      line-height: 0.88;
+      color: #FFFFFF;
+      letter-spacing: 0.01em;
+      text-shadow: 0 16px 60px rgba(0, 0, 0, 0.8);
+      margin-bottom: 16px;
+    }
+
+    .milestone-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(0.85rem, 1.2vw, 1.05rem);
+      color: #E2E6F0;
+      background: rgba(8, 9, 13, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 10px 18px;
+      border-radius: 8px;
+      display: inline-block;
+    }
+
+    .finale-caption {
+      margin-top: 29vh;
+      font-family: 'Anton', sans-serif;
+      font-size: clamp(1.5rem, 3.2vw, 2.7rem);
+      color: #FFFFFF;
+      letter-spacing: 0.04em;
+      text-shadow: 0 8px 30px rgba(0, 0, 0, 0.85);
+    }
+
+    .finale-caption span { color: var(--crimson-glow); }
+
+    /* Clean white fade at end of #flight */
+    #white-wipe {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      background: var(--paper);
+      opacity: 0;
+      pointer-events: none;
+      will-change: opacity;
+    }
+
+    /* =========================================================
+       SECTION 2: #board (HORIZONTAL VELOCITY-SWAY HANGING BOARD)
+    ========================================================= */
+    #board {
+      position: relative;
+      z-index: 25;
+      background: var(--paper);
+      height: 380vh;
+    }
+
+    .board-sticky {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      width: 100%;
+      overflow: hidden;
+      background: var(--paper);
+      display: flex;
+      align-items: center;
+      contain: layout style;
+    }
+
+    .board-sticky::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(10, 11, 15, 0.12) 1px, transparent 1px);
+      background-size: 28px 28px;
+      pointer-events: none;
+    }
+
+    #board-track {
+      display: flex;
+      align-items: flex-start;
+      gap: clamp(32px, 4.5vw, 64px);
+      padding-left: clamp(28px, 6vw, 92px);
+      padding-right: clamp(72px, 12vw, 180px);
+      height: 100vh;
+      will-change: transform;
+      position: relative;
+      z-index: 2;
+    }
+
+    .board-intro {
+      flex: 0 0 min(82vw, 430px);
+      align-self: center;
+      padding-right: 14px;
+    }
+
+    .board-intro h2 {
+      font-family: 'Anton', sans-serif;
+      font-size: clamp(3.1rem, 5.8vw, 5.1rem);
+      line-height: 0.93;
+      color: var(--ink);
+      margin-bottom: 20px;
+    }
+
+    .board-intro h2 span {
+      color: var(--crimson);
+      display: block;
+    }
+
+    .board-intro p {
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--muted-light);
+      margin-bottom: 22px;
+    }
+
+    .board-hint {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--crimson);
+      letter-spacing: 0.05em;
+    }
+
+    /* Hanging Sway Card Assembly */
+    .hang-unit {
+      flex: 0 0 clamp(290px, 25vw, 355px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform-origin: top center;
+      transform: rotate(calc(var(--sway) * var(--mult, 1)));
+      will-change: transform;
+    }
+
+    .hang-wire {
+      width: 2px;
+      height: var(--wire, 14vh);
+      background: var(--crimson);
+      position: relative;
+    }
+
+    /* Metallic clip clasp where wire meets card */
+    .hang-wire::after {
+      content: "";
+      position: absolute;
+      bottom: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 18px;
+      height: 10px;
+      border-radius: 3px;
+      background: var(--ink);
+      border: 2px solid var(--crimson);
+      z-index: 4;
+    }
+
+    .hang-card {
+      width: 100%;
+      text-decoration: none;
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-poster {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0D0F16;
+      border: 2px solid var(--ink);
+      box-shadow: 0 24px 50px rgba(10, 11, 15, 0.18);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px;
+      color: #FFFFFF;
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease, box-shadow 0.35s ease;
+    }
+
+    .hang-card:hover .card-poster {
+      transform: translateY(-5px);
+      border-color: var(--crimson);
+      box-shadow: 0 32px 62px rgba(230, 50, 62, 0.22);
+    }
+
+    /* Subtle grid texture inside every poster */
+    .card-poster::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+      background-size: 20px 20px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Duotone crimson glaze that lifts cleanly on hover */
+    .poster-glaze {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(155deg, rgba(230, 50, 62, 0.45) 0%, rgba(10, 11, 15, 0.35) 100%);
+      mix-blend-mode: screen;
+      opacity: 0.62;
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .hang-card:hover .poster-glaze { opacity: 0.04; }
+
+    .poster-top {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      justify-content: flex-start;
+      align-items: center;
+      gap: 9px;
+      padding-right: 48px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .poster-badge {
+      padding: 3px 7px;
+      border-radius: 4px;
+      background: rgba(230, 50, 62, 0.22);
+      border: 1px solid rgba(255, 87, 99, 0.45);
+      color: #FFD5D8;
+    }
+
+    /* Bespoke Mini-UI / Visual Centerpiece inside each hanging card */
+    .poster-visual {
+      position: relative;
+      z-index: 2;
+      margin: 10px 0;
+      padding: 12px;
+      border-radius: 7px;
+      background: rgba(6, 7, 11, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .pv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.04);
+      color: #DCE2EE;
+    }
+
+    .pv-row b { color: var(--crimson-glow); font-weight: 700; }
+    .pv-ok { color: #34D399; font-weight: 700; }
+
+    .pv-bar-track {
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .pv-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--crimson), #FF8A65);
+    }
+
+    .poster-bottom {
+      position: relative;
+      z-index: 4;
+    }
+
+    .poster-big {
+      font-family: 'Anton', sans-serif;
+      font-size: 32px;
+      line-height: 0.96;
+      color: #FFFFFF;
+      letter-spacing: 0.01em;
+      margin-bottom: 6px;
+    }
+
+    .poster-sub {
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #C9CFDD;
+    }
+
+    /* Cheeky angled tape strip */
+    .tape-strip {
+      position: absolute;
+      top: 16%;
+      right: -34px;
+      width: 165px;
+      z-index: 5;
+      background: #F5F4F0;
+      color: var(--ink);
+      font-family: 'Anton', sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      text-align: center;
+      padding: 4px 0;
+      transform: rotate(34deg);
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35);
+      border-top: 1.5px solid var(--crimson);
+      border-bottom: 1.5px solid var(--crimson);
+    }
+
+    .card-meta { padding-top: 14px; }
+
+    .card-name {
+      font-family: 'Archivo', sans-serif;
+      font-weight: 800;
+      font-size: 18px;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    .card-role {
+      font-size: 13px;
+      color: var(--muted-light);
+      margin-top: 2px;
+      margin-bottom: 7px;
+    }
+
+    .card-links {
+      display: flex;
+      gap: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--crimson);
+    }
+
+    /* =========================================================
+       SECTION 3: #contact (DARK TERMINAL FINALE)
+    ========================================================= */
+    #contact {
+      position: relative;
+      z-index: 26;
+      background: rgba(8, 9, 13, 0.93);
+      color: var(--panel-fg);
+      border-top: 2px solid var(--crimson);
+      padding: clamp(106px, 12vw, 146px) clamp(20px, 5vw, 72px) 0;
+    }
+
+    .contact-grid {
+      max-width: 1160px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: clamp(32px, 5vw, 72px);
+      align-items: start;
+      padding-bottom: 84px;
+    }
+
+    @media (max-width: 860px) {
+      .contact-grid { grid-template-columns: 1fr; }
+    }
+
+    .contact-h2 {
+      font-family: 'Anton', sans-serif;
+      font-size: clamp(3.2rem, 6.8vw, 6rem);
+      line-height: 0.92;
+      color: #FFFFFF;
+      margin-bottom: 20px;
+    }
+
+    .contact-h2 span { color: var(--crimson-glow); display: block; }
+
+    .contact-copy {
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--muted-dark);
+      max-width: 450px;
+      margin-bottom: 24px;
+    }
+
+    .intern-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 6px;
+      background: rgba(34, 197, 94, 0.1);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #86EFAC;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      margin-bottom: 24px;
+    }
+
+    .contact-direct {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13.5px;
+    }
+
+    .contact-direct a, .contact-direct button {
+      width: fit-content;
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--crimson-glow);
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .contact-direct a:hover, .contact-direct button:hover { text-decoration: underline; }
+
+    /* Interactive Terminal Box */
+    .term-panel {
+      background: rgba(12, 14, 20, 0.95);
+      border: 1.5px solid rgba(230, 50, 62, 0.55);
+      border-radius: 10px;
+      padding: clamp(20px, 3vw, 30px);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .term-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 11.5px;
+      color: var(--muted-dark);
+    }
+
+    .cmd-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .cmd-chip {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 87, 99, 0.45);
+      color: #F3F4F6;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .cmd-chip:hover, .cmd-chip.active {
+      background: var(--crimson);
+      border-color: var(--crimson);
+      color: #FFFFFF;
+    }
+
+    .term-out {
+      min-height: 164px;
+      padding: 16px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      font-size: 12.5px;
+      line-height: 1.75;
+      color: #E2E6F0;
+      margin-bottom: 18px;
+      white-space: pre-wrap;
+    }
+
+    .term-out b { color: var(--crimson-glow); }
+
+    .term-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 540px) {
+      .term-actions { grid-template-columns: 1fr; }
+    }
+
+    .site-footer {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 24px 0 36px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--muted-dark);
+    }
+  </style>
+</head>
+<body>
+  <!-- FULLSCREEN 3D WEBGL WORLD -->
+  <canvas id="world-canvas"></canvas>
+
+  <!-- ADAPTIVE MINIMAL TOP BAR -->
+  <header class="chrome-header">
+    <a class="chrome-brand" href="#flight">
+      <span class="chrome-word">OMUX</span>
+      <span class="chrome-sep"></span>
+      <!-- Pixel-block "05" SVG (born 2005) -->
+      <svg class="pixel-05" viewBox="0 0 68 24" aria-label="2005">
+        <path d="M0 4h4v16H0zM4 0h16v4H4zM20 4h4v16h-4zM4 20h16v4H4zM8 8h8v8H8z" opacity="0.95"/>
+        <path d="M36 0h28v4H36zM36 4h4v6h-4zM36 10h24v4H36zM60 14h4v6h-4zM36 20h24v4H36z"/>
+      </svg>
+    </a>
+    <nav class="chrome-nav">
+      <a class="chrome-cta hide-sm" href="#board">projects()</a>
+      <a class="chrome-cta" href="#contact">&gt; connect()</a>
+    </nav>
+  </header>
+
+  <!-- RIGHT-EDGE CIRCUIT SCROLL RAIL -->
+  <div class="scroll-rail" aria-hidden="true">
+    <div class="rail-line">
+      <div class="rail-fill" id="rail-fill"></div>
+      <div class="rail-thumb" id="rail-thumb">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="6" y="6" width="12" height="12" rx="2" fill="#08090D"/>
+          <path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/>
+          <rect x="10" y="10" width="4" height="4" fill="currentColor"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       SECTION 1: #flight (PORTAL DIVE + 3D TUNNEL + VOXEL FINALE)
+  ========================================================= -->
+  <section id="flight">
+    <div class="flight-stage">
+      <!-- PRE-RASTERIZED GPU CANVAS "OMUX" PORTAL CUTOUT -->
+      <div id="portal-layer">
+        <canvas id="portal-canvas" class="portal-canvas"></canvas>
+      </div>
+
+      <!-- HERO EDITORIAL OVERLAY UI -->
+      <div id="hero-ui">
+        <div class="hero-top-row">
+          <div class="hero-lead">Salmane El Hjouji — EMSI 4th Year · Casablanca.</div>
+          <div class="hero-sub-badge">CACHYOS · CYBERSEC &amp; SYSTEMS · BORN 2005</div>
+        </div>
+
+        <div class="hero-mid-sub">
+          <div class="hero-crimson-sub">BREAK IT. UNDERSTAND IT. SHIP IT.</div>
+          <div class="hero-scroll-hint">SCROLL INTO THE PORTAL <i>↓</i></div>
+        </div>
+
+        <div class="hero-bottom-row">
+          <div class="ticker-box">
+            <span class="ticker-prompt">&gt;</span>
+            <span id="ticker-text">PCBUILDER.MA RUNNING LEAN ON ORACLE FREE TIER.</span>
+            <span class="ticker-caret"></span>
+          </div>
+
+          <div class="hero-right-cta">
+            <div class="hero-tagline">Hardware, CTFs, backend systems &amp; zero-bloat tools.</div>
+            <div class="hero-btn-group">
+              <a class="dev-btn crimson" href="#board">&gt; see_builds()</a>
+              <button class="dev-btn ink" id="copy-discord-btn" type="button">discord: omux25</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- IN-FLIGHT BEAT 1: PHILOSOPHY / CRAFT -->
+      <div class="beat" id="beat-about">
+        <div class="beat-inner">
+          <div class="beat-fn">mindset()</div>
+          <h2>TROUBLESHOOTING<span>IS THE FUN PART.</span></h2>
+          <p>
+            Most pages pretend everything worked on the first commit. Truth is, the best part of engineering—from hardware builds to Linux internals and CTFs—is peeling back layers until a broken system finally clicks.
+          </p>
+          <div class="beat-pills">
+            <span class="beat-pill">EMSI · 4th Year</span>
+            <span class="beat-pill">CachyOS</span>
+            <span class="beat-pill">Casablanca, MA</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- IN-FLIGHT BEAT 2: PCBUILDER.MA (PAIRED WITH SCULPTED 3D DUAL-FAN GPU) -->
+      <div class="beat" id="beat-pcb">
+        <div class="beat-inner">
+          <div class="beat-fn">compare_without_bs()</div>
+          <h2>PCBUILDER.MA<span>BUILT FOR MOROCCO.</span></h2>
+          <p>
+            Comparing PC parts locally used to mean 15 open tabs and guessing compatibility. <strong>pcbuilder.ma</strong> tracks live MAD pricing across Moroccan retailers (UltraPC, SetupGame, NextLevel &amp; more), validates sockets, clearances, and PSU wattage automatically, and ranks strictly lowest-to-highest with <strong>zero paid placements</strong>.
+          </p>
+          <div class="beat-action">
+            <a class="dev-btn crimson" href="https://pcbuilder.ma" target="_blank" rel="noopener">&gt; open("pcbuilder.ma") ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- IN-FLIGHT BEAT 3: CTFS & SECURITY (PAIRED WITH SCULPTED 3D HEADPHONE BOT + CTF FLAG) -->
+      <div class="beat right" id="beat-ctf">
+        <div class="beat-inner">
+          <div class="beat-fn">capture_the_flag()</div>
+          <h2>CTFS, SECURITY<span>&amp; LINUX INTERNALS.</span></h2>
+          <p>
+            Specializing in <strong>cybersecurity</strong>—spending hours inside CTFs, isolated VM labs, web security challenges, and DevSecOps workflows. Thinking like an attacker is also the fastest way to write cleaner, harder-to-break backend systems.
+          </p>
+          <div class="beat-pills">
+            <span class="beat-pill">Web Security</span>
+            <span class="beat-pill">CTF Labs</span>
+            <span class="beat-pill">DevSecOps</span>
+            <span class="beat-pill">Linux Internals</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- IN-FLIGHT BEAT 4: LEAN INFRA & NATIVE TOOLS (PAIRED WITH CLEAN 3D RACK TOWER) -->
+      <div class="beat" id="beat-infra">
+        <div class="beat-inner">
+          <div class="beat-fn">run_for_0_mad()</div>
+          <h2>ZERO BLOAT.<span>ZERO CLOUD BILL.</span></h2>
+          <p>
+            Tight constraints force sharper engineering. Production hosting runs on <strong>Oracle Cloud Free Tier</strong>, native desktop tools get written in <strong>Rust + Tauri v2 + Svelte 5</strong> instead of heavy wrappers, and daily work happens on <strong>CachyOS</strong>.
+          </p>
+          <div class="beat-pills">
+            <span class="beat-pill">Oracle Free Tier</span>
+            <span class="beat-pill">Rust + Tauri v2</span>
+            <span class="beat-pill">Django 6</span>
+            <span class="beat-pill">GitHub Pages</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- IN-FLIGHT MILESTONES (VORTEX) -->
+      <div class="beat center" id="beat-m1">
+        <div class="beat-inner">
+          <div class="milestone-word">RECON</div>
+          <div class="milestone-sub">Map the system. Read the logs. Find what others skip.</div>
+        </div>
+      </div>
+
+      <div class="beat center" id="beat-m2">
+        <div class="beat-inner">
+          <div class="milestone-word" style="color:var(--crimson-glow);">BREAK</div>
+          <div class="milestone-sub">Push edge cases, test payloads, and isolate the real root cause.</div>
+        </div>
+      </div>
+
+      <div class="beat center" id="beat-m3">
+        <div class="beat-inner">
+          <div class="milestone-word">SHIP</div>
+          <div class="milestone-sub">Deploy lean on Oracle Free Tier or GitHub Pages. Iterate live.</div>
+        </div>
+      </div>
+
+      <!-- VOXEL MONUMENT CAPTION -->
+      <div class="beat center" id="beat-finale">
+        <div class="beat-inner">
+          <div class="finale-caption">CASABLANCA · CACHYOS · <span>0 MAD INFRA.</span></div>
+        </div>
+      </div>
+
+      <!-- CLEAN WHITE FADE INTO #board -->
+      <div id="white-wipe"></div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SECTION 2: #board (HORIZONTAL VELOCITY-SWAYING HANGING BOARD)
+  ========================================================= -->
+  <section id="board">
+    <div class="board-sticky">
+      <div id="board-track">
+        <div class="board-intro">
+          <h2>BUILDS, LABS<span>&amp; THE BENCH.</span></h2>
+          <p>
+            Real shipped tools, security labs, and the hardware behind it all. Scroll faster and watch the cards swing on their cables—hover any poster to lift the duotone glaze.
+          </p>
+          <div class="board-hint">SCROLL TO GLIDE HORIZONTALLY →</div>
+        </div>
+
+        <!-- CARD 1: PCBUILDER.MA -->
+        <div class="hang-unit" style="--wire: 10vh; --mult: 1.0;">
+          <div class="hang-wire"></div>
+          <a class="hang-card" href="https://pcbuilder.ma" target="_blank" rel="noopener">
+            <div class="card-poster">
+              <div class="poster-glaze"></div>
+              <div class="tape-strip">LIVE IN MA</div>
+              <div class="poster-top">
+                <span>01 / FLAGSHIP</span>
+                <span class="poster-badge">0% SPONSORED</span>
+              </div>
+
+              <div class="poster-visual">
+                <div class="pv-row"><span>UltraPC · SetupGame · NextLevel</span><span class="pv-ok">LIVE</span></div>
+                <div class="pv-row"><span>Socket &amp; Clearance Check</span><span class="pv-ok">✓ PASS</span></div>
+                <div class="pv-row"><span>PSU Budget · Price History</span><b>MAD</b></div>
+                <div class="pv-bar-track"><div class="pv-bar-fill" style="width:86%"></div></div>
+                <div style="display:flex; justify-content:space-between; color:#8A92A5; font-size:9.5px;">
+                  <span>ORACLE FREE TIER</span><span>0.00 MAD/MO</span>
+                </div>
+              </div>
+
+              <div class="poster-bottom">
+                <div class="poster-big">PCBUILDER.MA</div>
+                <div class="poster-sub">Independent Moroccan PC configurator &amp; hardware price engine ranked strictly lowest-to-highest.</div>
+              </div>
+            </div>
+            <div class="card-meta">
+              <div class="card-name">pcbuilder.ma</div>
+              <div class="card-role">Founder · Price Engine &amp; Compatibility</div>
+              <div class="card-links"><span>pcbuilder.ma ↗</span></div>
+            </div>
+          </a>
+        </div>
+
+        <!-- CARD 2: GEMINI DESKTOP -->
+        <div class="hang-unit" style="--wire: 17vh; --mult: 1.24;">
+          <div class="hang-wire"></div>
+          <a class="hang-card" href="https://github.com/Omux25/gemini-desktop" target="_blank" rel="noopener">
+            <div class="card-poster">
+              <div class="poster-glaze"></div>
+              <div class="tape-strip">NO ELECTRON</div>
+              <div class="poster-top">
+                <span>02 / NATIVE APP</span>
+                <span class="poster-badge">★ 4 · RUST</span>
+              </div>
+
+              <div class="poster-visual">
+                <div class="pv-row"><span>Core Runtime</span><b>Tauri v2 + Rust</b></div>
+                <div class="pv-row"><span>UI Layer</span><span>Svelte 5 + TS</span></div>
+                <div class="pv-row"><span>Global Hotkey</span><span class="pv-ok">INSTANT</span></div>
+                <div class="pv-bar-track"><div class="pv-bar-fill" style="width:28%"></div></div>
+                <div style="display:flex; justify-content:space-between; color:#8A92A5; font-size:9.5px;">
+                  <span>RAM FOOTPRINT</span><span>LEAN NATIVE</span>
+                </div>
+              </div>
+
+              <div class="poster-bottom">
+                <div class="poster-big">GEMINI DESKTOP</div>
+                <div class="poster-sub">Fast, lightweight native desktop client for Google Gemini with global shortcuts &amp; tight memory control.</div>
+              </div>
+            </div>
+            <div class="card-meta">
+              <div class="card-name">gemini-desktop</div>
+              <div class="card-role">Rust · Tauri v2 · Svelte 5 · TypeScript</div>
+              <div class="card-links"><span>github / gemini-desktop ↗</span></div>
+            </div>
+          </a>
+        </div>
+
+        <!-- CARD 3: CTFS & CYBERSECURITY -->
+        <div class="hang-unit" style="--wire: 12vh; --mult: 0.94;">
+          <div class="hang-wire"></div>
+          <a class="hang-card" href="#contact">
+            <div class="card-poster">
+              <div class="poster-glaze"></div>
+              <div class="tape-strip">CYBERSEC</div>
+              <div class="poster-top">
+                <span>03 / SECURITY</span>
+                <span class="poster-badge">CTF LABS</span>
+              </div>
+
+              <div class="poster-visual">
+                <div class="pv-row"><span>$ capture</span><span class="pv-ok">flag{break_to_learn}</span></div>
+                <div class="pv-row"><span>Focus</span><b>Web Sec · DevSecOps</b></div>
+                <div class="pv-row"><span>Lab Env</span><span>CachyOS · VM Labs</span></div>
+                <div class="pv-bar-track"><div class="pv-bar-fill" style="width:74%"></div></div>
+                <div style="display:flex; justify-content:space-between; color:#8A92A5; font-size:9.5px;">
+                  <span>SPECIALIZATION</span><span>LINUX INTERNALS</span>
+                </div>
+              </div>
+
+              <div class="poster-bottom">
+                <div class="poster-big">CTFS &amp; LABS</div>
+                <div class="poster-sub">Web security, Linux internals, isolated VM labs, and breaking systems to learn how to harden them.</div>
+              </div>
+            </div>
+            <div class="card-meta">
+              <div class="card-name">Cybersecurity &amp; CTFs</div>
+              <div class="card-role">EMSI Specialization · DevSecOps</div>
+              <div class="card-links"><span>run $ ctf_sec ↓</span></div>
+            </div>
+          </a>
+        </div>
+
+        <!-- CARD 4: IJOIN -->
+        <div class="hang-unit" style="--wire: 19vh; --mult: 1.3;">
+          <div class="hang-wire"></div>
+          <a class="hang-card" href="https://github.com/Omux25/ijoin" target="_blank" rel="noopener">
+            <div class="card-poster">
+              <div class="poster-glaze"></div>
+              <div class="poster-top">
+                <span>04 / BACKEND</span>
+                <span class="poster-badge">★ 2 · DJANGO 6</span>
+              </div>
+
+              <div class="poster-visual">
+                <div class="pv-row"><span>API Engine</span><b>Django Ninja</b></div>
+                <div class="pv-row"><span>Data &amp; Auth</span><span>PostgreSQL + JWT</span></div>
+                <div class="pv-row"><span>Verification</span><span class="pv-ok">Property Tests</span></div>
+                <div class="pv-bar-track"><div class="pv-bar-fill" style="width:92%"></div></div>
+                <div style="display:flex; justify-content:space-between; color:#8A92A5; font-size:9.5px;">
+                  <span>GROUP CARDS</span><span>RBAC + FEED</span>
+                </div>
+              </div>
+
+              <div class="poster-bottom">
+                <div class="poster-big">IJOIN</div>
+                <div class="poster-sub">Community-first platform built around Group Cards, role-aware membership flows &amp; interactive API docs.</div>
+              </div>
+            </div>
+            <div class="card-meta">
+              <div class="card-name">ijoin</div>
+              <div class="card-role">Django 6 · PostgreSQL · JWT · pytest</div>
+              <div class="card-links"><span>github / ijoin ↗</span></div>
+            </div>
+          </a>
+        </div>
+
+        <!-- CARD 5: CRAFTED SYMFONY & SYSTEMS -->
+        <div class="hang-unit" style="--wire: 13vh; --mult: 1.05;">
+          <div class="hang-wire"></div>
+          <a class="hang-card" href="https://github.com/Omux25/crafted-symfony" target="_blank" rel="noopener">
+            <div class="card-poster">
+              <div class="poster-glaze"></div>
+              <div class="poster-top">
+                <span>05 / ARCHIVE</span>
+                <span class="poster-badge">SYMFONY · C</span>
+              </div>
+
+              <div class="poster-visual">
+                <div class="pv-row"><span>crafted-symfony</span><b>Symfony 8 + RBAC</b></div>
+                <div class="pv-row"><span>techstore-dash</span><span>0-Framework SPA</span></div>
+                <div class="pv-row"><span>vehicle-cli</span><span class="pv-ok">C Doubly-Linked</span></div>
+                <div class="pv-bar-track"><div class="pv-bar-fill" style="width:78%"></div></div>
+                <div style="display:flex; justify-content:space-between; color:#8A92A5; font-size:9.5px;">
+                  <span>FULL-STACK TO C</span><span>MANUAL MEMORY</span>
+                </div>
+              </div>
+
+              <div class="poster-bottom">
+                <div class="poster-big">WEB &amp; CORE CS</div>
+                <div class="poster-sub">Symfony 8 artisan marketplace, zero-framework Chart.js backoffice SPA, and manual-memory C tooling.</div>
+              </div>
+            </div>
+            <div class="card-meta">
+              <div class="card-name">Crafted &amp; Core Builds</div>
+              <div class="card-role">Symfony 8 · Vanilla JS · C / C++</div>
+              <div class="card-links"><span>github / Omux25 ↗</span></div>
+            </div>
+          </a>
+        </div>
+
+        <!-- CARD 6: THE BENCH (CACHYOS + RIG) -->
+        <div class="hang-unit" style="--wire: 16vh; --mult: 1.16;">
+          <div class="hang-wire"></div>
+          <a class="hang-card" href="#contact">
+            <div class="card-poster">
+              <div class="poster-glaze"></div>
+              <div class="tape-strip">CACHYOS</div>
+              <div class="poster-top">
+                <span>06 / THE BENCH</span>
+                <span class="poster-badge">AM5 · RDNA4</span>
+              </div>
+
+              <div class="poster-visual">
+                <div class="pv-row"><span>CPU</span><b>Ryzen 7 7800X3D</b></div>
+                <div class="pv-row"><span>GPU</span><b>Radeon RX 9070 XT</b></div>
+                <div class="pv-row"><span>OS &amp; RAM</span><span class="pv-ok">CachyOS · 32GB</span></div>
+                <div class="pv-bar-track"><div class="pv-bar-fill" style="width:96%"></div></div>
+                <div style="display:flex; justify-content:space-between; color:#8A92A5; font-size:9.5px;">
+                  <span>COMPILE &amp; GAMES</span><span>ZERO BOTTLENECK</span>
+                </div>
+              </div>
+
+              <div class="poster-bottom">
+                <div class="poster-big">DAILY DRIVER</div>
+                <div class="poster-sub">Performance-tuned CachyOS setup for fast compiles, VM labs, and way too many frames off the clock.</div>
+              </div>
+            </div>
+            <div class="card-meta">
+              <div class="card-name">The Rig &amp; OS</div>
+              <div class="card-role">CachyOS · 7800X3D · RX 9070 XT</div>
+              <div class="card-links"><span>run $ specs ↓</span></div>
+            </div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SECTION 3: #contact (DARK TERMINAL FINALE)
+  ========================================================= -->
+  <section id="contact">
+    <div class="contact-grid">
+      <div>
+        <h2 class="contact-h2">LET'S BREAK<span>OR BUILD IT.</span></h2>
+        <p class="contact-copy">
+          Salmane El Hjouji (Omux) — 4th-year EMSI engineering student in Casablanca. Always down to talk security, CTFs, hard bugs, custom PC hardware, or projects worth shipping.
+        </p>
+        <div class="intern-note">● Open to Cybersecurity, Backend &amp; DevSecOps Internships</div>
+        <div class="contact-direct">
+          <a href="mailto:salmaneworks@gmail.com">&gt; email("salmaneworks@gmail.com") ↗</a>
+          <a href="https://www.linkedin.com/in/salmaneelhjouji/" target="_blank" rel="noopener">&gt; linkedin("/in/salmaneelhjouji") ↗</a>
+          <a href="https://github.com/Omux25" target="_blank" rel="noopener">&gt; github("Omux25") ↗</a>
+          <button id="copy-discord-footer" type="button">&gt; copy_discord("omux25")</button>
+        </div>
+      </div>
+
+      <div class="term-panel">
+        <div class="term-bar">
+          <span>omux@cachyos:~</span>
+          <span>INTERACTIVE SHELL</span>
+        </div>
+        <div class="cmd-chips" id="cmd-chips">
+          <button class="cmd-chip active" data-cmd="whoami" type="button">$ whoami</button>
+          <button class="cmd-chip" data-cmd="ctf_sec" type="button">$ ctf_sec</button>
+          <button class="cmd-chip" data-cmd="flagship" type="button">$ flagship</button>
+          <button class="cmd-chip" data-cmd="specs" type="button">$ specs</button>
+          <button class="cmd-chip" data-cmd="stack" type="button">$ stack</button>
+        </div>
+        <div class="term-out" id="term-out"></div>
+        <div class="term-actions">
+          <a class="dev-btn crimson" style="justify-content:center;" href="https://github.com/Omux25" target="_blank" rel="noopener">&gt; github("Omux25") ↗</a>
+          <a class="dev-btn ink" style="justify-content:center; border:1px solid rgba(255,255,255,0.16);" href="https://pcbuilder.ma" target="_blank" rel="noopener">&gt; pcbuilder.ma ↗</a>
+        </div>
+      </div>
+    </div>
+
+    <footer class="site-footer">
+      <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
+      <span>CACHYOS · STATIC GITHUB PAGES · 0 MAD/MO</span>
+    </footer>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
+  <script type="module">
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+
+    // =========================================================================
+    // 1. LENIS SMOOTH SCROLL (SINGLE UNIFIED RAF + ANCHOR ROUTING)
+    // =========================================================================
+    const lenis = new Lenis({
+      duration: 1.05,
+      smoothWheel: true,
+      wheelMultiplier: 1.0,
+      touchMultiplier: 1.4
+    });
+
+    document.querySelectorAll('a[href^="#"]').forEach((link) => {
+      link.addEventListener('click', (e) => {
+        const id = link.getAttribute('href');
+        if (!id || id === '#') return;
+        const target = document.querySelector(id);
+        if (!target) return;
+        e.preventDefault();
+        lenis.scrollTo(target, { duration: 1.15 });
+      });
+    });
+
+    // =========================================================================
+    // 2. HERO TERMINAL TICKER + COPY BUTTONS + INTERACTIVE SHELL
+    // =========================================================================
+    const phrases = [
+      'PCBUILDER.MA RUNNING LEAN ON ORACLE FREE TIER.',
+      'CTFS · WEB SECURITY · LINUX INTERNALS · DEVSECOPS.',
+      'DAILY DRIVING CACHYOS ON 7800X3D + RX 9070 XT.',
+      'RUST · TAURI V2 · DJANGO 6 · SYMFONY 8 · C++.',
+      'TROUBLESHOOTING & TRIAL-AND-ERROR IS THE FUN PART.'
+    ];
+    const tickerEl = document.getElementById('ticker-text');
+    let pIdx = 0, cIdx = phrases[0].length, deleting = false, pauseFrames = 26;
+
+    setInterval(() => {
+      const target = phrases[pIdx];
+      if (pauseFrames > 0) { pauseFrames--; return; }
+      if (!deleting) {
+        cIdx++;
+        tickerEl.textContent = target.slice(0, cIdx);
+        if (cIdx >= target.length) { deleting = true; pauseFrames = 28; }
+      } else {
+        cIdx--;
+        tickerEl.textContent = target.slice(0, cIdx);
+        if (cIdx <= 0) {
+          deleting = false;
+          pIdx = (pIdx + 1) % phrases.length;
+          pauseFrames = 6;
+        }
+      }
+    }, 48);
+
+    function wireCopy(btn, text, originalLabel) {
+      btn.addEventListener('click', () => {
+        if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+        btn.textContent = '✓ copied: ' + text;
+        setTimeout(() => { btn.textContent = originalLabel; }, 1700);
+      });
+    }
+    wireCopy(document.getElementById('copy-discord-btn'), 'omux25', 'discord: omux25');
+    wireCopy(document.getElementById('copy-discord-footer'), 'omux25', '> copy_discord("omux25")');
+
+    const cmdResponses = {
+      whoami: `<b>Salmane El Hjouji</b> (online: Omux / omux25)
+Born     : 2005-09-15 · Casablanca, Morocco
+School   : EMSI — 4th Year (Cybersecurity track)
+Discord  : omux25 · Email: salmaneworks@gmail.com`,
+      ctf_sec: `<b>Security &amp; CTF Lab</b>
+• Focus : Web Security, Linux Internals, DevSecOps
+• Setup : Isolated VM labs &amp; CTF challenges on CachyOS
+• Status: Open to Cybersecurity / Backend / DevSecOps internships`,
+      flagship: `<b>pcbuilder.ma</b> — Morocco's independent PC configurator
+• Tracks live MAD pricing across local stores (UltraPC, SetupGame, NextLevel...)
+• Strict lowest-to-highest ranking — 0% sponsored store placements
+• Automated compatibility validation (sockets, clearances, PSU wattage)
+• Production hosted on Oracle Cloud Free Tier (0 MAD/mo)`,
+      specs: `<b>OMUX-RIG-01</b> (daily driver)
+• OS  : CachyOS (Arch-based, performance-tuned)
+• CPU : AMD Ryzen 7 7800X3D (3D V-Cache)
+• GPU : AMD Radeon RX 9070 XT (RDNA 4)
+• RAM : 32GB DDR5`,
+      stack: `<b>Core Toolkit</b>
+• Systems / Native : Rust, Tauri v2, C / C++, Linux Internals
+• Web / Backend    : Django 6, Django Ninja, Symfony 8, Svelte 5, TypeScript, PostgreSQL
+• Infra / Ops      : Oracle Cloud Free Tier, Docker, GitHub Pages`
+    };
+    const termOut = document.getElementById('term-out');
+    function showCmd(key) {
+      termOut.innerHTML = cmdResponses[key];
+      document.querySelectorAll('.cmd-chip').forEach((c) => c.classList.toggle('active', c.dataset.cmd === key));
+    }
+    showCmd('whoami');
+    document.querySelectorAll('.cmd-chip').forEach((c) => c.addEventListener('click', () => showCmd(c.dataset.cmd)));
+
+    // =========================================================================
+    // 3. THREE.JS 3D WEBGL WORLD (SCULPTED ARTIFACTS — ZERO Z-FIGHTING!)
+    // =========================================================================
+    const canvas = document.getElementById('world-canvas');
+    let renderer = null;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    } catch (e) {
+      renderer = null;
+    }
+
+    function makeStickerTexture(text, variant = 'code') {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = variant === 'crimson' ? '#E6323E' : variant === 'light' ? '#F5F4F0' : '#0E1018';
+      ctx.beginPath();
+      ctx.roundRect(8, 8, c.width - 16, c.height - 16, 16);
+      ctx.fill();
+
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = variant === 'crimson' ? '#FF8A92' : '#E6323E';
+      ctx.stroke();
+
+      ctx.fillStyle = variant === 'light' ? '#0A0B0F' : '#FFFFFF';
+      ctx.font = '700 33px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, c.width / 2, c.height / 2 + 2);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    const OMUX_GRID = [
+      '01110.10001.10001.10001',
+      '10001.11011.10001.01010',
+      '10001.10101.10001.00100',
+      '10001.10001.10001.01010',
+      '01110.10001.01110.10001'
+    ];
+
+    let scene, camera;
+    let gpuObj, gpuFans = [];
+    let botObj, botHead, botEyes = [], botLeftHand, botRightHand, botFlag;
+    let serverObj, serverLeds = [];
+    let voxelCubes = [], stickerMeshes = [], tunnelRings = [], stars;
+
+    if (renderer) {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x08090d);
+      scene.fog = new THREE.FogExp2(0x08090d, 0.027);
+
+      camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 180);
+      camera.position.set(0, 0, 12);
+
+      // Clean studio 3-point lighting
+      scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.9);
+      keyLight.position.set(6, 9, 14);
+      scene.add(keyLight);
+
+      const rimBack = new THREE.DirectionalLight(0xff5763, 1.1);
+      rimBack.position.set(-8, 4, -10);
+      scene.add(rimBack);
+
+      const p1 = new THREE.PointLight(0xe6323e, 46, 36);
+      p1.position.set(-4, 2, 4);
+      scene.add(p1);
+
+      const p2 = new THREE.PointLight(0xff5763, 44, 42);
+      p2.position.set(5, -2, -26);
+      scene.add(p2);
+
+      const p3 = new THREE.PointLight(0xe6323e, 54, 46);
+      p3.position.set(-4, 3, -42);
+      scene.add(p3);
+
+      const p4 = new THREE.PointLight(0xe6323e, 52, 46);
+      p4.position.set(4, 2, -60);
+      scene.add(p4);
+
+      // Shared curated PBR materials (tight 3-color palette)
+      const carbonMat = new THREE.MeshStandardMaterial({ color: 0x171a24, metalness: 0.72, roughness: 0.28 });
+      const gunmetalMat = new THREE.MeshStandardMaterial({ color: 0x2b3040, metalness: 0.85, roughness: 0.22 });
+      const visorGlass = new THREE.MeshStandardMaterial({ color: 0x05070c, metalness: 0.92, roughness: 0.08 });
+      const crimsonMat = new THREE.MeshStandardMaterial({ color: 0xe6323e, metalness: 0.35, roughness: 0.24, emissive: 0x4a080f });
+      const crimsonGlowMat = new THREE.MeshBasicMaterial({ color: 0xff5763 });
+      const whiteGloss = new THREE.MeshStandardMaterial({ color: 0xf5f4f0, metalness: 0.15, roughness: 0.18 });
+      const whiteGlowMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const copperMat = new THREE.MeshStandardMaterial({ color: 0xd97746, metalness: 0.88, roughness: 0.22 });
+
+      // A. CIRCUIT TUNNEL RINGS & LONGITUDINAL FILAMENTS
+      const ringGeo = new THREE.TorusGeometry(6.45, 0.028, 8, 48);
+      for (let i = 0; i < 24; i++) {
+        const isAccent = i % 3 === 0;
+        const mat = new THREE.MeshBasicMaterial({
+          color: isAccent ? 0xe6323e : 0xffffff,
+          transparent: true,
+          opacity: isAccent ? 0.55 : 0.13
+        });
+        const ring = new THREE.Mesh(ringGeo, mat);
+        ring.position.z = 6 - i * 4.2;
+        ring.rotation.z = i * 0.25;
+        scene.add(ring);
+        tunnelRings.push(ring);
+      }
+
+      for (let a = 0; a < 16; a++) {
+        const angle = (a / 16) * Math.PI * 2;
+        const r = 6.4;
+        const pts = [];
+        for (let z = 10; z >= -96; z -= 4) {
+          const wobble = Math.sin(z * 0.12 + a) * 0.18;
+          pts.push(new THREE.Vector3(Math.cos(angle) * (r + wobble), Math.sin(angle) * (r + wobble), z));
+        }
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        const mat = new THREE.LineBasicMaterial({
+          color: a % 4 === 0 ? 0xe6323e : 0xffffff,
+          transparent: true,
+          opacity: a % 4 === 0 ? 0.5 : 0.12
+        });
+        scene.add(new THREE.Line(geo, mat));
+      }
+
+      // B. FLOATING 3D CODE & INSIDER STICKERS (100% accurate to Salmane / Omux!)
+      const stickers = [
+        { t: 'pcbuilder.ma', v: 'crimson' },
+        { t: 'CACHYOS', v: 'light' },
+        { t: '7800X3D', v: 'code' },
+        { t: 'RX 9070 XT', v: 'crimson' },
+        { t: 'flag{found_it}', v: 'crimson' },
+        { t: '0 MAD / ORACLE', v: 'code' },
+        { t: 'RUST + TAURI v2', v: 'light' },
+        { t: 'CTFs // WEBSEC', v: 'code' },
+        { t: 'EMSI // 4TH YR', v: 'code' },
+        { t: 'DJANGO 6', v: 'light' },
+        { t: 'DEVSECOPS', v: 'crimson' },
+        { t: 'SYMFONY 8', v: 'code' },
+        { t: 'CASABLANCA', v: 'code' },
+        { t: '32GB DDR5', v: 'light' },
+        { t: 'LINUX INTERNALS', v: 'code' },
+        { t: '404 BUDGET', v: 'crimson' }
+      ];
+
+      for (let i = 0; i < 36; i++) {
+        const item = stickers[i % stickers.length];
+        const tex = makeStickerTexture(item.t, item.v);
+        const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.94, side: THREE.DoubleSide });
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.68), mat);
+
+        if (i < 8) {
+          const angle = (i / 8) * Math.PI * 2 + 0.3;
+          mesh.position.set(Math.cos(angle) * (2.2 + (i % 2) * 1.05), Math.sin(angle) * 1.32, 3.8 - i * 0.9);
+          mesh.rotation.z = (Math.random() - 0.5) * 0.22;
+        } else {
+          const idx = i - 8;
+          const angle = idx * 1.15;
+          const radius = 4.65 + (idx % 3) * 0.55;
+          mesh.position.set(Math.cos(angle) * radius, Math.sin(angle) * radius, -10 - idx * 2.65);
+          mesh.lookAt(0, 0, mesh.position.z + 3);
+        }
+        mesh.userData = { baseY: mesh.position.y, phase: Math.random() * Math.PI * 2 };
+        scene.add(mesh);
+        stickerMeshes.push(mesh);
+      }
+
+      // =========================================================================
+      // C. ARTIFACT 1 — SCULPTED 3D CUSTOM GPU (pcbuilder.ma @ z = -24, ZERO OVERLAP)
+      // =========================================================================
+      gpuObj = new THREE.Group();
+      // Main core body (z: -0.22..+0.22)
+      const gpuBody = new THREE.Mesh(new THREE.BoxGeometry(4.1, 1.72, 0.44), carbonMat);
+      gpuObj.add(gpuBody);
+
+      // Separate rear metallic backplate cleanly behind body (z: -0.27..-0.23)
+      const backplate = new THREE.Mesh(new THREE.BoxGeometry(4.06, 1.68, 0.04), gunmetalMat);
+      backplate.position.z = -0.25;
+      gpuObj.add(backplate);
+
+      // Top glowing crimson accent bar cleanly ABOVE body (y: +0.92, never coplanar)
+      const gpuTopStrip = new THREE.Mesh(new THREE.BoxGeometry(3.85, 0.09, 0.14), crimsonGlowMat);
+      gpuTopStrip.position.set(0, 0.91, 0.14);
+      gpuObj.add(gpuTopStrip);
+
+      // 16 distinct heatsink fins along the top-rear edge (spaced cleanly with air gaps)
+      const finGeo = new THREE.BoxGeometry(0.05, 0.18, 0.24);
+      for (let f = 0; f < 16; f++) {
+        const fin = new THREE.Mesh(finGeo, gunmetalMat);
+        fin.position.set(-1.65 + f * 0.22, 0.95, -0.08);
+        gpuObj.add(fin);
+      }
+
+      // Curved copper heatpipe running cleanly across the top
+      const hpCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-1.8, 0.92, -0.05),
+        new THREE.Vector3(-0.6, 1.07, -0.05),
+        new THREE.Vector3(0.6, 1.07, -0.05),
+        new THREE.Vector3(1.8, 0.92, -0.05)
+      ]);
+      gpuObj.add(new THREE.Mesh(new THREE.TubeGeometry(hpCurve, 24, 0.045, 10, false), copperMat));
+
+      // PCIe gold edge connector cleanly below body
+      const pcieSlot = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.16, 0.06), copperMat);
+      pcieSlot.position.set(-0.6, -0.94, 0);
+      gpuObj.add(pcieSlot);
+
+      // Dual recessed spinning fans cleanly forward of front face (z = +0.26..+0.30)
+      [-0.98, 0.98].forEach((fx) => {
+        const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.055, 14, 36), crimsonMat);
+        bezel.position.set(fx, 0, 0.26);
+        gpuObj.add(bezel);
+
+        const fanHub = new THREE.Group();
+        fanHub.position.set(fx, 0, 0.27);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 22), whiteGloss);
+        cap.rotation.x = Math.PI / 2;
+        fanHub.add(cap);
+        for (let b = 0; b < 9; b++) {
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.095, 0.025), gunmetalMat);
+          const ang = (b / 9) * Math.PI * 2;
+          blade.position.set(Math.cos(ang) * 0.34, Math.sin(ang) * 0.34, 0);
+          blade.rotation.z = ang + 0.42;
+          blade.rotation.y = 0.22;
+          fanHub.add(blade);
+        }
+        gpuObj.add(fanHub);
+        gpuFans.push(fanHub);
+      });
+
+      gpuObj.position.set(2.45, 0.05, -24);
+      scene.add(gpuObj);
+
+      // =========================================================================
+      // D. ARTIFACT 2 — SCULPTED 3D CYBER-BOT COMPANION WITH HEADPHONES & CTF FLAG
+      //    (Replaces blocky cube! All smooth spheres, capsules, cylinders & torus)
+      // =========================================================================
+      botObj = new THREE.Group();
+
+      // 1) Floating rounded torso pod (smooth LatheGeometry silhouette)
+      const torsoPts = [
+        new THREE.Vector2(0.01, -0.75),
+        new THREE.Vector2(0.32, -0.68),
+        new THREE.Vector2(0.56, -0.35),
+        new THREE.Vector2(0.66, 0.15),
+        new THREE.Vector2(0.58, 0.52),
+        new THREE.Vector2(0.34, 0.62),
+        new THREE.Vector2(0.01, 0.64)
+      ];
+      const torsoMesh = new THREE.Mesh(new THREE.LatheGeometry(torsoPts, 32), whiteGloss);
+      torsoMesh.position.y = -0.92;
+      botObj.add(torsoMesh);
+
+      // Glowing chest core ring cleanly offset on front of torso
+      const chestRing = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.045, 14, 32), crimsonGlowMat);
+      chestRing.position.set(0, -0.82, 0.63);
+      botObj.add(chestRing);
+      const chestInner = new THREE.Mesh(new THREE.SphereGeometry(0.14, 18, 18), carbonMat);
+      chestInner.position.set(0, -0.82, 0.58);
+      botObj.add(chestInner);
+
+      // Hover thruster halo under torso
+      const hoverHalo = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 12, 32), crimsonGlowMat);
+      hoverHalo.rotation.x = Math.PI / 2;
+      hoverHalo.position.y = -1.78;
+      botObj.add(hoverHalo);
+
+      // Neck collar
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.22, 24), gunmetalMat);
+      neck.position.y = -0.18;
+      botObj.add(neck);
+
+      // 2) Sculpted rounded droid head group
+      botHead = new THREE.Group();
+      botHead.position.y = 0.56;
+      botObj.add(botHead);
+
+      // Smooth ovoid ceramic-white shell
+      const headShell = new THREE.Mesh(new THREE.SphereGeometry(0.86, 36, 28), whiteGloss);
+      headShell.scale.set(1.16, 0.92, 0.96);
+      botHead.add(headShell);
+
+      // Glossy dark curved visor embedded cleanly on front
+      const visor = new THREE.Mesh(new THREE.SphereGeometry(0.83, 32, 24), visorGlass);
+      visor.scale.set(0.98, 0.64, 0.65);
+      visor.position.set(0, -0.02, 0.36);
+      botHead.add(visor);
+
+      // Expressive glowing capsule eyes (blink smoothly!)
+      [-0.31, 0.31].forEach((ex) => {
+        const eye = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.14, 10, 18), crimsonGlowMat);
+        eye.position.set(ex, 0.02, 0.92);
+        botHead.add(eye);
+        botEyes.push(eye);
+      });
+
+      // Sculpted studio headphones (crimson headband arch + dark metallic earcups + glowing rings)
+      const bandGeo = new THREE.TorusGeometry(1.02, 0.075, 16, 40, Math.PI);
+      const band = new THREE.Mesh(bandGeo, crimsonMat);
+      band.position.y = 0.06;
+      botHead.add(band);
+
+      [-1.02, 1.02].forEach((sx) => {
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.24, 28), carbonMat);
+        cup.rotation.z = Math.PI / 2;
+        cup.position.set(sx, 0.02, 0);
+        botHead.add(cup);
+
+        const cupTrim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.032, 12, 28), crimsonGlowMat);
+        cupTrim.rotation.y = Math.PI / 2;
+        cupTrim.position.set(sx + (sx > 0 ? 0.13 : -0.13), 0.02, 0);
+        botHead.add(cupTrim);
+      });
+
+      // Small angled antenna on top-right
+      const antStem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.42, 12), gunmetalMat);
+      antStem.position.set(0.42, 0.94, -0.1);
+      antStem.rotation.z = -0.25;
+      botHead.add(antStem);
+      const antTip = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 16), crimsonGlowMat);
+      antTip.position.set(0.48, 1.15, -0.1);
+      botHead.add(antTip);
+
+      // 3) Floating rounded hands — right hand holding a glowing CTF FLAG!
+      botLeftHand = new THREE.Mesh(new THREE.SphereGeometry(0.2, 22, 22), carbonMat);
+      botLeftHand.position.set(-1.02, -0.82, 0.35);
+      botObj.add(botLeftHand);
+
+      botRightHand = new THREE.Group();
+      botRightHand.position.set(1.06, -0.72, 0.38);
+      botRightHand.add(new THREE.Mesh(new THREE.SphereGeometry(0.2, 22, 22), carbonMat));
+
+      // CTF Flag pole + crimson pennant
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.85, 12), gunmetalMat);
+      pole.position.set(0, 0.72, 0);
+      botRightHand.add(pole);
+
+      const flagShape = new THREE.Shape();
+      flagShape.moveTo(0, 0);
+      flagShape.lineTo(0.88, 0.24);
+      flagShape.lineTo(0, 0.5);
+      flagShape.closePath();
+      botFlag = new THREE.Mesh(
+        new THREE.ExtrudeGeometry(flagShape, { depth: 0.04, bevelEnabled: false }),
+        crimsonMat
+      );
+      botFlag.position.set(0.03, 1.12, -0.02);
+      botRightHand.add(botFlag);
+      botObj.add(botRightHand);
+
+      botObj.position.set(window.innerWidth < 1000 ? -2.85 : -2.55, 0.22, -41);
+      if (window.innerWidth < 1000) botObj.scale.setScalar(0.8);
+      scene.add(botObj);
+
+      // =========================================================================
+      // E. ARTIFACT 3 — CLEAN 3D OPEN-FRAME SERVER RACK (ZERO Z-FIGHTING!)
+      // =========================================================================
+      serverObj = new THREE.Group();
+
+      // 4 vertical brushed steel corner posts (distinct outer frame)
+      const postGeo = new THREE.CylinderGeometry(0.055, 0.055, 2.75, 14);
+      [[-1.48, -0.88], [1.48, -0.88], [-1.48, 0.88], [1.48, 0.88]].forEach(([px, pz]) => {
+        const post = new THREE.Mesh(postGeo, gunmetalMat);
+        post.position.set(px, 0, pz);
+        serverObj.add(post);
+      });
+
+      // Top & bottom frame rails cleanly capping the 4 posts (never touching blades)
+      [-1.36, 1.36].forEach((fy) => {
+        const railF = new THREE.Mesh(new THREE.BoxGeometry(3.04, 0.07, 0.07), gunmetalMat);
+        railF.position.set(0, fy, 0.88);
+        const railB = railF.clone();
+        railB.position.z = -0.88;
+        const railL = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 1.82), gunmetalMat);
+        railL.position.set(-1.48, fy, 0);
+        const railR = railL.clone();
+        railR.position.x = 1.48;
+        serverObj.add(railF, railB, railL, railR);
+      });
+
+      // 3 distinct 1U server blades with wide physical air gaps (y = -0.82, 0, +0.82; height = 0.46)
+      [-0.82, 0, 0.82].forEach((by) => {
+        // Main chassis (z: -0.78..+0.78, x: -1.36..+1.36)
+        const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.72, 0.46, 1.56), carbonMat);
+        chassis.position.y = by;
+        serverObj.add(chassis);
+
+        // Front anodized bezel plate cleanly forward of chassis (z: +0.80..+0.86, zero overlap!)
+        const bezel = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.40, 0.06), gunmetalMat);
+        bezel.position.set(0, by, 0.83);
+        serverObj.add(bezel);
+
+        // Crimson accent strip cleanly mounted ON TOP of bezel front (z: +0.885, height 0.05)
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.05, 0.03), crimsonMat);
+        stripe.position.set(0.62, by, 0.885);
+        serverObj.add(stripe);
+
+        // 4 distinct status LEDs cleanly offset at z = +0.89
+        for (let l = 0; l < 4; l++) {
+          const ledMat = new THREE.MeshBasicMaterial({ color: l === 0 ? 0x22c55e : 0xff5763 });
+          const led = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12), ledMat);
+          led.position.set(-1.05 + l * 0.24, by, 0.89);
+          serverObj.add(led);
+          serverLeds.push(led);
+        }
+      });
+
+      // Curved glowing fiber-optic patch cables looping cleanly down the right rack post
+      const cable1 = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(1.15, 0.82, 0.92),
+        new THREE.Vector3(1.72, 0.45, 0.96),
+        new THREE.Vector3(1.72, -0.45, 0.96),
+        new THREE.Vector3(1.15, -0.82, 0.92)
+      ]);
+      serverObj.add(new THREE.Mesh(new THREE.TubeGeometry(cable1, 28, 0.032, 10, false), crimsonGlowMat));
+
+      const cable2 = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(1.05, 0.0, 0.92),
+        new THREE.Vector3(1.62, -0.35, 1.02),
+        new THREE.Vector3(1.05, -0.82, 0.94)
+      ]);
+      serverObj.add(new THREE.Mesh(new THREE.TubeGeometry(cable2, 22, 0.025, 10, false), whiteGlowMat));
+
+      serverObj.position.set(2.4, 0, -58);
+      scene.add(serverObj);
+
+      // =========================================================================
+      // F. VOXEL SWARM -> 3D "OMUX" MONUMENT (@ z = -88)
+      // =========================================================================
+      const vGeo = new THREE.BoxGeometry(0.32, 0.32, 0.32);
+      const rows = OMUX_GRID.length;
+      const cols = OMUX_GRID[0].length;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (OMUX_GRID[r][c] === '1') {
+            const mat = (r + c) % 3 === 0 ? crimsonMat : whiteGloss;
+            const cube = new THREE.Mesh(vGeo, mat);
+            const tx = (c - cols / 2) * 0.36;
+            const ty = (rows / 2 - r) * 0.36 + 0.55;
+            const tz = -88;
+            const ang = Math.random() * Math.PI * 2;
+            const rad = 4.5 + Math.random() * 5.5;
+            cube.userData = {
+              tx, ty, tz,
+              sx: Math.cos(ang) * rad,
+              sy: Math.sin(ang) * rad,
+              sz: tz + (Math.random() - 0.5) * 14,
+              rotSpeed: (Math.random() - 0.5) * 2
+            };
+            cube.position.set(cube.userData.sx, cube.userData.sy, cube.userData.sz);
+            scene.add(cube);
+            voxelCubes.push(cube);
+          }
+        }
+      }
+
+      // G. AMBIENT DATA PARTICLES
+      const pCount = 900;
+      const pPos = new Float32Array(pCount * 3);
+      for (let i = 0; i < pCount; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const rad = 2.4 + Math.random() * 7.5;
+        pPos[i * 3] = Math.cos(a) * rad;
+        pPos[i * 3 + 1] = Math.sin(a) * rad;
+        pPos[i * 3 + 2] = 10 - Math.random() * 112;
+      }
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      stars = new THREE.Points(
+        pGeo,
+        new THREE.PointsMaterial({ color: 0xff5763, size: 0.055, transparent: true, opacity: 0.72 })
+      );
+      scene.add(stars);
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    // =========================================================================
+    // 4. PRE-RASTERIZED GPU PORTAL + ZERO-REFLOW DETERMINISTIC SCROLL ENGINE
+    // =========================================================================
+    const flightEl = document.getElementById('flight');
+    const boardEl = document.getElementById('board');
+    const boardTrack = document.getElementById('board-track');
+    const contactEl = document.getElementById('contact');
+    const portalLayer = document.getElementById('portal-layer');
+    const portalCanvas = document.getElementById('portal-canvas');
+    const heroUi = document.getElementById('hero-ui');
+    const whiteWipe = document.getElementById('white-wipe');
+    const railFill = document.getElementById('rail-fill');
+    const railThumb = document.getElementById('rail-thumb');
+
+    const beats = [
+      { el: document.getElementById('beat-about'), s: 0.13, e: 0.24 },
+      { el: document.getElementById('beat-pcb'), s: 0.25, e: 0.37, links: true },
+      { el: document.getElementById('beat-ctf'), s: 0.40, e: 0.52 },
+      { el: document.getElementById('beat-infra'), s: 0.55, e: 0.67 },
+      { el: document.getElementById('beat-m1'), s: 0.69, e: 0.75, zoom: true },
+      { el: document.getElementById('beat-m2'), s: 0.75, e: 0.81, zoom: true },
+      { el: document.getElementById('beat-m3'), s: 0.81, e: 0.87, zoom: true },
+      { el: document.getElementById('beat-finale'), s: 0.88, e: 0.955 }
+    ];
+
+    const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+    const norm = (v, a, b) => clamp((v - a) / (b - a), 0, 1);
+
+    function drawPortalWall() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      portalCanvas.width = Math.round(w * dpr);
+      portalCanvas.height = Math.round(h * dpr);
+      const ctx = portalCanvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#F5F4F0';
+      ctx.fillRect(0, 0, w, h);
+
+      const fontSize = Math.min(w * 0.285, h * 0.455);
+      ctx.font = `400 ${fontSize}px "Anton", Impact, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const cx = w * 0.5;
+      const cy = h * 0.43;
+
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = '#000';
+      ctx.fillText('OMUX', cx, cy);
+
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.lineWidth = Math.max(2.5, fontSize * 0.013);
+      ctx.strokeStyle = '#E6323E';
+      ctx.strokeText('OMUX', cx, cy);
+    }
+
+    const metrics = {
+      maxScroll: 1,
+      flightTop: 0,
+      flightRange: 1,
+      boardTop: 0,
+      boardRange: 1,
+      contactTop: 0,
+      maxSlide: 0
+    };
+
+    function measureAll() {
+      drawPortalWall();
+      const prevTransform = boardTrack.style.transform;
+      document.documentElement.style.setProperty('--sway', '0deg');
+      boardTrack.style.transform = 'translate3d(0, 0, 0)';
+
+      let totalW = 0;
+      const cs = getComputedStyle(boardTrack);
+      const gap = parseFloat(cs.columnGap || cs.gap || '48') || 48;
+      const padL = parseFloat(cs.paddingLeft || '0') || 0;
+      const padR = parseFloat(cs.paddingRight || '0') || 0;
+      const kids = boardTrack.children;
+      for (let i = 0; i < kids.length; i++) {
+        totalW += kids[i].offsetWidth;
+        if (i < kids.length - 1) totalW += gap;
+      }
+
+      metrics.maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      metrics.flightTop = flightEl.offsetTop;
+      metrics.flightRange = Math.max(1, flightEl.offsetHeight - window.innerHeight);
+      metrics.boardTop = boardEl.offsetTop;
+      metrics.boardRange = Math.max(1, boardEl.offsetHeight - window.innerHeight);
+      metrics.contactTop = contactEl.offsetTop;
+      metrics.maxSlide = Math.max(0, totalW + padL + padR - window.innerWidth);
+
+      boardTrack.style.transform = prevTransform;
+    }
+
+    measureAll();
+    window.addEventListener('resize', measureAll);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(measureAll);
+    }
+
+    let lastScrollY = window.scrollY;
+    let swayDeg = 0;
+    let portalHidden = false;
+    let heroHidden = false;
+    let lastOnDark = false;
+    const beatHidden = beats.map(() => true);
+    const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+
+    window.addEventListener('mousemove', (e) => {
+      mouse.tx = (e.clientX / window.innerWidth - 0.5) * 2;
+      mouse.ty = (e.clientY / window.innerHeight - 0.5) * 2;
+    });
+
+    const clock = new THREE.Clock();
+
+    function frame(now) {
+      requestAnimationFrame(frame);
+      lenis.raf(now);
+
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      const sy = window.scrollY;
+      const globalP = clamp(sy / metrics.maxScroll, 0, 1);
+
+      railFill.style.height = (globalP * 100).toFixed(2) + '%';
+      railThumb.style.top = (globalP * 100).toFixed(2) + '%';
+
+      // Smooth damped pendulum sway for hanging cards
+      const rawVel = clamp(sy - lastScrollY, -65, 65);
+      lastScrollY = sy;
+      const targetSway = clamp(-rawVel * 0.14, -7.5, 7.5);
+      const decay = 1 - Math.exp(-dt * 9);
+      swayDeg += (targetSway - swayDeg) * decay;
+      if (Math.abs(swayDeg) < 0.02 && Math.abs(targetSway) < 0.02) swayDeg = 0;
+      document.documentElement.style.setProperty('--sway', swayDeg.toFixed(2) + 'deg');
+
+      const p = clamp((sy - metrics.flightTop) / metrics.flightRange, 0, 1);
+
+      // 1) PORTAL DIVE (GPU texture only, never display:none)
+      const portalP = norm(p, 0, 0.12);
+      const scale = 1 + Math.pow(portalP, 1.85) * 3.4;
+      const wallOpacity = 1 - norm(p, 0.065, 0.118);
+      if (wallOpacity <= 0.005) {
+        if (!portalHidden) {
+          portalLayer.style.visibility = 'hidden';
+          portalLayer.style.opacity = '0';
+          portalHidden = true;
+        }
+      } else {
+        if (portalHidden) {
+          portalLayer.style.visibility = 'visible';
+          portalHidden = false;
+        }
+        portalLayer.style.transform = `translate3d(0, 0, 0) scale(${scale.toFixed(3)})`;
+        portalLayer.style.opacity = wallOpacity.toFixed(3);
+      }
+
+      const heroFade = 1 - norm(p, 0.0, 0.075);
+      if (heroFade <= 0.005) {
+        if (!heroHidden) {
+          heroUi.style.visibility = 'hidden';
+          heroUi.style.opacity = '0';
+          heroHidden = true;
+        }
+      } else {
+        if (heroHidden) {
+          heroUi.style.visibility = 'visible';
+          heroHidden = false;
+        }
+        heroUi.style.opacity = heroFade.toFixed(3);
+        heroUi.style.transform = `translate3d(0, ${(-portalP * 36).toFixed(1)}px, 0)`;
+      }
+
+      // 2) IN-FLIGHT STORY BEATS
+      for (let i = 0; i < beats.length; i++) {
+        const b = beats[i];
+        const local = norm(p, b.s, b.e);
+        const fadeIn = norm(local, 0, 0.24);
+        const fadeOut = 1 - norm(local, 0.76, 1.0);
+        const op = Math.min(fadeIn, fadeOut);
+        if (op <= 0.005) {
+          if (!beatHidden[i]) {
+            b.el.style.visibility = 'hidden';
+            b.el.style.opacity = '0';
+            if (b.links) b.el.classList.remove('active-links');
+            beatHidden[i] = true;
+          }
+        } else {
+          if (beatHidden[i]) {
+            b.el.style.visibility = 'visible';
+            beatHidden[i] = false;
+          }
+          b.el.style.opacity = op.toFixed(3);
+          if (b.zoom) {
+            const zScale = 0.78 + local * 0.58;
+            b.el.style.transform = `translate3d(0, 0, 0) scale(${zScale.toFixed(3)})`;
+          } else {
+            const yOff = (1 - fadeIn) * 28 - (1 - fadeOut) * 24;
+            b.el.style.transform = `translate3d(0, ${yOff.toFixed(1)}px, 0)`;
+          }
+          if (b.links) b.el.classList.toggle('active-links', op > 0.35);
+        }
+      }
+
+      // 3) CLEAN WHITE FADE AT END OF #flight
+      whiteWipe.style.opacity = norm(p, 0.95, 0.995).toFixed(3);
+
+      // 4) HORIZONTAL BOARD TRANSLATION
+      const boardP = clamp((sy - metrics.boardTop) / metrics.boardRange, 0, 1);
+      boardTrack.style.transform = `translate3d(${(-boardP * metrics.maxSlide).toFixed(1)}px, 0, 0)`;
+
+      // 5) ADAPTIVE DARK / LIGHT THEME INVERSION
+      const boardRelTop = metrics.boardTop - sy;
+      const contactRelTop = metrics.contactTop - sy;
+      const inBoard = boardRelTop <= 90 && contactRelTop > 90;
+      const inContact = contactRelTop <= 90;
+      const inDarkTunnel = p > 0.08 && p < 0.975 && !inBoard && !inContact;
+      const wantDark = inDarkTunnel || inContact;
+      if (wantDark !== lastOnDark) {
+        document.documentElement.classList.toggle('on-dark', wantDark);
+        lastOnDark = wantDark;
+      }
+
+      // 6) THREE.JS FLIGHT & SCULPTED ARTIFACT ANIMATIONS
+      if (renderer) {
+        mouse.x += (mouse.tx - mouse.x) * 0.06;
+        mouse.y += (mouse.ty - mouse.y) * 0.06;
+
+        const camZ = 10 - p * 88.5;
+        camera.position.z = camZ;
+        camera.position.x = mouse.x * 0.85;
+        camera.position.y = -mouse.y * 0.55;
+        camera.lookAt(mouse.x * 0.25, -mouse.y * 0.2, camZ - 14);
+
+        tunnelRings.forEach((r, i) => {
+          r.rotation.z += dt * (i % 2 === 0 ? 0.14 : -0.1);
+        });
+
+        stickerMeshes.forEach((m) => {
+          m.position.y = m.userData.baseY + Math.sin(elapsed * 1.4 + m.userData.phase) * 0.12;
+        });
+
+        // Artifact 1: Dual-Fan GPU
+        if (gpuObj) {
+          gpuObj.rotation.y = -0.35 + Math.sin(elapsed * 0.9) * 0.22;
+          gpuObj.rotation.x = Math.cos(elapsed * 0.7) * 0.09;
+          gpuObj.position.y = 0.05 + Math.sin(elapsed * 1.5) * 0.16;
+          gpuFans.forEach((f) => { f.rotation.z -= dt * 7.8; });
+        }
+
+        // Artifact 2: Sculpted Headphone Security Bot with blinking eyes + waving CTF flag
+        if (botObj) {
+          botObj.position.y = 0.22 + Math.sin(elapsed * 1.8) * 0.2;
+          botObj.rotation.y = 0.34 + Math.sin(elapsed * 0.9) * 0.2;
+          if (botHead) {
+            botHead.rotation.y = mouse.x * 0.25;
+            botHead.rotation.x = mouse.y * 0.14;
+            botHead.rotation.z = Math.sin(elapsed * 1.3) * 0.06;
+          }
+          // Periodic blink every ~3.6 seconds
+          const blinkPhase = elapsed % 3.6;
+          const eyeScaleY = blinkPhase > 3.46 ? 0.12 : 1.0;
+          botEyes.forEach((e) => { e.scale.y = eyeScaleY; });
+          if (botLeftHand) botLeftHand.position.y = -0.82 + Math.sin(elapsed * 2.4) * 0.09;
+          if (botRightHand) {
+            botRightHand.position.y = -0.72 + Math.cos(elapsed * 2.4) * 0.09;
+            botRightHand.rotation.z = Math.sin(elapsed * 2.2) * 0.08;
+          }
+          if (botFlag) botFlag.rotation.y = Math.sin(elapsed * 5.2) * 0.18;
+        }
+
+        // Artifact 3: Clean Open-Frame Server Rack (zero Z-fighting!)
+        if (serverObj) {
+          serverObj.rotation.y = -0.44 + Math.sin(elapsed * 0.8) * 0.22;
+          serverObj.position.y = Math.sin(elapsed * 1.35) * 0.15;
+          serverLeds.forEach((led, idx) => {
+            led.visible = Math.sin(elapsed * 6 + idx * 1.7) > -0.25;
+          });
+        }
+
+        // Voxel Swarm -> 3D "OMUX" Monument
+        const snapP = norm(p, 0.82, 0.905);
+        const eased = 1 - Math.pow(1 - snapP, 3);
+        voxelCubes.forEach((cube) => {
+          const u = cube.userData;
+          cube.position.x = u.sx + (u.tx - u.sx) * eased;
+          cube.position.y = u.sy + (u.ty - u.sy) * eased;
+          cube.position.z = u.sz + (u.tz - u.sz) * eased;
+          const rotLeft = 1 - eased;
+          cube.rotation.x = elapsed * u.rotSpeed * rotLeft;
+          cube.rotation.y = elapsed * u.rotSpeed * rotLeft;
+        });
+
+        stars.rotation.z += dt * 0.04;
+        renderer.render(scene, camera);
+      }
+    }
+
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
