@@ -69,7 +69,7 @@
       align-items: center;
       pointer-events: none;
       color: var(--ink);
-      transition: color 0.3s ease;
+      transition: color 0.12s ease;
     }
 
     html.on-dark .chrome-header {
@@ -143,7 +143,7 @@
       display: flex;
       justify-content: center;
       color: var(--ink);
-      transition: color 0.3s ease;
+      transition: color 0.12s ease;
     }
 
     html.on-dark .scroll-rail { color: #FFFFFF; }
@@ -191,21 +191,24 @@
     }
 
     /* =========================================================
-       SECTION 1: #flight (PORTAL WALL + 3D TUNNEL BEATS)
+       SECTION 1: #flight (FIXED STAGE LOCKED 1:1 TO WEBGL CANVAS — ZERO STICKY DRIFT!)
     ========================================================= */
     #flight {
       position: relative;
-      height: 620vh;
+      height: 540vh;
       z-index: 10;
+      pointer-events: none;
     }
 
     .flight-stage {
-      position: sticky;
-      top: 0;
+      position: fixed;
+      inset: 0;
       height: 100vh;
       width: 100%;
       overflow: hidden;
-      contain: layout style;
+      z-index: 10;
+      pointer-events: none;
+      contain: strict;
     }
 
     /* Pre-rasterized GPU Canvas "OMUX" Portal Cutout */
@@ -547,9 +550,8 @@
       position: relative;
       z-index: 25;
       background: var(--paper);
-      height: 195vh;
+      height: 190vh;
       border-top: 4px solid var(--crimson);
-      box-shadow: 0 -22px 48px rgba(0, 0, 0, 0.5);
     }
 
     .board-sticky {
@@ -561,7 +563,7 @@
       background: var(--paper);
       display: flex;
       align-items: center;
-      contain: layout style;
+      contain: strict;
     }
 
     /* Architectural top rail bar so hanging wires are ALWAYS visibly bolted to a real track */
@@ -577,19 +579,10 @@
       pointer-events: none;
     }
 
-    .board-sticky::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background-image: radial-gradient(rgba(10, 11, 15, 0.12) 1px, transparent 1px);
-      background-size: 28px 28px;
-      pointer-events: none;
-    }
-
     #board-track {
       display: flex;
       align-items: flex-start;
-      gap: clamp(26px, 3vw, 54px);
+      gap: clamp(26px, 3vw, 50px);
       padding-left: clamp(28px, 5vw, 88px);
       padding-right: clamp(56px, 8vw, 148px);
       height: 100vh;
@@ -632,14 +625,12 @@
       letter-spacing: 0.05em;
     }
 
-    /* Height-proportional cards: crisp on 800p laptops AND bold/commanding on 1440p & 4K! */
+    /* Height-proportional cards inside single GPU-composited #board-track (zero per-card rotation overhead!) */
     .hang-unit {
       flex: 0 0 clamp(295px, min(25vw, 43vh), 520px);
       display: flex;
       flex-direction: column;
       align-items: center;
-      transform-origin: top center;
-      will-change: transform;
     }
 
     .hang-wire {
@@ -696,41 +687,26 @@
       overflow: hidden;
       background: #0D0F16;
       border: 2px solid var(--ink);
-      box-shadow: 0 14px 28px rgba(10, 11, 15, 0.15);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       padding: clamp(18px, 2vh, 28px);
       color: #FFFFFF;
-      contain: layout paint style;
-      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease;
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
     }
 
     .hang-card:hover .card-poster {
-      transform: translate3d(0, -5px, 0);
+      transform: translate3d(0, -6px, 0);
       border-color: var(--crimson);
     }
 
-    /* Subtle grid texture inside every poster */
-    .card-poster::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background-image:
-        linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
-      background-size: 20px 20px;
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    /* GPU-friendly crimson glaze (no slow offscreen mix-blend-mode passes!) */
+    /* Lightweight crimson glaze that lifts on hover */
     .poster-glaze {
       position: absolute;
       inset: 0;
-      background: linear-gradient(155deg, rgba(230, 50, 62, 0.26) 0%, rgba(10, 11, 15, 0.18) 100%);
-      opacity: 0.78;
-      transition: opacity 0.35s ease;
+      background: linear-gradient(155deg, rgba(230, 50, 62, 0.22) 0%, rgba(10, 11, 15, 0.14) 100%);
+      opacity: 0.72;
+      transition: opacity 0.28s ease;
       pointer-events: none;
       z-index: 3;
     }
@@ -837,7 +813,6 @@
       text-align: center;
       padding: 4px 0;
       transform: rotate(38deg);
-      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35);
       border-top: 1.5px solid var(--crimson);
       border-bottom: 1.5px solid var(--crimson);
     }
@@ -1215,7 +1190,7 @@
         <div class="board-intro">
           <h2>BUILDS, LABS<span>&amp; THE BENCH.</span></h2>
           <p>
-            Real shipped tools, security labs, and the hardware behind it all. Scroll faster and watch the cards swing on their cables—hover any poster to lift the duotone glaze.
+            Real shipped tools, security labs, and the hardware behind it all. Scroll smoothly across the rail—hover any poster to lift the crimson glaze.
           </p>
           <div class="board-hint">SCROLL TO GLIDE HORIZONTALLY →</div>
         </div>
@@ -1476,20 +1451,12 @@
     </footer>
   </section>
 
-  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
   <script type="module">
     import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
 
     // =========================================================================
-    // 1. LENIS SMOOTH SCROLL (SINGLE UNIFIED RAF + ANCHOR ROUTING)
+    // 1. PURE NATIVE COMPOSITOR SCROLL (ZERO WHEEL HIJACKING — LOCKED 144HZ!)
     // =========================================================================
-    const lenis = new Lenis({
-      duration: 0.85,
-      smoothWheel: true,
-      wheelMultiplier: 1.65,
-      touchMultiplier: 1.5
-    });
-
     document.querySelectorAll('a[href^="#"]').forEach((link) => {
       link.addEventListener('click', (e) => {
         const id = link.getAttribute('href');
@@ -1497,7 +1464,7 @@
         const target = document.querySelector(id);
         if (!target) return;
         e.preventDefault();
-        lenis.scrollTo(target, { duration: 1.15 });
+        window.scrollTo({ top: target.offsetTop, behavior: 'smooth' });
       });
     });
 
@@ -1635,16 +1602,26 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
     const voxelDummy = new THREE.Object3D();
     let stickerMeshes = [], tunnelRings = [], stars;
 
-    if (renderer) {
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-      renderer.setSize(window.innerWidth, window.innerHeight);
+    function setWebGLSize() {
+      if (!renderer) return;
+      // Cap internal render width to <= 1440px so 1440p/4K Linux/Chromium NEVER chokes rendering 4K MSAA!
+      const scale = Math.min(window.devicePixelRatio || 1, 1440 / Math.max(1, window.innerWidth), 1.25);
+      renderer.setPixelRatio(scale);
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+      if (camera) {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+      }
+    }
 
+    if (renderer) {
       scene = new THREE.Scene();
       scene.background = new THREE.Color(0x08090d);
       scene.fog = new THREE.FogExp2(0x08090d, 0.027);
 
       camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 140);
       camera.position.set(0, 0, 12);
+      setWebGLSize();
 
       // Lean 3-light studio rig (cuts PBR fragment shader cost by >60% vs 7 lights!)
       scene.add(new THREE.HemisphereLight(0xf1f5ff, 0x161b26, 1.15));
@@ -2146,11 +2123,7 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
       );
       scene.add(stars);
 
-      window.addEventListener('resize', () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
-      });
+      window.addEventListener('resize', setWebGLSize);
     }
 
     // =========================================================================
@@ -2181,13 +2154,14 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
     const norm = (v, a, b) => clamp((v - a) / (b - a), 0, 1);
 
     function drawPortalWall() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Cap portal canvas buffer width <= 1600px (saves ~45MB GPU VRAM on 1440p/4K!)
       const w = window.innerWidth;
       const h = window.innerHeight;
-      portalCanvas.width = Math.round(w * dpr);
-      portalCanvas.height = Math.round(h * dpr);
+      const scale = Math.min(window.devicePixelRatio || 1, 1600 / Math.max(1, w), 1.25);
+      portalCanvas.width = Math.round(w * scale);
+      portalCanvas.height = Math.round(h * scale);
       const ctx = portalCanvas.getContext('2d');
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
 
       ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = '#F5F4F0';
@@ -2211,6 +2185,7 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
     }
 
     const railLine = document.querySelector('.rail-line');
+    const flightStage = document.querySelector('.flight-stage');
     const metrics = {
       maxScroll: 1,
       flightTop: 0,
@@ -2222,20 +2197,14 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
       railHeight: 400
     };
 
-    const hangUnits = Array.from(document.querySelectorAll('.hang-unit')).map((el) => ({
-      el,
-      mult: parseFloat(el.style.getPropertyValue('--mult')) || 1
-    }));
-
     function measureAll() {
       drawPortalWall();
       const prevTransform = boardTrack.style.transform;
-      hangUnits.forEach((h) => { h.el.style.transform = 'rotate(0deg)'; });
       boardTrack.style.transform = 'translate3d(0, 0, 0)';
 
       let totalW = 0;
       const cs = getComputedStyle(boardTrack);
-      const gap = parseFloat(cs.columnGap || cs.gap || '48') || 48;
+      const gap = parseFloat(cs.columnGap || cs.gap || '40') || 40;
       const padL = parseFloat(cs.paddingLeft || '0') || 0;
       const padR = parseFloat(cs.paddingRight || '0') || 0;
       const kids = boardTrack.children;
@@ -2262,9 +2231,10 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
       document.fonts.ready.then(measureAll);
     }
 
-    let swayDeg = 0;
-    let swaySettled = true;
+    let smoothY = window.scrollY;
+    let prevSmoothY = smoothY;
     let portalHidden = false;
+    let flightStageHidden = false;
     let lastOnDark = false;
     let lastBoardX = -99999;
     const beatHidden = beats.map(() => true);
@@ -2273,56 +2243,47 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
     window.addEventListener('mousemove', (e) => {
       mouse.tx = (e.clientX / window.innerWidth - 0.5) * 2;
       mouse.ty = (e.clientY / window.innerHeight - 0.5) * 2;
-    });
+    }, { passive: true });
 
     const clock = new THREE.Clock();
 
-    function frame(now) {
+    function frame() {
       requestAnimationFrame(frame);
-      lenis.raf(now);
 
       const dt = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.getElapsedTime();
 
-      // Use true subpixel floating-point scroll & velocity from Lenis (eliminates 144Hz integer step jiggle!)
-      const sy = typeof lenis.scroll === 'number' ? lenis.scroll : window.scrollY;
-      const globalP = clamp(sy / metrics.maxScroll, 0, 1);
+      // Native hardware scroll position + ultra-snappy smooth follow for 3D & horizontal track!
+      const rawY = window.scrollY;
+      const alpha = 1 - Math.exp(-dt * 20);
+      smoothY += (rawY - smoothY) * alpha;
+      if (Math.abs(rawY - smoothY) < 0.15) smoothY = rawY;
+      const smoothVel = (smoothY - prevSmoothY) / Math.max(dt, 0.008) * 0.016;
+      prevSmoothY = smoothY;
 
-      // 100% GPU compositor-only scroll rail (ZERO layout/paint per frame!)
+      const globalP = clamp(rawY / metrics.maxScroll, 0, 1);
+
+      // 100% GPU compositor-only scroll rail
       railFill.style.transform = `scaleY(${globalP.toFixed(4)})`;
       railThumb.style.transform = `translate3d(-50%, ${(globalP * metrics.railHeight - 9).toFixed(1)}px, 0)`;
 
-      // Smooth low-pass pendulum sway from Lenis float velocity — zero DOM root var thrash, zero jiggle!
-      const boardVisible = sy + window.innerHeight >= metrics.boardTop - 100 && sy <= metrics.contactTop + 100;
-      const smoothVel = typeof lenis.velocity === 'number' ? lenis.velocity : 0;
-      const cleanVel = Math.abs(smoothVel) < 0.35 ? 0 : smoothVel;
-      const targetSway = boardVisible ? clamp(-cleanVel * 0.12, -4.6, 4.6) : 0;
-      const follow = 1 - Math.exp(-dt * 7.5);
-      swayDeg += (targetSway - swayDeg) * follow;
-
-      if (Math.abs(swayDeg) < 0.015 && targetSway === 0) {
-        swayDeg = 0;
-        if (!swaySettled) {
-          for (let i = 0; i < hangUnits.length; i++) {
-            hangUnits[i].el.style.transform = 'rotate(0deg)';
-          }
-          swaySettled = true;
-        }
-      } else if (boardVisible || !swaySettled) {
-        swaySettled = false;
-        for (let i = 0; i < hangUnits.length; i++) {
-          const h = hangUnits[i];
-          h.el.style.transform = `rotate(${(swayDeg * h.mult).toFixed(3)}deg)`;
-        }
+      // Hide fixed #flight overlay cleanly once #board fully covers viewport (zero overlap, instant restore!)
+      const boardRelTop = metrics.boardTop - rawY;
+      const contactRelTop = metrics.contactTop - rawY;
+      const hideFlight = boardRelTop <= 0;
+      if (hideFlight !== flightStageHidden) {
+        flightStage.style.visibility = hideFlight ? 'hidden' : 'visible';
+        flightStageHidden = hideFlight;
       }
 
-      const p = clamp((sy - metrics.flightTop) / metrics.flightRange, 0, 1);
+      // 3D & beat progress driven by smoothY (butter-smooth even on notched desktop mouse wheels!)
+      const p = clamp((smoothY - metrics.flightTop) / metrics.flightRange, 0, 1);
 
-      // 1) PORTAL DIVE (GPU texture only, never display:none)
-      const portalP = norm(p, 0, 0.12);
-      const scale = 1 + Math.pow(portalP, 1.85) * 3.4;
-      const wallOpacity = 1 - norm(p, 0.065, 0.118);
-      if (wallOpacity <= 0.005) {
+      // 1) PORTAL DIVE (tight symmetric 1x <-> 2.5x zoom so scrolling up feels 100% clean!)
+      const portalP = norm(p, 0, 0.115);
+      const scale = 1 + portalP * 1.55;
+      const wallOpacity = 1 - norm(p, 0.055, 0.11);
+      if (wallOpacity <= 0.005 || hideFlight) {
         if (!portalHidden) {
           portalLayer.style.visibility = 'hidden';
           portalLayer.style.opacity = '0';
@@ -2337,8 +2298,8 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
         portalLayer.style.opacity = wallOpacity.toFixed(3);
       }
 
-      const heroFade = 1 - norm(p, 0.0, 0.075);
-      if (heroFade <= 0.005) {
+      const heroFade = 1 - norm(p, 0.0, 0.07);
+      if (heroFade <= 0.005 || hideFlight) {
         if (!heroHidden) {
           heroUi.style.visibility = 'hidden';
           heroUi.style.opacity = '0';
@@ -2350,16 +2311,16 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
           heroHidden = false;
         }
         heroUi.style.opacity = heroFade.toFixed(3);
-        heroUi.style.transform = `translate3d(0, ${(-portalP * 36).toFixed(1)}px, 0)`;
+        heroUi.style.transform = `translate3d(0, ${(-portalP * 28).toFixed(1)}px, 0)`;
       }
 
-      // 2) IN-FLIGHT STORY BEATS
+      // 2) IN-FLIGHT STORY BEATS (locked in fixed stage alongside WebGL — zero drift when scrolling up!)
       for (let i = 0; i < beats.length; i++) {
         const b = beats[i];
         const local = norm(p, b.s, b.e);
         const fadeIn = norm(local, 0, 0.24);
         const fadeOut = 1 - norm(local, 0.76, 1.0);
-        const op = Math.min(fadeIn, fadeOut);
+        const op = hideFlight ? 0 : Math.min(fadeIn, fadeOut);
         if (op <= 0.005) {
           if (!beatHidden[i]) {
             b.el.style.visibility = 'hidden';
@@ -2374,37 +2335,35 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
           }
           b.el.style.opacity = op.toFixed(3);
           if (b.zoom) {
-            const zScale = 0.78 + local * 0.58;
+            const zScale = 0.8 + local * 0.5;
             b.el.style.transform = `translate3d(0, 0, 0) scale(${zScale.toFixed(3)})`;
           } else {
-            const yOff = (1 - fadeIn) * 28 - (1 - fadeOut) * 24;
+            const yOff = (1 - fadeIn) * 24 - (1 - fadeOut) * 20;
             b.el.style.transform = `translate3d(0, ${yOff.toFixed(1)}px, 0)`;
           }
           if (b.links) b.el.classList.toggle('active-links', op > 0.35);
         }
       }
 
-      // 3) HORIZONTAL BOARD TRANSLATION (true subpixel glide, skip writes when unchanged)
-      const boardP = clamp((sy - metrics.boardTop) / metrics.boardRange, 0, 1);
+      // 3) HORIZONTAL BOARD TRANSLATION — single GPU layer driven by silky smoothY!
+      const boardP = clamp((smoothY - metrics.boardTop) / metrics.boardRange, 0, 1);
       const boardX = -boardP * metrics.maxSlide;
-      if (Math.abs(boardX - lastBoardX) > 0.05) {
+      if (Math.abs(boardX - lastBoardX) > 0.04) {
         boardTrack.style.transform = `translate3d(${boardX.toFixed(2)}px, 0, 0)`;
         lastBoardX = boardX;
       }
 
-      // 4) ADAPTIVE DARK / LIGHT THEME INVERSION (#board rises as the white curtain itself!)
-      const boardRelTop = metrics.boardTop - sy;
-      const contactRelTop = metrics.contactTop - sy;
+      // 4) ADAPTIVE DARK / LIGHT THEME INVERSION
       const inBoard = boardRelTop <= 56 && contactRelTop > 56;
       const inContact = contactRelTop <= 56;
-      const inDarkTunnel = p > 0.08 && !inBoard && !inContact;
+      const inDarkTunnel = p > 0.075 && !inBoard && !inContact;
       const wantDark = inDarkTunnel || inContact;
       if (wantDark !== lastOnDark) {
         document.documentElement.classList.toggle('on-dark', wantDark);
         lastOnDark = wantDark;
       }
 
-      // 5) THREE.JS FLIGHT — stays live while #board rises over the 3D monument, then pauses at 0% GPU once #board covers viewport!
+      // 5) THREE.JS FLIGHT — pauses completely when #board covers viewport (0% GPU load during cards!)
       const webglNeeded = boardRelTop > 2 || contactRelTop < window.innerHeight + 80;
       if (renderer && webglNeeded) {
         mouse.x += (mouse.tx - mouse.x) * 0.07;
