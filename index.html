@@ -2165,6 +2165,214 @@
       }
     }
 
+    /* =========================================================
+       SUDO RM -RF / MELTDOWN FX + CACHYOS KERNEL PANIC RECOVERY
+       (0% idle cost — activates ONLY when triggered in terminal!)
+    ========================================================= */
+    #meltdown-fx {
+      position: fixed;
+      inset: 0;
+      z-index: 190;
+      pointer-events: none;
+      display: none;
+      overflow: hidden;
+    }
+
+    body.meltdown-active #meltdown-fx {
+      display: block;
+    }
+
+    #meltdown-fx::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(230, 50, 62, 0.08) 0px,
+        rgba(230, 50, 62, 0.08) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+      animation: mdScan 0.14s steps(2) infinite;
+    }
+
+    body.meltdown-shake #contact {
+      animation: mdTremor 0.16s linear infinite;
+    }
+
+    body.meltdown-glitch #contact {
+      filter: contrast(1.25) saturate(1.6) hue-rotate(-14deg);
+    }
+
+    body.meltdown-glitch .contact-h2 {
+      text-shadow: 4px 0 #E6323E, -4px 0 #38BDF8;
+    }
+
+    body.meltdown-glitch .term-panel {
+      border-color: #FF2E43;
+      box-shadow: 0 0 42px rgba(230, 50, 62, 0.55);
+    }
+
+    .md-ghost-tag {
+      position: fixed;
+      z-index: 192;
+      pointer-events: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 87, 99, 0.75);
+      background: rgba(12, 4, 10, 0.9);
+      color: #FF5763;
+      text-shadow: 0 0 8px rgba(230, 50, 62, 0.8);
+      animation: mdTagFlicker 0.25s steps(2) infinite;
+    }
+
+    .md-crt-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 210;
+      background: #FFFFFF;
+      pointer-events: none;
+      opacity: 0;
+      display: none;
+    }
+
+    .md-crt-flash.tear {
+      display: block;
+      animation: mdCrtTear 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .md-crt-flash.boot {
+      display: block;
+      animation: mdCrtBoot 0.36s ease-out forwards;
+    }
+
+    @keyframes mdScan {
+      0% { transform: translateY(0); opacity: 0.75; }
+      100% { transform: translateY(3px); opacity: 0.4; }
+    }
+
+    @keyframes mdTremor {
+      0% { transform: translate3d(0, 0, 0); }
+      25% { transform: translate3d(-4px, 2px, 0); }
+      50% { transform: translate3d(5px, -3px, 0); }
+      75% { transform: translate3d(-3px, -2px, 0); }
+      100% { transform: translate3d(2px, 3px, 0); }
+    }
+
+    @keyframes mdTagFlicker {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+
+    @keyframes mdCrtTear {
+      0%   { opacity: 0.9; background: #FF2E43; transform: scaleY(1); }
+      30%  { opacity: 1;   background: #FFFFFF; transform: scaleY(0.16); }
+      65%  { opacity: 1;   background: #E2E8F0; transform: scaleY(0.012); }
+      100% { opacity: 0;   background: #000000; transform: scaleY(0.004); }
+    }
+
+    @keyframes mdCrtBoot {
+      0%   { opacity: 0.88; background: #E2E8F0; transform: scaleY(0.015); }
+      45%  { opacity: 0.45; background: #FFFFFF; transform: scaleY(1); }
+      100% { opacity: 0;    background: #FFFFFF; transform: scaleY(1); }
+    }
+
+    /* Authentic CachyOS Linux Kernel Panic + Live Btrfs Snapshot Recovery Screen */
+    #panic-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: #050609;
+      color: #E2E8F0;
+      font-family: 'JetBrains Mono', monospace;
+      padding: clamp(18px, 4vw, 48px);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      overflow-y: auto;
+    }
+
+    #panic-screen.open {
+      display: flex;
+    }
+
+    .panic-wrap {
+      max-width: 880px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .panic-banner {
+      display: inline-block;
+      background: #DC2626;
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: clamp(11px, 1.4vw, 13px);
+      padding: 4px 10px;
+      letter-spacing: 0.08em;
+      margin-bottom: 16px;
+    }
+
+    .panic-trace {
+      font-size: clamp(10.5px, 1.2vw, 13px);
+      line-height: 1.62;
+      color: #CBD5E1;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin-bottom: 24px;
+    }
+
+    .panic-trace .pt-red { color: #FF5763; font-weight: 700; }
+    .panic-trace .pt-dim { color: #64748B; }
+    .panic-trace .pt-ok  { color: #34D399; font-weight: 700; }
+
+    .panic-recovery {
+      padding: clamp(14px, 2.4vw, 22px);
+      border-radius: 8px;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      background: rgba(16, 185, 129, 0.07);
+    }
+
+    .panic-rec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: clamp(11px, 1.2vw, 13px);
+      color: #6EE7B7;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .panic-bar-track {
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+      margin: 12px 0 10px;
+    }
+
+    .panic-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #E6323E, #34D399);
+      transition: width 0.14s linear;
+    }
+
+    .panic-rec-status {
+      font-size: clamp(10.5px, 1.15vw, 12.5px);
+      color: #94A3B8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
     .site-footer {
         font-size: 10.5px;
         padding: 18px 0 24px;
@@ -2347,6 +2555,214 @@
         margin-top: 8px;
         font-size: 11.5px;
       }
+    }
+
+    /* =========================================================
+       SUDO RM -RF / MELTDOWN FX + CACHYOS KERNEL PANIC RECOVERY
+       (0% idle cost — activates ONLY when triggered in terminal!)
+    ========================================================= */
+    #meltdown-fx {
+      position: fixed;
+      inset: 0;
+      z-index: 190;
+      pointer-events: none;
+      display: none;
+      overflow: hidden;
+    }
+
+    body.meltdown-active #meltdown-fx {
+      display: block;
+    }
+
+    #meltdown-fx::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(230, 50, 62, 0.08) 0px,
+        rgba(230, 50, 62, 0.08) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+      animation: mdScan 0.14s steps(2) infinite;
+    }
+
+    body.meltdown-shake #contact {
+      animation: mdTremor 0.16s linear infinite;
+    }
+
+    body.meltdown-glitch #contact {
+      filter: contrast(1.25) saturate(1.6) hue-rotate(-14deg);
+    }
+
+    body.meltdown-glitch .contact-h2 {
+      text-shadow: 4px 0 #E6323E, -4px 0 #38BDF8;
+    }
+
+    body.meltdown-glitch .term-panel {
+      border-color: #FF2E43;
+      box-shadow: 0 0 42px rgba(230, 50, 62, 0.55);
+    }
+
+    .md-ghost-tag {
+      position: fixed;
+      z-index: 192;
+      pointer-events: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 87, 99, 0.75);
+      background: rgba(12, 4, 10, 0.9);
+      color: #FF5763;
+      text-shadow: 0 0 8px rgba(230, 50, 62, 0.8);
+      animation: mdTagFlicker 0.25s steps(2) infinite;
+    }
+
+    .md-crt-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 210;
+      background: #FFFFFF;
+      pointer-events: none;
+      opacity: 0;
+      display: none;
+    }
+
+    .md-crt-flash.tear {
+      display: block;
+      animation: mdCrtTear 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .md-crt-flash.boot {
+      display: block;
+      animation: mdCrtBoot 0.36s ease-out forwards;
+    }
+
+    @keyframes mdScan {
+      0% { transform: translateY(0); opacity: 0.75; }
+      100% { transform: translateY(3px); opacity: 0.4; }
+    }
+
+    @keyframes mdTremor {
+      0% { transform: translate3d(0, 0, 0); }
+      25% { transform: translate3d(-4px, 2px, 0); }
+      50% { transform: translate3d(5px, -3px, 0); }
+      75% { transform: translate3d(-3px, -2px, 0); }
+      100% { transform: translate3d(2px, 3px, 0); }
+    }
+
+    @keyframes mdTagFlicker {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+
+    @keyframes mdCrtTear {
+      0%   { opacity: 0.9; background: #FF2E43; transform: scaleY(1); }
+      30%  { opacity: 1;   background: #FFFFFF; transform: scaleY(0.16); }
+      65%  { opacity: 1;   background: #E2E8F0; transform: scaleY(0.012); }
+      100% { opacity: 0;   background: #000000; transform: scaleY(0.004); }
+    }
+
+    @keyframes mdCrtBoot {
+      0%   { opacity: 0.88; background: #E2E8F0; transform: scaleY(0.015); }
+      45%  { opacity: 0.45; background: #FFFFFF; transform: scaleY(1); }
+      100% { opacity: 0;    background: #FFFFFF; transform: scaleY(1); }
+    }
+
+    /* Authentic CachyOS Linux Kernel Panic + Live Btrfs Snapshot Recovery Screen */
+    #panic-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: #050609;
+      color: #E2E8F0;
+      font-family: 'JetBrains Mono', monospace;
+      padding: clamp(18px, 4vw, 48px);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      overflow-y: auto;
+    }
+
+    #panic-screen.open {
+      display: flex;
+    }
+
+    .panic-wrap {
+      max-width: 880px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .panic-banner {
+      display: inline-block;
+      background: #DC2626;
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: clamp(11px, 1.4vw, 13px);
+      padding: 4px 10px;
+      letter-spacing: 0.08em;
+      margin-bottom: 16px;
+    }
+
+    .panic-trace {
+      font-size: clamp(10.5px, 1.2vw, 13px);
+      line-height: 1.62;
+      color: #CBD5E1;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin-bottom: 24px;
+    }
+
+    .panic-trace .pt-red { color: #FF5763; font-weight: 700; }
+    .panic-trace .pt-dim { color: #64748B; }
+    .panic-trace .pt-ok  { color: #34D399; font-weight: 700; }
+
+    .panic-recovery {
+      padding: clamp(14px, 2.4vw, 22px);
+      border-radius: 8px;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      background: rgba(16, 185, 129, 0.07);
+    }
+
+    .panic-rec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: clamp(11px, 1.2vw, 13px);
+      color: #6EE7B7;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .panic-bar-track {
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+      margin: 12px 0 10px;
+    }
+
+    .panic-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #E6323E, #34D399);
+      transition: width 0.14s linear;
+    }
+
+    .panic-rec-status {
+      font-size: clamp(10.5px, 1.15vw, 12.5px);
+      color: #94A3B8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
     }
 
     .site-footer {
@@ -2877,9 +3293,41 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v4.2</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v4.3</span>
     </footer>
   </section>
+
+  <!-- SUDO RM -RF / MELTDOWN FX + CACHYOS KERNEL PANIC RECOVERY SCREEN -->
+  <div id="meltdown-fx" aria-hidden="true"></div>
+  <div class="md-crt-flash" id="md-crt-flash" aria-hidden="true"></div>
+  <div id="panic-screen" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="panic-wrap">
+      <div class="panic-banner">KERNEL PANIC // NOT SYNCING</div>
+      <div class="panic-trace"><span class="pt-dim">[  14.092814]</span> EXT4-fs error (device nvme0n1p2): unlinkat('/')
+<span class="pt-dim">[  14.104321]</span> VFS: Root filesystem unlinked out from under running portfolio
+<span class="pt-red">[  14.118002] ---[ end Kernel panic - not syncing: Attempted to kill init! exitcode=0x00000009 ]---</span>
+<span class="pt-dim">[  14.118004]</span> CPU: 7 PID: 1 Comm: systemd Tainted: G        OE  6.12.6-2-cachyos #1
+<span class="pt-dim">[  14.118009]</span> Hardware name: OMUX-RIG / Ryzen 7 7800X3D + Radeon RX 9070 XT
+<span class="pt-dim">[  14.118015]</span> Call Trace:
+<span class="pt-dim">[  14.118018]</span>  &lt;TASK&gt;
+<span class="pt-dim">[  14.118021]</span>  panic+0x1b4/0x380
+<span class="pt-dim">[  14.118025]</span>  do_exit.cold+0x15/0xa0
+<span class="pt-dim">[  14.118029]</span>  <span class="pt-red">__x64_sys_unlinkat+0x42/0x90</span>  <span class="pt-ok">/* nice try, rm -rf / */</span>
+<span class="pt-dim">[  14.118033]</span>  &lt;/TASK&gt;</div>
+      <div class="panic-recovery">
+        <div class="panic-rec-head">
+          <span>CACHYOS BTRFS EMERGENCY RECOVERY // @omux-clean</span>
+          <span id="panic-pct">0%</span>
+        </div>
+        <div style="font-size:12px; color:#CBD5E1;">Detected reckless <b style="color:#FF5763;">rm -rf /</b> from curious visitor. Rolling back immutable Btrfs snapshot...</div>
+        <div class="panic-bar-track"><div class="panic-bar-fill" id="panic-bar-fill"></div></div>
+        <div class="panic-rec-status">
+          <span id="panic-step">mounting subvolume @omux-clean...</span>
+          <button class="icon-btn" id="panic-reboot-btn" type="button" style="border-color:rgba(52,211,153,0.5); color:#6EE7B7;">Reboot Now ↵</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- SOLVER REWARD MODAL (UNLOCKED ON COMPLETING BLACKLIGHT PROTOCOL / 2/2 FULL CLEAR) -->
   <div class="reward-modal" id="reward-modal" role="dialog" aria-modal="true" aria-hidden="true">
@@ -4071,9 +4519,20 @@ Notes    : Browse <b>notes/</b> or <b>projects/</b> using standard Linux command
         return cmdHistory.slice().reverse().map((c, i) => `${String(i + 1).padStart(3, ' ')}  ${esc(c)}`).join('\n');
       }
       if (bin === 'sudo') {
+        if (/^rm\b/i.test(argStr) && /(\s|^)\/(\*|\s|$)|--no-preserve-root|\s~(\s|$)/.test(argStr)) {
+          startMeltdown(true);
+          return '';
+        }
         return ctfSolved ? `<span class="ok">Already root.</span>` : `[sudo] password for omux: nice try—earn root through the hidden vault first.`;
       }
-      if (bin === 'rm' || bin === 'touch' || bin === 'mkdir' || bin === 'chmod') {
+      if (bin === 'rm') {
+        if (/(\s|^)\/(\*|\s|$)|--no-preserve-root|\s~(\s|$)/.test(argStr)) {
+          startMeltdown(false);
+          return '';
+        }
+        return `rm: read-only filesystem.`;
+      }
+      if (bin === 'touch' || bin === 'mkdir' || bin === 'chmod') {
         return `${esc(bin)}: read-only filesystem.`;
       }
       if (bin === 'vim' || bin === 'nvim' || bin === 'nano') {
@@ -4240,6 +4699,235 @@ Verified: <span class="ok">${UV_FLAG}</span>
         return `<span class="dim">usage: open github | pcbuilder | linkedin</span>`;
       }
       return `zsh: command not found: ${esc(bin)} — type <b>help</b>.`;
+    }
+
+    // =========================================================================
+    // 2E. SUDO RM -RF / MELTDOWN + DOM GRAVITY COLLAPSE + CACHYOS KERNEL PANIC
+    //     100% non-destructive: records every mutated text node & transform and
+    //     restores everything back cleanly on Btrfs snapshot reboot!
+    // =========================================================================
+    const meltdownFx = document.getElementById('meltdown-fx');
+    const mdCrtFlash = document.getElementById('md-crt-flash');
+    const panicScreen = document.getElementById('panic-screen');
+    const panicBarFill = document.getElementById('panic-bar-fill');
+    const panicPct = document.getElementById('panic-pct');
+    const panicStep = document.getElementById('panic-step');
+    const panicRebootBtn = document.getElementById('panic-reboot-btn');
+    let meltdownRunning = false;
+    let meltdownCount = 0;
+    let mdTimers = [];
+    let mdGlitchInterval = null;
+    let mdSavedTexts = [];
+    let mdSavedEls = [];
+
+    function scheduleMd(fn, ms) {
+      const id = setTimeout(fn, ms);
+      mdTimers.push(id);
+      return id;
+    }
+
+    function corruptString(orig) {
+      const glyphs = '█▓▒░#@$%&01X?!';
+      return orig.split('').map((ch) => {
+        if (ch === ' ' || ch === '\n') return ch;
+        return Math.random() < 0.34 ? glyphs[Math.floor(Math.random() * glyphs.length)] : ch;
+      }).join('');
+    }
+
+    function spawnGhostTag(text, xPct, yPct) {
+      if (!meltdownFx) return;
+      const el = document.createElement('div');
+      el.className = 'md-ghost-tag';
+      el.textContent = text;
+      el.style.left = xPct + '%';
+      el.style.top = yPct + '%';
+      meltdownFx.appendChild(el);
+    }
+
+    function restoreFromMeltdown(early = false) {
+      mdTimers.forEach((id) => clearTimeout(id));
+      mdTimers = [];
+      if (mdGlitchInterval) { clearInterval(mdGlitchInterval); mdGlitchInterval = null; }
+
+      // Restore every corrupted text node verbatim
+      mdSavedTexts.forEach(({ el, html }) => { el.innerHTML = html; });
+      mdSavedTexts = [];
+
+      // Restore every fallen DOM element cleanly
+      mdSavedEls.forEach(({ el, transform, transition, opacity }) => {
+        el.style.transition = transition;
+        el.style.transform = transform;
+        el.style.opacity = opacity;
+      });
+      mdSavedEls = [];
+
+      if (meltdownFx) meltdownFx.innerHTML = '';
+      document.body.classList.remove('meltdown-active', 'meltdown-shake', 'meltdown-glitch');
+      if (panicScreen) {
+        panicScreen.classList.remove('open');
+        panicScreen.setAttribute('aria-hidden', 'true');
+      }
+      if (mdCrtFlash) {
+        mdCrtFlash.classList.remove('tear', 'boot');
+        void mdCrtFlash.offsetWidth;
+        mdCrtFlash.classList.add('boot');
+        setTimeout(() => mdCrtFlash.classList.remove('boot'), 400);
+      }
+
+      termInput.disabled = false;
+      meltdownRunning = false;
+      lenis.start();
+
+      const msg = meltdownCount > 1
+        ? `<span class="ok">[BTRFS]</span> Snapshot <b>@omux-clean</b> restored again (#${meltdownCount}). Honestly, I respect the chaos.`
+        : `<span class="ok">[BTRFS]</span> Snapshot <b>@omux-clean</b> restored in ${early ? '0.18s (manual reboot)' : '0.42s'}.\nNice try. You really thought I wouldn't keep snapshots?`;
+      appendTerm(msg);
+      termInput.focus({ preventScroll: true });
+    }
+
+    if (panicRebootBtn) {
+      panicRebootBtn.addEventListener('click', () => {
+        if (meltdownRunning) restoreFromMeltdown(true);
+      });
+    }
+
+    function startMeltdown(withSudo) {
+      if (meltdownRunning) return;
+      meltdownRunning = true;
+      meltdownCount++;
+      if (uvActive) toggleUvMode(false);
+      closeAllOverlays();
+      lenis.stop();
+      termInput.disabled = true;
+      termInput.blur();
+
+      const contactSec = document.getElementById('contact');
+      const glitchTargets = [
+        contactSec.querySelector('.contact-h2'),
+        contactSec.querySelector('.contact-copy'),
+        contactSec.querySelector('.intern-note')
+      ].filter(Boolean);
+      mdSavedTexts = glitchTargets.map((el) => ({ el, html: el.innerHTML }));
+
+      const dropTargets = [
+        contactSec.querySelector('.intern-note'),
+        ...contactSec.querySelectorAll('.contact-direct > *'),
+        ...contactSec.querySelectorAll('.cmd-chip'),
+        contactSec.querySelector('.contact-h2'),
+        contactSec.querySelector('.contact-copy'),
+        ...contactSec.querySelectorAll('.term-actions > *'),
+        contactSec.querySelector('.site-footer'),
+        document.querySelector('.chrome-header')
+      ].filter(Boolean);
+      mdSavedEls = dropTargets.map((el) => ({
+        el,
+        transform: el.style.transform,
+        transition: el.style.transition,
+        opacity: el.style.opacity
+      }));
+      const termBox = document.getElementById('term-panel');
+      if (termBox) {
+        mdSavedEls.push({
+          el: termBox,
+          transform: termBox.style.transform,
+          transition: termBox.style.transition,
+          opacity: termBox.style.opacity
+        });
+      }
+
+      // Phase 0: Dread
+      if (withSudo) appendTerm(`<span class="dim">[sudo] password for omux: ********</span>`);
+      if (meltdownCount > 1) appendTerm(`<b>[WARN]</b> Really? Again? Fine, unmounting reality...`);
+      else appendTerm(`<b>[WARN]</b> --no-preserve-root bypassed. Unlinking '/' ...`);
+
+      const rmLogs = [
+        { t: 380,  line: `removed '/etc/omux/fonts.conf'` },
+        { t: 700,  line: `removed '/usr/share/themes/crimson.css'` },
+        { t: 1050, line: `removed '/usr/lib/physics/gravity.so'` },
+        { t: 1420, line: `removed '/dev/dri/radeon-rx9070xt'` },
+        { t: 1800, line: `removed '/srv/www/pcbuilder.ma.cache'` },
+        { t: 2180, line: `removed '/var/dom/contact.section'` },
+        { t: 2560, line: `<b>[CRIT]</b> removed '/boot/vmlinuz-linux-cachyos'` },
+        { t: 2920, line: `<b>[FATAL]</b> init (PID 1) killed — SIGSEGV at 0x00000005` }
+      ];
+      rmLogs.forEach((item) => scheduleMd(() => appendTerm(item.line), item.t));
+
+      // Phase 1: Scanlines, chromatic split, screen tremor & live text corruption
+      scheduleMd(() => {
+        document.body.classList.add('meltdown-active', 'meltdown-glitch', 'meltdown-shake');
+        mdGlitchInterval = setInterval(() => {
+          mdSavedTexts.forEach(({ el, html }) => {
+            // Corrupt only text content cleanly (we restore exact innerHTML on reboot!)
+            const plain = el.textContent;
+            if (plain) el.textContent = corruptString(plain);
+          });
+        }, 120);
+      }, 650);
+
+      // Phase 2: Gravity collapse — real DOM elements unhinge & tumble off screen + ghost tags flash!
+      const tags = [
+        { t: 980,  txt: 'ERR_FONT_UNLINKED', x: 10, y: 18 },
+        { t: 1320, txt: '0xDEAD0005 // SIGSEGV', x: 56, y: 14 },
+        { t: 1700, txt: '<section#contact> DETACHED', x: 18, y: 66 },
+        { t: 2100, txt: 'GPU_RING_HANG // RDNA4', x: 52, y: 74 },
+        { t: 2500, txt: 'VFS: ROOTFS GONE', x: 30, y: 42 }
+      ];
+      tags.forEach((g) => scheduleMd(() => spawnGhostTag(g.txt, g.x, g.y), g.t));
+
+      dropTargets.forEach((el, idx) => {
+        scheduleMd(() => {
+          const rot = (idx % 2 === 0 ? 1 : -1) * (14 + (idx * 7) % 28);
+          const dx = (idx % 2 === 0 ? -1 : 1) * (24 + (idx * 13) % 60);
+          el.style.transition = 'transform 1.15s cubic-bezier(0.55, 0.055, 0.675, 0.19), opacity 0.9s ease-in';
+          el.style.transform = `translate3d(${dx}px, 115vh, 0) rotate(${rot}deg)`;
+          el.style.opacity = '0.25';
+        }, 1100 + idx * 145);
+      });
+
+      // Terminal itself slips off its hinge near the end of collapse
+      scheduleMd(() => {
+        if (termBox) {
+          termBox.style.transition = 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)';
+          termBox.style.transform = 'translate3d(-10px, 26px, 0) rotate(-4.5deg)';
+        }
+      }, 2400);
+
+      // Phase 3: Violent CRT horizontal tear flash -> CachyOS Kernel Panic screen
+      scheduleMd(() => {
+        if (mdGlitchInterval) { clearInterval(mdGlitchInterval); mdGlitchInterval = null; }
+        document.body.classList.remove('meltdown-shake');
+        if (mdCrtFlash) {
+          mdCrtFlash.classList.remove('tear', 'boot');
+          void mdCrtFlash.offsetWidth;
+          mdCrtFlash.classList.add('tear');
+        }
+      }, 3450);
+
+      scheduleMd(() => {
+        if (panicScreen) {
+          panicScreen.classList.add('open');
+          panicScreen.setAttribute('aria-hidden', 'false');
+        }
+        if (panicBarFill) panicBarFill.style.width = '0%';
+        if (panicPct) panicPct.textContent = '0%';
+        if (panicStep) panicStep.textContent = 'mounting subvolume @omux-clean...';
+
+        const steps = [
+          { t: 300,  p: 18, txt: 'verifying Btrfs checksums...' },
+          { t: 850,  p: 42, txt: 'restoring /usr/share/themes/crimson.css...' },
+          { t: 1450, p: 68, txt: 're-hanging /srv/projects/posters...' },
+          { t: 2100, p: 89, txt: 'reinitializing /dev/dri/rx9070xt...' },
+          { t: 2700, p: 100, txt: 'snapshot verified — rebooting UI...' }
+        ];
+        steps.forEach((st) => scheduleMd(() => {
+          if (panicBarFill) panicBarFill.style.width = st.p + '%';
+          if (panicPct) panicPct.textContent = st.p + '%';
+          if (panicStep) panicStep.textContent = st.txt;
+        }, st.t));
+
+        // Phase 4: Clean automatic reboot back to pristine site
+        scheduleMd(() => restoreFromMeltdown(false), 3250);
+      }, 3820);
     }
 
     function runShellCommand(raw) {
