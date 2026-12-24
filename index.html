@@ -677,14 +677,6 @@
       z-index: 4;
     }
 
-    .hang-card {
-      width: 100%;
-      text-decoration: none;
-      color: var(--ink);
-      display: flex;
-      flex-direction: column;
-    }
-
     .card-poster {
       position: relative;
       width: 100%;
@@ -698,13 +690,68 @@
       justify-content: space-between;
       padding: clamp(18px, 2vh, 28px);
       color: #FFFFFF;
-      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+      transform-style: preserve-3d;
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.25s ease;
+    }
+
+    .hang-card {
+      width: 100%;
+      text-decoration: none;
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      background: none;
+      border: none;
+      padding: 0;
+      text-align: left;
+      font: inherit;
+      cursor: pointer;
     }
 
     .hang-card:hover .card-poster {
-      transform: translate3d(0, -6px, 0);
       border-color: var(--crimson);
+      box-shadow: 0 22px 44px rgba(230, 50, 62, 0.2);
     }
+
+    /* Cursor-tracked specular sheen (visible ONLY while hovering a single card — 0 scroll cost!) */
+    .poster-sheen {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(320px circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.16), transparent 62%);
+      transition: opacity 0.25s ease;
+    }
+
+    .hang-card:hover .poster-sheen { opacity: 1; }
+
+    /* Live indicator pulse & CTF cursor inside cards */
+    .live-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #34D399;
+      margin-right: 5px;
+      animation: livePulse 2s ease-in-out infinite;
+    }
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .card-cta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(11.5px, 1.15vh, 14px);
+      font-weight: 700;
+      color: var(--crimson);
+      transition: gap 0.2s ease;
+    }
+    .hang-card:hover .card-cta-pill { gap: 11px; }
 
     /* Lightweight crimson glaze that lifts on hover */
     .poster-glaze {
@@ -746,16 +793,16 @@
     .poster-visual {
       position: relative;
       z-index: 2;
-      margin: clamp(10px, 1.4vh, 18px) 0;
-      padding: clamp(12px, 1.5vh, 20px);
+      margin: clamp(6px, 1vh, 14px) 0;
+      padding: clamp(10px, 1.3vh, 18px);
       border-radius: 8px;
       background: rgba(6, 7, 11, 0.78);
       border: 1px solid rgba(255, 255, 255, 0.11);
       font-family: 'JetBrains Mono', monospace;
-      font-size: clamp(10.5px, 1.18vh, 15px);
+      font-size: clamp(10px, 1.15vh, 15px);
       display: flex;
       flex-direction: column;
-      gap: clamp(7px, 0.9vh, 11px);
+      gap: clamp(5px, 0.75vh, 10px);
     }
 
     .pv-row {
@@ -978,19 +1025,304 @@
     }
 
     .term-out {
-      min-height: 164px;
-      padding: 16px;
-      border-radius: 6px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.09);
+      height: 230px;
+      overflow-y: auto;
+      padding: 14px 16px;
+      border-radius: 6px 6px 0 0;
+      background: rgba(5, 6, 10, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-bottom: none;
       font-size: 12.5px;
-      line-height: 1.75;
+      line-height: 1.65;
       color: #E2E6F0;
-      margin-bottom: 18px;
       white-space: pre-wrap;
+      word-break: break-word;
     }
 
     .term-out b { color: var(--crimson-glow); }
+    .term-out .ok { color: #34D399; font-weight: 700; }
+    .term-out .dim { color: #7B8396; }
+    .term-out .cmd-echo { color: #FFFFFF; font-weight: 700; margin-top: 8px; display: block; }
+
+    .term-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 0 0 6px 6px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      margin-bottom: 16px;
+    }
+
+    .term-prompt {
+      color: var(--crimson-glow);
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .term-prompt.root { color: #34D399; }
+
+    .term-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #FFFFFF;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+    }
+
+    .term-input::placeholder { color: #646C7E; }
+
+    /* =========================================================
+       SLIDE-OVER CASE-STUDY DRAWER & QUICK-VIEW MODAL
+    ========================================================= */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(4, 5, 9, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.28s ease, visibility 0.28s ease;
+    }
+
+    .overlay-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .dossier-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(650px, 95vw);
+      z-index: 130;
+      background: #0B0D14;
+      color: #F3F4F6;
+      border-left: 2px solid var(--crimson);
+      display: flex;
+      flex-direction: column;
+      transform: translate3d(102%, 0, 0);
+      transition: transform 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: -24px 0 70px rgba(0, 0, 0, 0.65);
+    }
+
+    .dossier-drawer.open { transform: translate3d(0, 0, 0); }
+
+    .drawer-head {
+      padding: 20px 26px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .drawer-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      color: #E2E6F0;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--crimson);
+      background: rgba(230, 50, 62, 0.18);
+      color: #FFFFFF;
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 28px 36px;
+    }
+
+    .dr-eyebrow {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: var(--crimson-glow);
+      margin-bottom: 12px;
+    }
+
+    .dr-title {
+      font-family: 'Anton', sans-serif;
+      font-size: clamp(2.2rem, 4vw, 3.4rem);
+      line-height: 0.96;
+      color: #FFFFFF;
+      margin-bottom: 14px;
+    }
+
+    .dr-lead {
+      font-size: 15.5px;
+      line-height: 1.65;
+      color: #C7CEDE;
+      margin-bottom: 24px;
+    }
+
+    .dr-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 26px;
+    }
+
+    @media (max-width: 520px) {
+      .dr-stats { grid-template-columns: 1fr; }
+    }
+
+    .dr-stat {
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .dr-stat small {
+      display: block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: #8A92A5;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .dr-stat strong {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      color: #FFFFFF;
+    }
+
+    .dr-block {
+      padding: 18px 20px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 14px;
+    }
+
+    .dr-block h4 {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: var(--crimson-glow);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .dr-block p, .dr-block li {
+      font-size: 14px;
+      line-height: 1.62;
+      color: #CBD2E1;
+    }
+
+    .dr-block ul {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .drawer-foot {
+      padding: 18px 26px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #08090D;
+    }
+
+    /* Quick View / Fast Recruiter Modal */
+    .quick-modal {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate3d(-50%, -46%, 0) scale(0.96);
+      width: min(860px, 94vw);
+      max-height: 88vh;
+      z-index: 135;
+      background: #0B0D14;
+      color: #F3F4F6;
+      border: 1.5px solid rgba(230, 50, 62, 0.6);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.26s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.26s ease;
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.72);
+    }
+
+    .quick-modal.open {
+      opacity: 1;
+      visibility: visible;
+      transform: translate3d(-50%, -50%, 0) scale(1);
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 18px 0;
+    }
+
+    @media (max-width: 680px) {
+      .quick-grid { grid-template-columns: 1fr; }
+    }
+
+    .quick-item {
+      padding: 14px 16px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      text-align: left;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .quick-item:hover {
+      border-color: var(--crimson);
+      background: rgba(230, 50, 62, 0.1);
+    }
+
+    .quick-item strong {
+      display: block;
+      font-family: 'Archivo', sans-serif;
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+
+    .quick-item span {
+      display: block;
+      font-size: 12.5px;
+      color: #9DA5B8;
+      line-height: 1.45;
+    }
 
     .term-actions {
       display: grid;
@@ -1019,6 +1351,7 @@
   </style>
 </head>
 <body>
+  <!-- CTF Recon Bonus: base64(ZmxhZ3tjYWNoeW9zXzBtYWRfYnVpbGRlcn0=) — submit it inside the terminal at #contact! -->
   <!-- FULLSCREEN 3D WEBGL WORLD -->
   <canvas id="world-canvas"></canvas>
 
@@ -1034,8 +1367,9 @@
       </svg>
     </a>
     <nav class="chrome-nav">
+      <button class="chrome-cta" id="open-quick-btn" type="button" style="background:none; border:none; cursor:pointer;">quick_view()</button>
       <a class="chrome-cta hide-sm" href="#board">projects()</a>
-      <a class="chrome-cta" href="#contact">&gt; connect()</a>
+      <a class="chrome-cta" href="#contact">&gt; terminal()</a>
     </nav>
   </header>
 
@@ -1197,16 +1531,17 @@
         <div class="board-intro">
           <h2>BUILDS, LABS<span>&amp; THE BENCH.</span></h2>
           <p>
-            Real shipped tools, security labs, and the hardware behind it all. Scroll smoothly across the rail—hover any poster to lift the crimson glaze.
+            Click any poster to open its full architectural breakdown, engineering notes, and live GitHub telemetry—or glide across the rail.
           </p>
-          <div class="board-hint">SCROLL TO GLIDE HORIZONTALLY →</div>
+          <div class="board-hint">SCROLL TO GLIDE · CLICK ANY POSTER TO INSPECT →</div>
         </div>
 
         <!-- CARD 1: PCBUILDER.MA -->
         <div class="hang-unit" style="--wire: 10vh; --mult: 1.0;">
           <div class="hang-wire"></div>
-          <a class="hang-card" href="https://pcbuilder.ma" target="_blank" rel="noopener">
+          <button class="hang-card" type="button" data-dossier="pcbuilder">
             <div class="card-poster">
+              <div class="poster-sheen"></div>
               <div class="poster-glaze"></div>
               <div class="tape-strip">LIVE IN MA</div>
               <div class="poster-top">
@@ -1215,7 +1550,7 @@
               </div>
 
               <div class="poster-visual">
-                <div class="pv-row"><span>UltraPC · SetupGame · NextLevel</span><span class="pv-ok">LIVE</span></div>
+                <div class="pv-row"><span>UltraPC · SetupGame · NextLevel</span><span class="pv-ok"><i class="live-dot"></i>LIVE</span></div>
                 <div class="pv-row"><span>Socket &amp; Clearance Check</span><span class="pv-ok">✓ PASS</span></div>
                 <div class="pv-row"><span>PSU Budget · Price History</span><b>MAD</b></div>
                 <div class="pv-bar-track"><div class="pv-bar-fill" style="width:86%"></div></div>
@@ -1232,21 +1567,22 @@
             <div class="card-meta">
               <div class="card-name">pcbuilder.ma</div>
               <div class="card-role">Founder · Price Engine &amp; Compatibility</div>
-              <div class="card-links"><span>pcbuilder.ma ↗</span></div>
+              <div class="card-cta-pill"><span>inspect_case_study()</span><span>→</span></div>
             </div>
-          </a>
+          </button>
         </div>
 
         <!-- CARD 2: GEMINI DESKTOP -->
         <div class="hang-unit" style="--wire: 17vh; --mult: 1.24;">
           <div class="hang-wire"></div>
-          <a class="hang-card" href="https://github.com/Omux25/gemini-desktop" target="_blank" rel="noopener">
+          <button class="hang-card" type="button" data-dossier="gemini">
             <div class="card-poster">
+              <div class="poster-sheen"></div>
               <div class="poster-glaze"></div>
               <div class="tape-strip">NO ELECTRON</div>
               <div class="poster-top">
                 <span>02 / NATIVE APP</span>
-                <span class="poster-badge">★ 4 · RUST</span>
+                <span class="poster-badge" id="badge-gemini">★ 4 · RUST</span>
               </div>
 
               <div class="poster-visual">
@@ -1255,7 +1591,7 @@
                 <div class="pv-row"><span>Global Hotkey</span><span class="pv-ok">INSTANT</span></div>
                 <div class="pv-bar-track"><div class="pv-bar-fill" style="width:28%"></div></div>
                 <div style="display:flex; justify-content:space-between; color:#8A92A5; font-size:9.5px;">
-                  <span>RAM FOOTPRINT</span><span>LEAN NATIVE</span>
+                  <span>RAM FOOTPRINT</span><span id="meta-gemini">LEAN NATIVE</span>
                 </div>
               </div>
 
@@ -1267,55 +1603,57 @@
             <div class="card-meta">
               <div class="card-name">gemini-desktop</div>
               <div class="card-role">Rust · Tauri v2 · Svelte 5 · TypeScript</div>
-              <div class="card-links"><span>github / gemini-desktop ↗</span></div>
+              <div class="card-cta-pill"><span>inspect_case_study()</span><span>→</span></div>
             </div>
-          </a>
+          </button>
         </div>
 
         <!-- CARD 3: CTFS & CYBERSECURITY -->
         <div class="hang-unit" style="--wire: 12vh; --mult: 0.94;">
           <div class="hang-wire"></div>
-          <a class="hang-card" href="#contact">
+          <button class="hang-card" type="button" data-dossier="ctf">
             <div class="card-poster">
+              <div class="poster-sheen"></div>
               <div class="poster-glaze"></div>
               <div class="tape-strip">CYBERSEC</div>
               <div class="poster-top">
                 <span>03 / SECURITY</span>
-                <span class="poster-badge">CTF LABS</span>
+                <span class="poster-badge">MINI-CTF LIVE</span>
               </div>
 
               <div class="poster-visual">
-                <div class="pv-row"><span>$ capture</span><span class="pv-ok">flag{break_to_learn}</span></div>
+                <div class="pv-row"><span>$ capture</span><span class="pv-ok">flag{???}</span></div>
                 <div class="pv-row"><span>Focus</span><b>Web Sec · DevSecOps</b></div>
                 <div class="pv-row"><span>Lab Env</span><span>CachyOS · VM Labs</span></div>
                 <div class="pv-bar-track"><div class="pv-bar-fill" style="width:74%"></div></div>
                 <div style="display:flex; justify-content:space-between; color:#8A92A5; font-size:9.5px;">
-                  <span>SPECIALIZATION</span><span>LINUX INTERNALS</span>
+                  <span>INTERACTIVE CHALLENGE</span><span>TRY IN SHELL</span>
                 </div>
               </div>
 
               <div class="poster-bottom">
                 <div class="poster-big">CTFS &amp; LABS</div>
-                <div class="poster-sub">Web security, Linux internals, isolated VM labs, and breaking systems to learn how to harden them.</div>
+                <div class="poster-sub">Web security, Linux internals, isolated VM labs—plus a real mini-CTF hidden inside this site.</div>
               </div>
             </div>
             <div class="card-meta">
               <div class="card-name">Cybersecurity &amp; CTFs</div>
               <div class="card-role">EMSI Specialization · DevSecOps</div>
-              <div class="card-links"><span>run $ ctf_sec ↓</span></div>
+              <div class="card-cta-pill"><span>inspect_and_play_ctf()</span><span>→</span></div>
             </div>
-          </a>
+          </button>
         </div>
 
         <!-- CARD 4: IJOIN -->
         <div class="hang-unit" style="--wire: 19vh; --mult: 1.3;">
           <div class="hang-wire"></div>
-          <a class="hang-card" href="https://github.com/Omux25/ijoin" target="_blank" rel="noopener">
+          <button class="hang-card" type="button" data-dossier="ijoin">
             <div class="card-poster">
+              <div class="poster-sheen"></div>
               <div class="poster-glaze"></div>
               <div class="poster-top">
                 <span>04 / BACKEND</span>
-                <span class="poster-badge">★ 2 · DJANGO 6</span>
+                <span class="poster-badge" id="badge-ijoin">★ 2 · DJANGO 6</span>
               </div>
 
               <div class="poster-visual">
@@ -1324,7 +1662,7 @@
                 <div class="pv-row"><span>Verification</span><span class="pv-ok">Property Tests</span></div>
                 <div class="pv-bar-track"><div class="pv-bar-fill" style="width:92%"></div></div>
                 <div style="display:flex; justify-content:space-between; color:#8A92A5; font-size:9.5px;">
-                  <span>GROUP CARDS</span><span>RBAC + FEED</span>
+                  <span>GROUP CARDS</span><span id="meta-ijoin">RBAC + FEED</span>
                 </div>
               </div>
 
@@ -1336,20 +1674,21 @@
             <div class="card-meta">
               <div class="card-name">ijoin</div>
               <div class="card-role">Django 6 · PostgreSQL · JWT · pytest</div>
-              <div class="card-links"><span>github / ijoin ↗</span></div>
+              <div class="card-cta-pill"><span>inspect_case_study()</span><span>→</span></div>
             </div>
-          </a>
+          </button>
         </div>
 
         <!-- CARD 5: CRAFTED SYMFONY & SYSTEMS -->
         <div class="hang-unit" style="--wire: 13vh; --mult: 1.05;">
           <div class="hang-wire"></div>
-          <a class="hang-card" href="https://github.com/Omux25/crafted-symfony" target="_blank" rel="noopener">
+          <button class="hang-card" type="button" data-dossier="core">
             <div class="card-poster">
+              <div class="poster-sheen"></div>
               <div class="poster-glaze"></div>
               <div class="poster-top">
                 <span>05 / ARCHIVE</span>
-                <span class="poster-badge">SYMFONY · C</span>
+                <span class="poster-badge" id="badge-core">SYMFONY · C</span>
               </div>
 
               <div class="poster-visual">
@@ -1370,16 +1709,17 @@
             <div class="card-meta">
               <div class="card-name">Crafted &amp; Core Builds</div>
               <div class="card-role">Symfony 8 · Vanilla JS · C / C++</div>
-              <div class="card-links"><span>github / Omux25 ↗</span></div>
+              <div class="card-cta-pill"><span>inspect_case_study()</span><span>→</span></div>
             </div>
-          </a>
+          </button>
         </div>
 
         <!-- CARD 6: THE BENCH (CACHYOS + RIG) -->
         <div class="hang-unit" style="--wire: 16vh; --mult: 1.16;">
           <div class="hang-wire"></div>
-          <a class="hang-card" href="#contact">
+          <button class="hang-card" type="button" data-dossier="bench">
             <div class="card-poster">
+              <div class="poster-sheen"></div>
               <div class="poster-glaze"></div>
               <div class="tape-strip">CACHYOS</div>
               <div class="poster-top">
@@ -1405,9 +1745,9 @@
             <div class="card-meta">
               <div class="card-name">The Rig &amp; OS</div>
               <div class="card-role">CachyOS · 7800X3D · RX 9070 XT</div>
-              <div class="card-links"><span>run $ specs ↓</span></div>
+              <div class="card-cta-pill"><span>inspect_bench()</span><span>→</span></div>
             </div>
-          </a>
+          </button>
         </div>
     </div>
   </div>
@@ -1433,17 +1773,21 @@
 
       <div class="term-panel">
         <div class="term-bar">
-          <span>omux@cachyos:~</span>
-          <span>INTERACTIVE SHELL</span>
+          <span id="term-host">omux@cachyos:~</span>
+          <span>TYPE A COMMAND OR CLICK BELOW</span>
         </div>
         <div class="cmd-chips" id="cmd-chips">
-          <button class="cmd-chip active" data-cmd="whoami" type="button">$ whoami</button>
-          <button class="cmd-chip" data-cmd="ctf_sec" type="button">$ ctf_sec</button>
-          <button class="cmd-chip" data-cmd="flagship" type="button">$ flagship</button>
-          <button class="cmd-chip" data-cmd="specs" type="button">$ specs</button>
-          <button class="cmd-chip" data-cmd="stack" type="button">$ stack</button>
+          <button class="cmd-chip" data-cmd="help" type="button">$ help</button>
+          <button class="cmd-chip active" data-cmd="neofetch" type="button">$ neofetch</button>
+          <button class="cmd-chip" data-cmd="ls -la" type="button">$ ls -la</button>
+          <button class="cmd-chip" data-cmd="cat notes/oracle.txt" type="button">$ notes</button>
+          <button class="cmd-chip" data-cmd="ctf" type="button">$ ctf</button>
         </div>
-        <div class="term-out" id="term-out"></div>
+        <div class="term-out" id="term-out" data-lenis-prevent></div>
+        <form class="term-input-row" id="term-form" autocomplete="off">
+          <span class="term-prompt" id="term-prompt">omux@cachyos:~$</span>
+          <input class="term-input" id="term-input" type="text" spellcheck="false" placeholder="type 'help', 'neofetch', 'ls -la', 'ctf'..." aria-label="Interactive terminal command" />
+        </form>
         <div class="term-actions">
           <a class="dev-btn crimson" style="justify-content:center;" href="https://github.com/Omux25" target="_blank" rel="noopener">&gt; github("Omux25") ↗</a>
           <a class="dev-btn ink" style="justify-content:center; border:1px solid rgba(255,255,255,0.16);" href="https://pcbuilder.ma" target="_blank" rel="noopener">&gt; pcbuilder.ma ↗</a>
@@ -1453,9 +1797,67 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v2.7</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v3.0</span>
     </footer>
   </section>
+
+  <!-- BACKDROP + SLIDE-OVER CASE-STUDY DRAWER -->
+  <div class="overlay-backdrop" id="overlay-backdrop"></div>
+
+  <aside class="dossier-drawer" id="dossier-drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <div class="drawer-nav">
+        <button class="icon-btn" id="dr-prev" type="button">← Prev</button>
+        <button class="icon-btn" id="dr-next" type="button">Next →</button>
+      </div>
+      <button class="icon-btn" id="dr-close" type="button">Esc ✕</button>
+    </div>
+    <div class="drawer-body" id="drawer-body" data-lenis-prevent></div>
+    <div class="drawer-foot" id="drawer-foot"></div>
+  </aside>
+
+  <!-- FAST OVERVIEW / RECRUITER QUICK-VIEW MODAL -->
+  <div class="quick-modal" id="quick-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="drawer-head">
+      <span class="mono" style="font-size:12px; color:var(--crimson-glow); font-weight:700;">QUICK_VIEW() // 10-SECOND OVERVIEW</span>
+      <button class="icon-btn" id="quick-close" type="button">Esc ✕</button>
+    </div>
+    <div class="drawer-body" data-lenis-prevent style="padding: 24px 26px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px; margin-bottom:14px;">
+        <div>
+          <h3 class="anton" style="font-size:clamp(1.9rem, 3.2vw, 2.7rem); line-height:0.95; color:#fff;">Salmane El Hjouji <span style="color:var(--crimson-glow);">/ Omux</span></h3>
+          <p style="font-size:14px; color:#A8B0C2; margin-top:6px;">4th Year Engineering @ EMSI Casablanca (Cybersecurity Track) · Born 2005 · Daily-driving CachyOS</p>
+        </div>
+        <div class="intern-note" style="margin:0;">● Open to Cybersecurity / Backend / DevSecOps Internships</div>
+      </div>
+
+      <div class="quick-grid">
+        <button class="quick-item" type="button" data-quick-dossier="pcbuilder">
+          <strong>⚡ pcbuilder.ma (Flagship)</strong>
+          <span>Morocco's independent PC configurator &amp; live MAD price engine. 0% paid rankings, hosted on Oracle Free Tier.</span>
+        </button>
+        <button class="quick-item" type="button" data-quick-dossier="gemini">
+          <strong>🖥️ gemini-desktop (Rust · Tauri v2)</strong>
+          <span>Native desktop client for Google Gemini built with Rust, Tauri v2 &amp; Svelte 5—skipping heavy Electron bloat.</span>
+        </button>
+        <button class="quick-item" type="button" data-quick-dossier="ctf">
+          <strong>🔐 Cybersecurity, CTFs &amp; DevSecOps</strong>
+          <span>Web security, Linux internals, isolated VM labs—plus a real mini-CTF challenge hidden in this site's shell.</span>
+        </button>
+        <button class="quick-item" type="button" data-quick-dossier="ijoin">
+          <strong>👥 ijoin &amp; Backend Systems</strong>
+          <span>Django 6 + Django Ninja + PostgreSQL + property-based pytest suites, Symfony 8 RBAC, and manual-memory C.</span>
+        </button>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:10px; padding-top:14px; border-top:1px solid rgba(255,255,255,0.1);">
+        <a class="dev-btn crimson" href="mailto:salmaneworks@gmail.com">&gt; salmaneworks@gmail.com</a>
+        <a class="dev-btn ink" style="border:1px solid rgba(255,255,255,0.16);" href="https://www.linkedin.com/in/salmaneelhjouji/" target="_blank" rel="noopener">LinkedIn ↗</a>
+        <a class="dev-btn ink" style="border:1px solid rgba(255,255,255,0.16);" href="https://github.com/Omux25" target="_blank" rel="noopener">GitHub / Omux25 ↗</a>
+        <button class="dev-btn ink" id="quick-ctf-btn" type="button" style="border:1px solid rgba(255,87,99,0.5);">Play Mini-CTF →</button>
+      </div>
+    </div>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.min.js"></script>
   <script type="module">
@@ -1527,37 +1929,523 @@
     wireCopy(document.getElementById('copy-discord-btn'), 'omux25', 'discord: omux25');
     wireCopy(document.getElementById('copy-discord-footer'), 'omux25', '> copy_discord("omux25")');
 
-    const cmdResponses = {
-      whoami: `<b>Salmane El Hjouji</b> (online: Omux / omux25)
-Born     : 2005-09-15 · Casablanca, Morocco
-School   : EMSI — 4th Year (Cybersecurity track)
-Discord  : omux25 · Email: salmaneworks@gmail.com`,
-      ctf_sec: `<b>Security &amp; CTF Lab</b>
-• Focus : Web Security, Linux Internals, DevSecOps
-• Setup : Isolated VM labs &amp; CTF challenges on CachyOS
-• Status: Open to Cybersecurity / Backend / DevSecOps internships`,
-      flagship: `<b>pcbuilder.ma</b> — Morocco's independent PC configurator
-• Tracks live MAD pricing across local stores (UltraPC, SetupGame, NextLevel...)
-• Strict lowest-to-highest ranking — 0% sponsored store placements
-• Automated compatibility validation (sockets, clearances, PSU wattage)
-• Production hosted on Oracle Cloud Free Tier (0 MAD/mo)`,
-      specs: `<b>OMUX-RIG-01</b> (daily driver)
-• OS  : CachyOS (Arch-based, performance-tuned)
-• CPU : AMD Ryzen 7 7800X3D (3D V-Cache)
-• GPU : AMD Radeon RX 9070 XT (RDNA 4)
-• RAM : 32GB DDR5`,
-      stack: `<b>Core Toolkit</b>
-• Systems / Native : Rust, Tauri v2, C / C++, Linux Internals
-• Web / Backend    : Django 6, Django Ninja, Symfony 8, Svelte 5, TypeScript, PostgreSQL
-• Infra / Ops      : Oracle Cloud Free Tier, Docker, GitHub Pages`
+    // =========================================================================
+    // 2B. CASE-STUDY DOSSIER DRAWERS, QUICK-VIEW MODAL, HOVER TILT & LIVE GITHUB SYNC
+    // =========================================================================
+    const liveRepos = {};
+
+    const dossiers = {
+      pcbuilder: {
+        idx: '01 / FLAGSHIP PRODUCTION',
+        status: 'LIVE · MOROCCO',
+        title: 'PCBUILDER.MA',
+        lead: 'Morocco’s independent PC configurator and live MAD hardware price comparison engine—built to kill the 15-tab manual hardware hunt.',
+        stats: [
+          { k: 'Pricing Model', v: '0% Sponsored' },
+          { k: 'Infrastructure', v: 'Oracle Free Tier' },
+          { k: 'Monthly Infra', v: '0.00 MAD/mo' }
+        ],
+        friction: 'Building a custom PC in Morocco meant manually checking prices across UltraPC, SetupGame, NextLevel PC, Techspace, and dozens of stores with outdated listings—and guessing whether CPU sockets, RAM, case clearance, and PSU wattage actually matched.',
+        arch: [
+          'Aggregates live component pricing and availability in MAD across Moroccan hardware retailers into a single objective catalog.',
+          'Strict lowest-to-highest ranking with zero paid store placements so builders always see the real cheapest in-stock option.',
+          'Automated compatibility engine validates sockets, memory generations, form factors, physical clearances, and estimated power budgets.',
+          'Tuned to run real production workloads inside Oracle Cloud Always-Free compute limits—lean caching and disciplined queries instead of throwing cloud spend at bloat.'
+        ],
+        stack: ['Live Price Engine', 'Compatibility Validation', 'Oracle Cloud Free Tier', 'Linux & Automation'],
+        links: [
+          { label: '> open("pcbuilder.ma") ↗', href: 'https://pcbuilder.ma', primary: true },
+          { label: 'Read Oracle Free Tier Note in Shell', action: 'cmd:cat notes/oracle.txt' }
+        ]
+      },
+      gemini: {
+        idx: '02 / NATIVE DESKTOP CLIENT',
+        repo: 'gemini-desktop',
+        status: 'RUST · TAURI V2',
+        title: 'GEMINI DESKTOP',
+        lead: 'A fast, lightweight native desktop client for Google Gemini engineered to replace sluggish browser tabs and RAM-hungry Electron wrappers.',
+        stats: [
+          { k: 'Core', v: 'Rust + Tauri v2' },
+          { k: 'Frontend', v: 'Svelte 5 + TS' },
+          { k: 'GitHub Stars', v: '★ 4', dynamicStar: 'gemini-desktop' }
+        ],
+        friction: 'Keeping AI tools buried inside dozens of browser tabs breaks focus, while Electron wrappers routinely burn 400–800MB of RAM just to render a chat UI.',
+        arch: [
+          'Uses Tauri v2 with a Rust native backend and system WebView2 instead of shipping a second Chromium binary.',
+          'Global system hotkeys summon and hide the client instantaneously from any workspace.',
+          'Built with Svelte 5 + TypeScript for snappy UI updates and minimal runtime memory footprint.'
+        ],
+        stack: ['Rust', 'Tauri v2', 'Svelte 5', 'TypeScript', 'WebView2'],
+        links: [
+          { label: '> github("gemini-desktop") ↗', href: 'https://github.com/Omux25/gemini-desktop', primary: true }
+        ]
+      },
+      ctf: {
+        idx: '03 / SECURITY & CTFS',
+        status: 'EMSI CYBERSEC TRACK',
+        title: 'CTFS & SECURITY LABS',
+        lead: 'Specializing in Cybersecurity at EMSI—treating web security, Linux internals, and DevSecOps as hands-on troubleshooting under adversarial rules.',
+        stats: [
+          { k: 'Focus', v: 'WebSec · DevSecOps' },
+          { k: 'Lab Host', v: 'CachyOS + VMs' },
+          { k: 'Site Challenge', v: '1 Hidden Flag' }
+        ],
+        friction: 'Security taught purely on slides misses how real systems actually break—misconfigured auth flows, sloppy input handling, leaked secrets, and kernel/container assumptions.',
+        arch: [
+          'Regular CTF problem-solving across web exploitation, reconnaissance, decoding, and privilege/config auditing.',
+          'Isolated VM labs running on CachyOS to test network services, Linux internals, and hardened backend deployments safely.',
+          'Bonus: There is a real mini-CTF hidden inside this site’s interactive terminal—click below to try cracking it in under a minute.'
+        ],
+        stack: ['Web Security', 'CTF Challenges', 'Linux Internals', 'DevSecOps', 'Isolated VM Labs'],
+        links: [
+          { label: '> launch_mini_ctf() →', action: 'cmd:ctf', primary: true },
+          { label: 'Read CTF Workflow Note', action: 'cmd:cat notes/ctf.txt' }
+        ]
+      },
+      ijoin: {
+        idx: '04 / BACKEND ARCHITECTURE',
+        repo: 'ijoin',
+        status: 'DJANGO 6 · POSTGRES',
+        title: 'IJOIN',
+        lead: 'A community-first social platform built around Group Cards—flipping traditional feeds toward discovering and joining thematic communities.',
+        stats: [
+          { k: 'Backend', v: 'Django 6 + Ninja' },
+          { k: 'Auth & DB', v: 'JWT + PostgreSQL' },
+          { k: 'GitHub Stars', v: '★ 2', dynamicStar: 'ijoin' }
+        ],
+        friction: 'Most social clones stop at CRUD posts and break on real permission edge cases (role transitions, invitation races, membership states).',
+        arch: [
+          'Typed REST API powered by Django 6 and Django Ninja with auto-generated interactive OpenAPI documentation.',
+          'Role-aware membership workflows, group invitations, notifications, and JWT authentication backed by PostgreSQL.',
+          'Property-based test suites with pytest designed to hammer edge cases and verify invariants automatically.'
+        ],
+        stack: ['Python', 'Django 6', 'Django Ninja', 'PostgreSQL', 'JWT', 'pytest'],
+        links: [
+          { label: '> github("ijoin") ↗', href: 'https://github.com/Omux25/ijoin', primary: true }
+        ]
+      },
+      core: {
+        idx: '05 / FULL-STACK TO LOW-LEVEL C',
+        repo: 'crafted-symfony',
+        status: 'SYMFONY 8 · JS · C',
+        title: 'CRAFTED & CORE CS',
+        lead: 'Range across the stack—from Symfony 8 RBAC marketplaces and zero-framework JS dashboards down to manual-memory C data structures.',
+        stats: [
+          { k: 'Marketplace', v: 'Symfony 8 + Twig' },
+          { k: 'Analytics SPA', v: '0-Framework JS' },
+          { k: 'Systems CLI', v: 'C Doubly-Linked' }
+        ],
+        friction: 'Relying only on heavy frameworks hides how routing, state persistence, RBAC, and memory pointers actually work underneath.',
+        arch: [
+          'crafted-symfony: Artisan e-commerce platform with Symfony 8, PostgreSQL, Tailwind CSS, vendor dashboards, and role-based access control.',
+          'techstore-dashboard: Zero-framework backoffice SPA with inventory CRUD, Chart.js analytics, dark mode, and local persistence.',
+          'vehicle-management-system: CLI fleet manager written in C using custom doubly linked lists, file I/O, and explicit manual memory management.'
+        ],
+        stack: ['Symfony 8', 'PHP', 'Vanilla JS', 'Chart.js', 'C / C++', 'PostgreSQL'],
+        links: [
+          { label: '> github("crafted-symfony") ↗', href: 'https://github.com/Omux25/crafted-symfony', primary: true },
+          { label: 'techstore-dashboard ↗', href: 'https://github.com/Omux25/techstore-dashboard' }
+        ]
+      },
+      bench: {
+        idx: '06 / HARDWARE & DAILY ENVIRONMENT',
+        status: 'CACHYOS · RDNA4',
+        title: 'THE DAILY BENCH',
+        lead: 'Performance-tuned Arch-based CachyOS workstation built for snappy Rust/C++ compiles, VM security labs, and smooth gaming frames off the clock.',
+        stats: [
+          { k: 'Processor', v: 'Ryzen 7 7800X3D' },
+          { k: 'Graphics', v: 'Radeon RX 9070 XT' },
+          { k: 'OS & Memory', v: 'CachyOS · 32GB' }
+        ],
+        friction: 'Wasted clock cycles, sluggish compiles, and noisy thermals get in the way of enjoying the craft—hardware and software optimization are the same itch.',
+        arch: [
+          'CachyOS (Arch-based) with performance-tuned kernels and clean Linux workflows for backend dev, Docker, and isolated CTF VM labs.',
+          'AMD Ryzen 7 7800X3D (3D V-Cache) + Radeon RX 9070 XT + 32GB DDR5—fast local builds by day, high-refresh gaming at night.',
+          'Production side stays just as lean: Oracle Cloud Free Tier for pcbuilder.ma and pure static GitHub Pages for this portfolio.'
+        ],
+        stack: ['CachyOS', 'Ryzen 7 7800X3D', 'RX 9070 XT', '32GB DDR5', 'Oracle Free Tier', 'Docker'],
+        links: [
+          { label: '> run("neofetch") →', action: 'cmd:neofetch', primary: true },
+          { label: 'Visit pcbuilder.ma ↗', href: 'https://pcbuilder.ma' }
+        ]
+      }
     };
-    const termOut = document.getElementById('term-out');
-    function showCmd(key) {
-      termOut.innerHTML = cmdResponses[key];
-      document.querySelectorAll('.cmd-chip').forEach((c) => c.classList.toggle('active', c.dataset.cmd === key));
+
+    const dossierKeys = Object.keys(dossiers);
+    let activeDossierIdx = 0;
+
+    const backdrop = document.getElementById('overlay-backdrop');
+    const drawer = document.getElementById('dossier-drawer');
+    const drawerBody = document.getElementById('drawer-body');
+    const drawerFoot = document.getElementById('drawer-foot');
+    const quickModal = document.getElementById('quick-modal');
+
+    function closeAllOverlays() {
+      backdrop.classList.remove('open');
+      drawer.classList.remove('open');
+      drawer.setAttribute('aria-hidden', 'true');
+      quickModal.classList.remove('open');
+      quickModal.setAttribute('aria-hidden', 'true');
+      lenis.start();
     }
-    showCmd('whoami');
-    document.querySelectorAll('.cmd-chip').forEach((c) => c.addEventListener('click', () => showCmd(c.dataset.cmd)));
+
+    function openDossier(key) {
+      const idx = dossierKeys.indexOf(key);
+      if (idx === -1) return;
+      activeDossierIdx = idx;
+      const d = dossiers[key];
+      const gh = d.repo ? liveRepos[d.repo] : null;
+
+      quickModal.classList.remove('open');
+      quickModal.setAttribute('aria-hidden', 'true');
+
+      const liveNote = gh ? `<span>LIVE GITHUB: ★ ${gh.stars} · updated ${gh.ago}</span>` : `<span>${d.status}</span>`;
+      const statsHtml = d.stats.map((s) => {
+        const val = (s.dynamicStar && liveRepos[s.dynamicStar]) ? `★ ${liveRepos[s.dynamicStar].stars}` : s.v;
+        return `<div class="dr-stat"><small>${s.k}</small><strong>${val}</strong></div>`;
+      }).join('');
+
+      drawerBody.innerHTML = `
+        <div class="dr-eyebrow"><span>${d.idx}</span>${liveNote}</div>
+        <h3 class="dr-title">${d.title}</h3>
+        <p class="dr-lead">${d.lead}</p>
+        <div class="dr-stats">${statsHtml}</div>
+        <div class="dr-block">
+          <h4>01 // The Friction</h4>
+          <p>${d.friction}</p>
+        </div>
+        <div class="dr-block">
+          <h4>02 // Engineering &amp; Decisions</h4>
+          <ul>${d.arch.map((item) => `<li>${item}</li>`).join('')}</ul>
+        </div>
+        <div class="dr-block">
+          <h4>03 // Toolkit</h4>
+          <div class="beat-pills" style="margin-top:4px;">${d.stack.map((t) => `<span class="beat-pill">${t}</span>`).join('')}</div>
+        </div>
+      `;
+
+      drawerFoot.innerHTML = d.links.map((lk) => {
+        const cls = lk.primary ? 'dev-btn crimson' : 'dev-btn ink';
+        const border = lk.primary ? '' : 'border:1px solid rgba(255,255,255,0.16);';
+        if (lk.href) {
+          return `<a class="${cls}" style="${border}" href="${lk.href}" target="_blank" rel="noopener">${lk.label}</a>`;
+        }
+        return `<button class="${cls}" style="${border}" type="button" data-drawer-action="${lk.action}">${lk.label}</button>`;
+      }).join('');
+
+      drawerFoot.querySelectorAll('[data-drawer-action]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const act = btn.dataset.drawerAction;
+          if (act.startsWith('cmd:')) {
+            const cmd = act.slice(4);
+            closeAllOverlays();
+            lenis.scrollTo(document.getElementById('contact'), { lerp: 0.09 });
+            setTimeout(() => {
+              runShellCommand(cmd);
+              document.getElementById('term-input').focus({ preventScroll: true });
+            }, 350);
+          }
+        });
+      });
+
+      backdrop.classList.add('open');
+      drawer.classList.add('open');
+      drawer.setAttribute('aria-hidden', 'false');
+      drawerBody.scrollTop = 0;
+      lenis.stop();
+    }
+
+    function openQuickView() {
+      drawer.classList.remove('open');
+      drawer.setAttribute('aria-hidden', 'true');
+      backdrop.classList.add('open');
+      quickModal.classList.add('open');
+      quickModal.setAttribute('aria-hidden', 'false');
+      lenis.stop();
+    }
+
+    document.querySelectorAll('[data-dossier]').forEach((card) => {
+      card.addEventListener('click', () => openDossier(card.dataset.dossier));
+    });
+    document.querySelectorAll('[data-quick-dossier]').forEach((btn) => {
+      btn.addEventListener('click', () => openDossier(btn.dataset.quickDossier));
+    });
+    document.getElementById('open-quick-btn').addEventListener('click', openQuickView);
+    document.getElementById('quick-close').addEventListener('click', closeAllOverlays);
+    document.getElementById('dr-close').addEventListener('click', closeAllOverlays);
+    backdrop.addEventListener('click', closeAllOverlays);
+    document.getElementById('dr-prev').addEventListener('click', () => {
+      openDossier(dossierKeys[(activeDossierIdx - 1 + dossierKeys.length) % dossierKeys.length]);
+    });
+    document.getElementById('dr-next').addEventListener('click', () => {
+      openDossier(dossierKeys[(activeDossierIdx + 1) % dossierKeys.length]);
+    });
+    document.getElementById('quick-ctf-btn').addEventListener('click', () => {
+      closeAllOverlays();
+      lenis.scrollTo(document.getElementById('contact'), { lerp: 0.09 });
+      setTimeout(() => {
+        runShellCommand('ctf');
+        document.getElementById('term-input').focus({ preventScroll: true });
+      }, 380);
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeAllOverlays();
+      if (drawer.classList.contains('open')) {
+        if (e.key === 'ArrowRight') document.getElementById('dr-next').click();
+        if (e.key === 'ArrowLeft') document.getElementById('dr-prev').click();
+      }
+    });
+
+    // Hover-only 3D tilt + specular sheen (ONLY touches the single hovered card — 0 FPS cost while scrolling!)
+    document.querySelectorAll('.hang-card').forEach((card) => {
+      const poster = card.querySelector('.card-poster');
+      if (!poster) return;
+      card.addEventListener('mousemove', (e) => {
+        const r = poster.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width;
+        const py = (e.clientY - r.top) / r.height;
+        const rx = (0.5 - py) * 9;
+        const ry = (px - 0.5) * 9;
+        poster.style.setProperty('--gx', (px * 100).toFixed(1) + '%');
+        poster.style.setProperty('--gy', (py * 100).toFixed(1) + '%');
+        poster.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translate3d(0, -6px, 0)`;
+      }, { passive: true });
+      card.addEventListener('mouseleave', () => {
+        poster.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) translate3d(0, 0, 0)';
+      });
+    });
+
+    // Live GitHub public API hydration (silent fallback if offline/rate-limited)
+    function timeAgo(iso) {
+      const days = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86400000));
+      if (days === 0) return 'today';
+      if (days < 30) return `${days}d ago`;
+      const mo = Math.floor(days / 30);
+      return mo < 12 ? `${mo}mo ago` : `${Math.floor(mo / 12)}y ago`;
+    }
+    fetch('https://api.github.com/users/Omux25/repos?per_page=20&sort=updated')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((repos) => {
+        if (!Array.isArray(repos)) return;
+        repos.forEach((r) => {
+          liveRepos[r.name] = { stars: r.stargazers_count || 0, lang: r.language || '', ago: timeAgo(r.pushed_at) };
+        });
+        if (liveRepos['gemini-desktop']) {
+          const g = liveRepos['gemini-desktop'];
+          const b = document.getElementById('badge-gemini');
+          const m = document.getElementById('meta-gemini');
+          if (b) b.textContent = `★ ${g.stars} · RUST`;
+          if (m) m.textContent = `PUSHED ${g.ago.toUpperCase()}`;
+        }
+        if (liveRepos['ijoin']) {
+          const j = liveRepos['ijoin'];
+          const b = document.getElementById('badge-ijoin');
+          const m = document.getElementById('meta-ijoin');
+          if (b) b.textContent = `★ ${j.stars} · DJANGO 6`;
+          if (m) m.textContent = `PUSHED ${j.ago.toUpperCase()}`;
+        }
+      })
+      .catch(() => {});
+
+    // =========================================================================
+    // 2C. REAL INTERACTIVE CACHYOS TERMINAL + BUILT-IN MINI-CTF ENGINE
+    // =========================================================================
+    const termOut = document.getElementById('term-out');
+    const termForm = document.getElementById('term-form');
+    const termInput = document.getElementById('term-input');
+    const termPrompt = document.getElementById('term-prompt');
+    const termHost = document.getElementById('term-host');
+    const cmdHistory = [];
+    let histIdx = -1;
+    let ctfSolved = false;
+
+    const VFS = {
+      'README.md': `<b>OMUX // SALMANE EL HJOUJI</b>
+4th Year Engineering @ EMSI Casablanca (Cybersecurity Track)
+Flagship : https://pcbuilder.ma (Oracle Cloud Free Tier · 0 MAD/mo)
+Daily OS : CachyOS on Ryzen 7 7800X3D + RX 9070 XT + 32GB DDR5
+Tip      : Try 'neofetch', 'ls -la', 'cat notes/oracle.txt', or 'ctf'.`,
+      'notes/oracle.txt': `<b>[NOTE] Running pcbuilder.ma for 0 MAD/mo on Oracle Free Tier</b>
+1. Always-Free ARM compute gives real headroom if you don't waste it on bloated stacks.
+2. Cache store catalog snapshots aggressively instead of hammering live scrapes per user request.
+3. Keep compatibility validation deterministic & fast in-memory (sockets, RAM, clearances, PSU wattage).
+4. Zero sponsored rankings = zero ad scripts, faster pages, real trust from Moroccan builders.`,
+      'notes/ctf.txt': `<b>[NOTE] How I approach CTFs & Security Labs</b>
+• Recon first: read everything—headers, source comments, hidden dotfiles, error messages.
+• Test assumptions in isolated VM labs on CachyOS before jumping to conclusions.
+• Every bug you exploit in a CTF makes you write cleaner auth & validation in Django/Symfony/Rust.`,
+      '.hint': `<span class="ok">[CTF CLUE]</span> Nice—you checked hidden files!
+Next step: inspect <b>flag.enc</b> with <b>cat flag.enc</b>, then decode it right here using:
+  <b>base64 -d flag.enc</b>
+Once decoded, run <b>submit &lt;flag&gt;</b> to unlock root mode.`,
+      'flag.enc': `ZmxhZ3tjYWNoeW9zXzBtYWRfYnVpbGRlcn0=`
+    };
+
+    const REAL_FLAG = 'flag{cachyos_0mad_builder}';
+
+    function appendTerm(html) {
+      termOut.innerHTML += (termOut.innerHTML ? '\n' : '') + html;
+      termOut.scrollTop = termOut.scrollHeight;
+    }
+
+    function runShellCommand(raw) {
+      const cmd = raw.trim();
+      if (!cmd) return;
+      cmdHistory.unshift(cmd);
+      histIdx = -1;
+
+      const prefix = ctfSolved ? 'root@cachyos:~#' : 'omux@cachyos:~$';
+      appendTerm(`<span class="cmd-echo">${prefix} ${cmd.replace(/</g, '&lt;')}</span>`);
+
+      const parts = cmd.split(/\s+/);
+      const bin = parts[0].toLowerCase();
+      const arg = parts.slice(1).join(' ');
+
+      if (bin === 'clear') {
+        termOut.innerHTML = '';
+        return;
+      }
+      if (bin === 'help') {
+        appendTerm(`<b>Available Commands</b>
+  neofetch            Hardware, OS &amp; stack readout
+  whoami              Identity &amp; contact dossier
+  ls / ls -la         Explore virtual filesystem &amp; notes
+  cat &lt;file&gt;          Read README.md or notes/oracle.txt
+  ctf                 Start the built-in mini-CTF challenge
+  base64 -d &lt;arg&gt;     Decode a base64 string or file
+  submit &lt;flag&gt;       Submit a captured CTF flag
+  projects / contact  Quick links &amp; socials
+  clear               Clear terminal output`);
+        return;
+      }
+      if (bin === 'neofetch') {
+        appendTerm(`<b>   /\\</b>         <b>omux@cachyos</b>
+<b>  /  \\</b>        -------------------------
+<b> / /\\ \\</b>       <b>OS</b>      : CachyOS (Arch-based)
+<b>/ ____ \\</b>      <b>Host</b>    : OMUX-RIG-01 (Casablanca)
+<b>\\/    \\/</b>      <b>CPU</b>     : AMD Ryzen 7 7800X3D
+              <b>GPU</b>     : AMD Radeon RX 9070 XT (RDNA 4)
+              <b>Memory</b>  : 32GB DDR5
+              <b>Cloud</b>   : Oracle Free Tier (0 MAD/mo)
+              <b>School</b>  : EMSI · 4th Year (Cybersecurity)
+              <b>Build</b>   : pcbuilder.ma · Rust · Django 6`);
+        return;
+      }
+      if (bin === 'whoami') {
+        appendTerm(ctfSolved
+          ? `<span class="ok">root (verified problem solver)</span> — Salmane El Hjouji / Omux · Casablanca, MA`
+          : `<b>Salmane El Hjouji</b> (Omux / omux25) · Born 2005-09-15 · EMSI 4th Year (Cybersecurity)
+Open to Cybersecurity, Backend &amp; DevSecOps internships.`);
+        return;
+      }
+      if (bin === 'ls') {
+        if (arg.includes('-a') || arg.includes('-la') || arg.includes('-al')) {
+          appendTerm(`drwxr-xr-x  notes/
+-rw-r--r--  README.md
+-rw-r--r--  <b>.hint</b>
+-rw-------  <b>flag.enc</b>`);
+        } else {
+          appendTerm(`README.md   notes/   flag.enc  <span class="dim">(try 'ls -la' to see hidden files)</span>`);
+        }
+        return;
+      }
+      if (bin === 'cat') {
+        if (!arg) {
+          appendTerm(`<span class="dim">usage: cat README.md | cat notes/oracle.txt | cat notes/ctf.txt | cat .hint</span>`);
+        } else if (VFS[arg]) {
+          appendTerm(VFS[arg]);
+        } else {
+          appendTerm(`cat: ${arg.replace(/</g, '&lt;')}: No such file (try <b>ls -la</b> or <b>cat notes/oracle.txt</b>)`);
+        }
+        return;
+      }
+      if (bin === 'ctf') {
+        appendTerm(`<b>[MINI-CTF // CAPTURE THE FLAG]</b>
+Objective: Recover the hidden <b>flag{...}</b> stored on this machine and verify it with <b>submit &lt;flag&gt;</b>.
+Start with basic Linux recon: try <b>ls -la</b>.`);
+        return;
+      }
+      if (bin === 'base64' || bin === 'decode') {
+        const target = parts[parts.length - 1];
+        const payload = VFS[target] || target;
+        try {
+          const decoded = atob(payload.trim());
+          appendTerm(`<span class="ok">${decoded.replace(/</g, '&lt;')}</span>`);
+        } catch (err) {
+          appendTerm(`decode error: provide a valid base64 string or filename (e.g. <b>base64 -d flag.enc</b>)`);
+        }
+        return;
+      }
+      if (bin === 'submit') {
+        if (arg.trim() === REAL_FLAG) {
+          ctfSolved = true;
+          termPrompt.textContent = 'root@cachyos:~#';
+          termPrompt.classList.add('root');
+          termHost.textContent = 'root@cachyos:~ [CTF SOLVED]';
+          appendTerm(`<span class="ok">╔══════════════════════════════════════╗
+║   ROOT ACCESS GRANTED · GG, SOLVER!  ║
+╚══════════════════════════════════════╝</span>
+Flag verified: <span class="ok">${REAL_FLAG}</span>
+If you enjoyed poking around, say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`);
+        } else {
+          appendTerm(`<b>[DENIED]</b> Incorrect flag. Hint: run <b>ls -la</b> then <b>cat .hint</b>.`);
+        }
+        return;
+      }
+      if (bin === 'projects') {
+        appendTerm(`<b>Featured Builds</b> (click any card above to open its full case-study drawer):
+• pcbuilder.ma       — Moroccan PC configurator &amp; live MAD price engine
+• gemini-desktop     — Rust + Tauri v2 + Svelte 5 native desktop client
+• ijoin              — Django 6 + Django Ninja + Postgres + property tests
+• crafted-symfony    — Symfony 8 RBAC artisan marketplace`);
+        return;
+      }
+      if (bin === 'contact') {
+        appendTerm(`<b>Direct Channels</b>
+• Email    : salmaneworks@gmail.com
+• LinkedIn : linkedin.com/in/salmaneelhjouji
+• GitHub   : github.com/Omux25
+• Discord  : omux25`);
+        return;
+      }
+      appendTerm(`zsh: command not found: ${bin.replace(/</g, '&lt;')} — type <b>help</b> to see available commands.`);
+    }
+
+    // Boot terminal with crisp neofetch
+    runShellCommand('neofetch');
+
+    document.querySelectorAll('.cmd-chip').forEach((c) => {
+      c.addEventListener('click', () => {
+        document.querySelectorAll('.cmd-chip').forEach((x) => x.classList.remove('active'));
+        c.classList.add('active');
+        runShellCommand(c.dataset.cmd);
+      });
+    });
+
+    termForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = termInput.value;
+      termInput.value = '';
+      runShellCommand(val);
+    });
+
+    termInput.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' && cmdHistory.length) {
+        e.preventDefault();
+        histIdx = Math.min(cmdHistory.length - 1, histIdx + 1);
+        termInput.value = cmdHistory[histIdx];
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        histIdx = Math.max(-1, histIdx - 1);
+        termInput.value = histIdx === -1 ? '' : cmdHistory[histIdx];
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        const cur = termInput.value.trim();
+        const cmds = ['help', 'neofetch', 'whoami', 'ls -la', 'cat notes/oracle.txt', 'cat notes/ctf.txt', 'cat .hint', 'base64 -d flag.enc', 'ctf', 'projects', 'contact', 'clear'];
+        const match = cmds.find((x) => x.startsWith(cur));
+        if (match) termInput.value = match;
+      }
+    });
 
     // =========================================================================
     // 3. THREE.JS 3D WEBGL WORLD (SCULPTED ARTIFACTS — ZERO Z-FIGHTING!)
