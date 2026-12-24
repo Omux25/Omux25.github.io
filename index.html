@@ -857,8 +857,8 @@
       pointer-events: none;
     }
 
-    #board-layer::after {
-      content: "";
+    /* Real rail element (not a pseudo) so it can physically un-spaghettify out of the black hole */
+    #board-rail {
       position: absolute;
       top: 64px;
       left: 0;
@@ -868,6 +868,15 @@
       z-index: 10;
       pointer-events: none;
     }
+
+    /* Live-DOM emergence: wall is drawn by the WebGL white-hole shader until it is exactly flat bone-white */
+    #board-layer.bh-emerging {
+      background: transparent;
+      pointer-events: none;
+    }
+    #board-layer.bh-emerging::before { opacity: 0; }
+    .sg-w { display: inline-block; }
+    .sg-piece { transform-origin: 50% 50%; }
 
     #board-track {
       display: flex;
@@ -899,7 +908,7 @@
       #board-layer::before {
         height: 48px;
       }
-      #board-layer::after {
+      #board-rail {
         top: 48px;
       }
       #board-track {
@@ -2742,6 +2751,7 @@
   <section id="board" aria-hidden="true"></section>
 
   <div id="board-layer">
+    <div id="board-rail" class="sg-piece" aria-hidden="true"></div>
     <div id="board-track">
         <div class="board-intro">
           <h2>BUILDS, LABS<span>&amp; THE BENCH.</span></h2>
@@ -3053,7 +3063,7 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v6.3</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v6.5</span>
     </footer>
   </section>
 
@@ -5618,9 +5628,6 @@ ${nextNote}`;
     const voxelDummy = new THREE.Object3D();
     let blackHoleMesh = null, blackHoleMat = null;
     let rtScene = null, spagPostScene = null, spagPostCam = null, spagPostMat = null;
-    let boardSnapCanvas = null, boardSnapCtx = null, boardSnapTex = null;
-    let boardSnapFullCanvas = null, boardSnapFullCtx = null, boardSnapFullTex = null;
-    let usingFullSnap = false;
     let tunnelRings = [], stars;
     let pulseInstRed = null, pulseInstWhite = null, pulseDataRed = [], pulseDataWhite = [];
     const pulseDummy = new THREE.Object3D();
@@ -6511,7 +6518,8 @@ ${nextNote}`;
       //    a pixel-exact 1:1 snapshot of #board out of curved spacetime — ZERO red CSS
       //    circles, ZERO separated lines, film-grade even when paused on ANY frame!
       // =========================================================================
-      // Lean 16-bit HDR single-sample RenderTarget (samples: 0 eliminates the 118MB MSAA HDR resolve stall on Mesa/Wayland while preserving exact linear->sRGB parity!)
+      // 16-bit HDR RenderTarget with the SAME 4x MSAA as the antialiased canvas -> the switch into the warp pass at
+      // exitP = 0.005 is invisible (identical edges, identical linear->sRGB brightness).
       const rtW = Math.max(1, Math.round(window.innerWidth * renderer.getPixelRatio()));
       const rtH = Math.max(1, Math.round(window.innerHeight * renderer.getPixelRatio()));
       const glCtx = renderer.getContext();
@@ -6521,41 +6529,22 @@ ${nextNote}`;
         magFilter: THREE.LinearFilter,
         format: THREE.RGBAFormat,
         type: canHalfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType,
-        samples: 0
+        samples: isSoftwareWebGL ? 0 : 2
       });
-
-      boardSnapCanvas = document.createElement('canvas');
-      boardSnapCanvas.width = 1280;
-      boardSnapCanvas.height = 720;
-      boardSnapCtx = boardSnapCanvas.getContext('2d');
-      boardSnapTex = new THREE.CanvasTexture(boardSnapCanvas);
-      boardSnapTex.generateMipmaps = false;
-      boardSnapTex.minFilter = THREE.LinearFilter;
-      boardSnapTex.magFilter = THREE.LinearFilter;
-      boardSnapTex.wrapS = THREE.ClampToEdgeWrapping;
-      boardSnapTex.wrapT = THREE.ClampToEdgeWrapping;
-
-      boardSnapFullCanvas = document.createElement('canvas');
-      boardSnapFullCanvas.width = 1280;
-      boardSnapFullCanvas.height = 720;
-      boardSnapFullCtx = boardSnapFullCanvas.getContext('2d');
-      boardSnapFullTex = new THREE.CanvasTexture(boardSnapFullCanvas);
-      boardSnapFullTex.generateMipmaps = false;
-      boardSnapFullTex.minFilter = THREE.LinearFilter;
-      boardSnapFullTex.magFilter = THREE.LinearFilter;
-      boardSnapFullTex.wrapS = THREE.ClampToEdgeWrapping;
-      boardSnapFullTex.wrapT = THREE.ClampToEdgeWrapping;
 
       spagPostCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
       spagPostScene = new THREE.Scene();
+      // Phase 1: spaghettifies the LIVE rendered 3D scene into the singularity.
+      // Phase 2: a procedural white hole (exact #F5F4F0) opens from the centre; the REAL DOM gallery streams out of it on top.
+      // No pre-rendered image of the page is ever used, so there is no switch point and no blurry text.
       spagPostMat = new THREE.ShaderMaterial({
         depthTest: false,
         depthWrite: false,
         uniforms: {
           tTunnel: { value: rtScene.texture },
-          tBoard:  { value: boardSnapTex },
           uExit:   { value: 0 },
           uTime:   { value: 0 },
+          uFront:  { value: -1 },
           uAspect: { value: window.innerWidth / Math.max(1, window.innerHeight) }
         },
         vertexShader: `
@@ -6567,11 +6556,13 @@ ${nextNote}`;
         `,
         fragmentShader: `
           uniform sampler2D tTunnel;
-          uniform sampler2D tBoard;
           uniform float uExit;
           uniform float uTime;
+          uniform float uFront;
           uniform float uAspect;
           varying vec2 vUv;
+
+          const vec3 BONE = vec3(0.960784, 0.956863, 0.941176);
 
           float hash21(vec2 p) {
             p = fract(p * vec2(127.1, 311.7));
@@ -6597,7 +6588,6 @@ ${nextNote}`;
             return v;
           }
 
-          // Exact IEC 61966-2-1 linear -> sRGB encoding so rtScene (linear HDR) matches direct-to-screen render BIT-FOR-BIT (ZERO light shift at exitP=0.005!)
           vec3 linToSrgb(vec3 lin) {
             vec3 c = max(lin, vec3(0.0));
             vec3 lo = c * 12.92;
@@ -6613,15 +6603,9 @@ ${nextNote}`;
             return mix(vec3(0.031, 0.035, 0.051), col, fx * fy);
           }
 
-          vec3 sampleBoard(vec2 uv) {
-            vec2 c = clamp(uv, 0.001, 0.999);
-            return texture2D(tBoard, c).rgb;
-          }
-
           void main() {
-            // Fast-path exact lock once un-spaghettification completes (1 texture fetch, 0 trig/noise!)
-            if (uExit >= 0.93) {
-              gl_FragColor = vec4(texture2D(tBoard, vUv).rgb, 1.0);
+            if (uExit >= 0.92) {
+              gl_FragColor = vec4(BONE, 1.0);
               return;
             }
 
@@ -6631,22 +6615,19 @@ ${nextNote}`;
             float ang = atan(pa.y, pa.x);
 
             float inP  = smoothstep(0.00, 0.54, uExit);
-            float outP = smoothstep(0.40, 0.91, uExit);
+            float outP = smoothstep(0.38, 0.90, uExit);
             float pull = inP * inP;
-            float invOut = max(0.0, 1.0 - outP);
+            float invOut = 1.0 - outP;
             float unwarp = invOut * invOut;
 
             float turb = fbm2(vec2(cos(ang * 2.0) * 1.4 + uTime * 0.35, sin(ang * 2.0) * 1.4 + r * 3.6 - uTime * 0.65));
 
-            // Compute organic spacetime frontier FIRST so invisible phases are branch-skipped (2.5x faster GPU!)
-            float maxDiag = length(vec2(0.5 * uAspect, 0.5)) + 0.25;
-            float front = mix(-0.14, maxDiag + 0.24, outP * sqrt(max(0.0001, outP))) + (turb - 0.5) * 0.20 * unwarp;
-            float softness = 0.14 + 0.20 * unwarp;
-            float boardMask = (outP > 0.001)
-              ? (1.0 - smoothstep(front - softness, front + softness, r)) * smoothstep(0.0, 0.16, outP)
-              : 0.0;
+            // White-hole frontier (radius driven from JS so the DOM pieces always stay inside it)
+            float softness = 0.10 + 0.16 * unwarp;
+            float fr = uFront + (turb - 0.5) * 0.18 * unwarp;
+            float boardMask = 1.0 - smoothstep(fr - softness, fr, r);
 
-            // --- 1) SPAGHETTIFIED 3D TUNNEL + VOXEL OMUX (skipped completely once folded under #board!) ---
+            // --- 1) SPAGHETTIFIED LIVE 3D SCENE ---
             vec3 colIn = vec3(0.031, 0.035, 0.051);
             if (boardMask < 0.998) {
               float rStretchIn = r + pull * 0.72 * pow(max(r, 0.002), 0.36);
@@ -6673,45 +6654,34 @@ ${nextNote}`;
               colIn += crimsonHot * eRing * 1.32;
             }
 
-            // --- 2) UN-SPAGHETTIFYING #BOARD GALLERY (skipped completely during Phase 1!) ---
-            vec3 colOut = vec3(0.961, 0.957, 0.941);
-            if (boardMask > 0.002) {
-              float rStretchOut = mix(r, pow(max(r, 0.002), 0.36) * 1.18, unwarp);
-              float swirlOut = unwarp * 3.9 / (r + 0.24);
-              vec2 dirOut = vec2(cos(ang + swirlOut), sin(ang + swirlOut));
-              vec2 baseOut = vec2(dirOut.x / uAspect, dirOut.y);
-              if (unwarp < 0.015) {
-                colOut = sampleBoard(vec2(0.5) + baseOut * rStretchOut);
-              } else {
-                float dispOut = unwarp * 0.018 / (r + 0.35);
-                colOut = vec3(
-                  sampleBoard(vec2(0.5) + baseOut * (rStretchOut * (1.0 - dispOut))).r,
-                  sampleBoard(vec2(0.5) + baseOut * rStretchOut).g,
-                  sampleBoard(vec2(0.5) + baseOut * (rStretchOut * (1.0 + dispOut))).b
-                );
-              }
+            // --- 2) PROCEDURAL WHITE HOLE: bone-white with fading curved-spacetime shear filaments ---
+            vec3 colOut = BONE;
+            if (boardMask > 0.002 && unwarp > 0.0005) {
+              float sw = ang - 2.6 * unwarp / (r + 0.20) + uTime * 0.22;
+              vec2 q = vec2(cos(sw), sin(sw)) * (1.6 + r * 4.2) + vec2(r * 5.0 - uTime * 0.35, uTime * 0.1);
+              float fil = smoothstep(0.46, 0.86, fbm2(q));
+              float nearFront = 1.0 - smoothstep(0.0, 0.55, max(0.0, fr - r));
+              colOut -= vec3(0.05, 0.17, 0.16) * fil * unwarp * (0.35 + 0.65 * nearFront);
             }
 
             vec3 finalCol = mix(colIn, colOut, boardMask);
 
-            // Soft organic crimson plasma shear along the folding spacetime frontier
+            // Crimson plasma shear riding the frontier
             if (outP > 0.002 && outP < 0.998) {
-              float seamWave = max(0.0, sin(clamp(outP, 0.0, 1.0) * 3.14159));
-              float seamGlow = exp(-abs(r - front) * 9.5) * seamWave * (0.55 + turb * 0.85);
+              float seamWave = max(0.0, sin(outP * 3.14159));
+              float seamGlow = exp(-abs(r - (fr - softness * 0.5)) * 9.0) * seamWave * (0.55 + turb * 0.85);
               vec3 seamCol = mix(vec3(0.88, 0.14, 0.22), vec3(1.0, 0.85, 0.88), clamp(seamGlow * 0.75, 0.0, 1.0));
-              finalCol += seamCol * seamGlow * 0.82;
+              finalCol += seamCol * seamGlow * 0.80;
             }
 
-            // Subtle gravitational core luminance bloom right at inversion midpoint
+            // Light burst at the inversion point (black hole -> white hole)
             if (uExit > 0.32 && uExit < 0.64) {
               float cb = max(0.0, sin(smoothstep(0.32, 0.64, uExit) * 3.14159));
               finalCol += vec3(1.0, 0.72, 0.76) * exp(-r * 5.5) * cb * cb * 0.72;
             }
 
-            float lockExact = smoothstep(0.87, 0.93, uExit);
-            finalCol = mix(finalCol, texture2D(tBoard, vUv).rgb, lockExact);
-
-            gl_FragColor = vec4(finalCol, 1.0);
+            finalCol = mix(finalCol, BONE, smoothstep(0.86, 0.92, uExit));
+            gl_FragColor = vec4(clamp(finalCol, 0.0, 1.0), 1.0);
           }
         `
       });
@@ -6729,432 +6699,168 @@ ${nextNote}`;
     const boardTrack = document.getElementById('board-track');
     const boardIntroEl = boardTrack ? boardTrack.querySelector('.board-intro') : null;
 
-    // Paint a pixel-exact 1:1 snapshot of #board-layer (bone-white wall + crimson top rail + BUILDS, LABS & THE BENCH. + rail clamps)
-    // once on measure/resize so our GLSL spacetime shader un-spaghettifies the ACTUAL gallery layout seamlessly with 0ms scroll CPU!
-    function renderBoardSnapshot() {
-      if (!boardSnapCanvas || !boardSnapCtx || !boardSnapTex) return;
-      const vw = Math.max(320, window.innerWidth);
-      const vh = Math.max(240, window.innerHeight);
-      const s = Math.min(1.25, 1920 / vw);
-      const cw = Math.round(vw * s);
-      const ch = Math.round(vh * s);
-      const resized = (boardSnapCanvas.width !== cw || boardSnapCanvas.height !== ch);
-      if (resized) {
-        boardSnapCanvas.width = cw;
-        boardSnapCanvas.height = ch;
-      }
-      const ctx = boardSnapCtx;
-      ctx.setTransform(s, 0, 0, s, 0, 0);
+    // =========================================================================
+    // LIVE-DOM UN-SPAGHETTIFICATION (replaces the old pre-rendered snapshot)
+    // Every word of the intro, the rail and each visible hanging card is a real DOM piece.
+    // Each piece streams out of the white hole along a spiral, stretched along its radial
+    // direction and squeezed across it (true tidal stretching), and relaxes to identity
+    // exactly when it reaches its slot. At rest the transform is removed entirely, so the
+    // text is the native, crisp DOM - nothing to swap, nothing to pop.
+    // =========================================================================
+    const emergePieces = [];
+    let emergeMeasured = false;
+    let lastEmergeExit = -1;
 
-      // 1) Bone-white gallery wall (#F5F4F0 — bit-for-bit identical to #board-layer!)
-      ctx.fillStyle = '#F5F4F0';
-      ctx.fillRect(0, 0, vw, vh);
-
-      // 2) Exact architectural top rail bar (matches #board-layer::after at y=64px desktop / 48px mobile)
-      const railY = vw <= 760 ? 48 : 64;
-      const railGrad = ctx.createLinearGradient(0, 0, vw, 0);
-      railGrad.addColorStop(0, '#0A0B0F');
-      railGrad.addColorStop(0.30, '#E6323E');
-      railGrad.addColorStop(1, '#0A0B0F');
-      ctx.fillStyle = railGrad;
-      ctx.fillRect(0, railY, vw, 4);
-
-      // 3) Subtle steel rail clamps riveted along the track bar
-      for (let i = 0; i < cardRigs.length; i++) {
-        const cx = cardRigs[i].left + cardRigs[i].width * 0.5;
-        if (cx > -20 && cx < vw + 20) {
-          ctx.fillStyle = '#0A0B0F';
-          ctx.fillRect(cx - 8, railY, 16, 9);
-          ctx.strokeStyle = '#E6323E';
-          ctx.lineWidth = 1.5;
-          ctx.strokeRect(cx - 8, railY, 16, 9);
-        }
-      }
-
-      // 4) Exact .board-intro editorial typography measured relative to #board-layer so handoff has ZERO 1px jump!
+    function buildEmergePieces() {
+      const addPiece = (el, kind, swirl, lag) => {
+        if (!el) return;
+        el.classList.add('sg-piece');
+        emergePieces.push({ el, kind, swirl, lag, rig: null, active: false, cx: 0, cy: 0, rho: 0, ang: 0, lastE: -1, hidden: false });
+      };
+      // Cohesive editorial intro block (preserves exact 2-line two-tone "BUILDS, LABS / & THE BENCH." with zero word-soup!)
       if (boardIntroEl) {
-        const prevLayerTf = boardLayer.style.transform;
-        boardLayer.style.transform = 'translate3d(0, 0, 0)';
-        const layerRect = boardLayer.getBoundingClientRect();
-        const h2El = boardIntroEl.querySelector('h2');
-        const pEl = boardIntroEl.querySelector('p');
-        const hintEl = boardIntroEl.querySelector('.board-hint');
-
-        if (h2El) {
-          const r = h2El.getBoundingClientRect();
-          const spanEl = h2El.querySelector('span');
-          const sr = spanEl ? spanEl.getBoundingClientRect() : null;
-          const hs = getComputedStyle(h2El);
-          const fSize = parseFloat(hs.fontSize) || 72;
-          const lh = parseFloat(hs.lineHeight) || fSize * 0.93;
-          const x = r.left - layerRect.left;
-          const line1MidY = (r.top - layerRect.top) + (sr ? (sr.top - r.top) * 0.5 : lh * 0.5);
-          const line2MidY = sr ? (sr.top - layerRect.top) + sr.height * 0.5 : (r.top - layerRect.top) + lh * 1.5;
-          ctx.font = `400 ${fSize}px "Anton", Impact, sans-serif`;
-          ctx.textBaseline = 'middle';
-          ctx.textAlign = 'left';
-          ctx.fillStyle = '#0A0B0F';
-          ctx.fillText('BUILDS, LABS', x, line1MidY);
-          ctx.fillStyle = '#E6323E';
-          ctx.fillText('& THE BENCH.', x, line2MidY);
-        }
-
-        if (pEl) {
-          const r = pEl.getBoundingClientRect();
-          const ps = getComputedStyle(pEl);
-          const pSize = parseFloat(ps.fontSize) || 16;
-          const pLh = parseFloat(ps.lineHeight) || pSize * 1.62;
-          const x = r.left - layerRect.left;
-          let ly = r.top - layerRect.top;
-          ctx.font = `400 ${pSize}px "Space Grotesk", sans-serif`;
-          ctx.fillStyle = '#4B5060';
-          ctx.textBaseline = 'top';
-          const words = pEl.textContent.trim().split(/\s+/);
-          let line = '';
-          const maxW = Math.max(180, r.width);
-          for (let w = 0; w < words.length; w++) {
-            const test = line ? line + ' ' + words[w] : words[w];
-            if (ctx.measureText(test).width > maxW && line) {
-              ctx.fillText(line, x, ly);
-              line = words[w];
-              ly += pLh;
-            } else {
-              line = test;
-            }
-          }
-          if (line) ctx.fillText(line, x, ly);
-        }
-
-        if (hintEl) {
-          const r = hintEl.getBoundingClientRect();
-          const hts = getComputedStyle(hintEl);
-          const htSize = parseFloat(hts.fontSize) || 12;
-          ctx.font = `700 ${htSize}px "JetBrains Mono", monospace`;
-          ctx.fillStyle = '#E6323E';
-          ctx.textBaseline = 'top';
-          ctx.fillText(hintEl.textContent.trim(), r.left - layerRect.left, r.top - layerRect.top);
-        }
-
-        boardLayer.style.transform = prevLayerTf;
+        addPiece(boardIntroEl, 'block', 0.34, 0.02);
       }
-
-      if (resized) {
-        if (boardSnapTex) boardSnapTex.dispose();
-        boardSnapTex = new THREE.CanvasTexture(boardSnapCanvas);
-        boardSnapTex.generateMipmaps = false;
-        boardSnapTex.minFilter = THREE.LinearFilter;
-        boardSnapTex.magFilter = THREE.LinearFilter;
-        boardSnapTex.wrapS = THREE.ClampToEdgeWrapping;
-        boardSnapTex.wrapT = THREE.ClampToEdgeWrapping;
-      }
-      boardSnapTex.needsUpdate = true;
-
-      // 5) Paint pixel-exact FULL gallery snapshot (wall + title + ALL visible hanging cards 01..03) onto boardSnapFullCanvas!
-      //    Used when scrolling BACK UP from #board so the cards stay right on their wires and get physically sucked into
-      //    the Crimson Black Hole instead of popping/disappearing!
-      if (boardSnapFullCanvas && boardSnapFullCtx && boardSnapFullTex) {
-        if (resized) {
-          boardSnapFullCanvas.width = cw;
-          boardSnapFullCanvas.height = ch;
-        }
-        const fc = boardSnapFullCtx;
-        fc.setTransform(1, 0, 0, 1, 0, 0);
-        fc.drawImage(boardSnapCanvas, 0, 0);
-        fc.setTransform(s, 0, 0, s, 0, 0);
-
-        const roundPath = (x, y, w, h, rad) => {
-          const r = Math.min(rad, w * 0.5, h * 0.5);
-          fc.beginPath();
-          fc.moveTo(x + r, y);
-          fc.lineTo(x + w - r, y);
-          fc.quadraticCurveTo(x + w, y, x + w, y + r);
-          fc.lineTo(x + w, y + h - r);
-          fc.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-          fc.lineTo(x + r, y + h);
-          fc.quadraticCurveTo(x, y + h, x, y + h - r);
-          fc.lineTo(x, y + r);
-          fc.quadraticCurveTo(x, y, x + r, y);
-          fc.closePath();
-        };
-
-        const drawWrapped = (text, x, y, maxW, lh, maxLines) => {
-          const words = String(text || '').trim().split(/\s+/);
-          let line = '';
-          let ly = y;
-          let count = 0;
-          for (let w = 0; w < words.length; w++) {
-            const test = line ? line + ' ' + words[w] : words[w];
-            if (fc.measureText(test).width > maxW && line) {
-              fc.fillText(line, x, ly);
-              line = words[w];
-              ly += lh;
-              count++;
-              if (maxLines && count >= maxLines) return;
-            } else {
-              line = test;
-            }
-          }
-          if (line) fc.fillText(line, x, ly);
-        };
-
-        const prevLayerTf = boardLayer.style.transform;
-        const prevTrackTf = boardTrack.style.transform;
-        boardLayer.style.transform = 'translate3d(0, 0, 0)';
-        boardTrack.style.transform = 'translate3d(0, 0, 0)';
-        const layerRect = boardLayer.getBoundingClientRect();
-
-        for (let i = 0; i < cardRigs.length; i++) {
-          const rigObj = cardRigs[i];
-          if (rigObj.left > vw + 40) continue;
-          const prevRigTf = rigObj.rig ? rigObj.rig.style.transform : '';
-          const prevCardTf = rigObj.card ? rigObj.card.style.transform : '';
-          if (rigObj.rig) rigObj.rig.style.transform = '';
-          if (rigObj.card) rigObj.card.style.transform = '';
-
-          const posterEl = rigObj.poster;
-          if (posterEl) {
-            const pr = posterEl.getBoundingClientRect();
-            const px = pr.left - layerRect.left;
-            const py = pr.top - layerRect.top;
-            const pw = pr.width;
-            const ph = pr.height;
-            const cx = px + pw * 0.5;
-
-            // a) Crimson hanging wire from steel rail down to poster clasp
-            fc.fillStyle = '#E6323E';
-            fc.fillRect(cx - 1.25, railY + 4, 2.5, Math.max(0, py - (railY + 4)));
-
-            // b) Rounded obsidian poster card + crimson top-left diagonal glaze + dark border
-            fc.save();
-            roundPath(px, py, pw, ph, 12);
-            fc.fillStyle = '#0D0F16';
-            fc.fill();
-            fc.clip();
-
-            const glaze = fc.createLinearGradient(px, py, px + pw * 0.72, py + ph * 0.85);
-            glaze.addColorStop(0, 'rgba(230, 50, 62, 0.16)');
-            glaze.addColorStop(1, 'rgba(10, 11, 15, 0.10)');
-            fc.fillStyle = glaze;
-            fc.fillRect(px, py, pw, ph);
-
-            // c) Top-right diagonal tape strip (if present)
-            const tapeEl = posterEl.querySelector('.tape-strip');
-            if (tapeEl) {
-              fc.save();
-              fc.translate(px + pw - 22, py + 24);
-              fc.rotate(38 * Math.PI / 180);
-              fc.fillStyle = '#F5F4F0';
-              fc.fillRect(-77, -11, 154, 22);
-              fc.fillStyle = '#E6323E';
-              fc.fillRect(-77, -11, 154, 1.5);
-              fc.fillRect(-77, 9.5, 154, 1.5);
-              fc.font = '400 12px "Anton", Impact, sans-serif';
-              fc.fillStyle = '#0A0B0F';
-              fc.textAlign = 'center';
-              fc.textBaseline = 'middle';
-              fc.fillText(tapeEl.textContent.trim(), 0, 0.5);
-              fc.restore();
-            }
-
-            // d) Poster top header & badge
-            const topEl = posterEl.querySelector('.poster-top');
-            if (topEl) {
-              const spans = topEl.querySelectorAll('span');
-              const tSize = parseFloat(getComputedStyle(topEl).fontSize) || 12;
-              fc.font = `700 ${tSize}px "JetBrains Mono", monospace`;
-              fc.textBaseline = 'middle';
-              fc.textAlign = 'left';
-              if (spans[0]) {
-                const sr = spans[0].getBoundingClientRect();
-                fc.fillStyle = 'rgba(255, 255, 255, 0.85)';
-                fc.fillText(spans[0].textContent.trim(), sr.left - layerRect.left, sr.top - layerRect.top + sr.height * 0.5);
-              }
-              if (spans[1]) {
-                const br = spans[1].getBoundingClientRect();
-                const bx = br.left - layerRect.left;
-                const by = br.top - layerRect.top;
-                roundPath(bx, by, br.width, br.height, 4);
-                fc.fillStyle = 'rgba(230, 50, 62, 0.22)';
-                fc.fill();
-                fc.strokeStyle = 'rgba(255, 87, 99, 0.45)';
-                fc.lineWidth = 1;
-                fc.stroke();
-                fc.fillStyle = '#FFD5D8';
-                fc.fillText(spans[1].textContent.trim(), bx + 8, by + br.height * 0.5);
-              }
-            }
-
-            // e) Mini-UI .poster-visual telemetry box
-            const visEl = posterEl.querySelector('.poster-visual');
-            if (visEl) {
-              const vr = visEl.getBoundingClientRect();
-              const vx = vr.left - layerRect.left;
-              const vy = vr.top - layerRect.top;
-              roundPath(vx, vy, vr.width, vr.height, 8);
-              fc.fillStyle = 'rgba(6, 7, 11, 0.78)';
-              fc.fill();
-              fc.strokeStyle = 'rgba(255, 255, 255, 0.11)';
-              fc.lineWidth = 1;
-              fc.stroke();
-
-              const vSize = parseFloat(getComputedStyle(visEl).fontSize) || 11;
-              const rows = visEl.querySelectorAll('.pv-row');
-              for (let rIdx = 0; rIdx < rows.length; rIdx++) {
-                const rr = rows[rIdx].getBoundingClientRect();
-                const rx = rr.left - layerRect.left;
-                const ry = rr.top - layerRect.top;
-                roundPath(rx, ry, rr.width, rr.height, 5);
-                fc.fillStyle = 'rgba(255, 255, 255, 0.04)';
-                fc.fill();
-                const kids = rows[rIdx].children;
-                const midY = ry + rr.height * 0.5;
-                fc.textBaseline = 'middle';
-                if (kids[0]) {
-                  fc.font = `400 ${vSize}px "JetBrains Mono", monospace`;
-                  fc.textAlign = 'left';
-                  fc.fillStyle = '#DCE2EE';
-                  fc.fillText(kids[0].textContent.trim(), rx + 10, midY);
-                }
-                if (kids[1]) {
-                  const isOk = kids[1].classList.contains('pv-ok');
-                  const isBold = kids[1].tagName === 'B';
-                  fc.font = `${isOk || isBold ? 700 : 400} ${vSize}px "JetBrains Mono", monospace`;
-                  fc.textAlign = 'right';
-                  fc.fillStyle = isOk ? '#34D399' : (isBold ? '#FF5763' : '#DCE2EE');
-                  fc.fillText(kids[1].textContent.trim(), rx + rr.width - 10, midY);
-                }
-              }
-
-              const barTrack = visEl.querySelector('.pv-bar-track');
-              if (barTrack) {
-                const tr = barTrack.getBoundingClientRect();
-                const tx = tr.left - layerRect.left;
-                const ty = tr.top - layerRect.top;
-                roundPath(tx, ty, tr.width, tr.height, 3);
-                fc.fillStyle = 'rgba(255, 255, 255, 0.08)';
-                fc.fill();
-                const barFill = barTrack.querySelector('.pv-bar-fill');
-                const pct = barFill ? (parseFloat(barFill.style.width) || 60) / 100 : 0.6;
-                const fw = Math.max(4, tr.width * pct);
-                roundPath(tx, ty, fw, tr.height, 3);
-                const bg = fc.createLinearGradient(tx, ty, tx + fw, ty);
-                bg.addColorStop(0, '#E6323E');
-                bg.addColorStop(1, '#FF8A65');
-                fc.fillStyle = bg;
-                fc.fill();
-              }
-
-              const capRow = visEl.lastElementChild;
-              if (capRow && !capRow.classList.contains('pv-bar-track') && capRow.children.length >= 2) {
-                const cr = capRow.getBoundingClientRect();
-                const midY = cr.top - layerRect.top + cr.height * 0.5;
-                fc.font = '400 9.5px "JetBrains Mono", monospace';
-                fc.fillStyle = '#8A92A5';
-                fc.textBaseline = 'middle';
-                fc.textAlign = 'left';
-                fc.fillText(capRow.children[0].textContent.trim(), cr.left - layerRect.left, midY);
-                fc.textAlign = 'right';
-                fc.fillText(capRow.children[1].textContent.trim(), cr.right - layerRect.left, midY);
-              }
-            }
-
-            // f) Poster big Anton title & subtitle
-            const bigEl = posterEl.querySelector('.poster-big');
-            if (bigEl) {
-              const br = bigEl.getBoundingClientRect();
-              const bSize = parseFloat(getComputedStyle(bigEl).fontSize) || 34;
-              fc.font = `400 ${bSize}px "Anton", Impact, sans-serif`;
-              fc.fillStyle = '#FFFFFF';
-              fc.textAlign = 'left';
-              fc.textBaseline = 'middle';
-              fc.fillText(bigEl.textContent.trim(), br.left - layerRect.left, br.top - layerRect.top + br.height * 0.5);
-            }
-            const subEl = posterEl.querySelector('.poster-sub');
-            if (subEl) {
-              const sr = subEl.getBoundingClientRect();
-              const sCs = getComputedStyle(subEl);
-              const sSize = parseFloat(sCs.fontSize) || 13;
-              const sLh = parseFloat(sCs.lineHeight) || sSize * 1.45;
-              fc.font = `400 ${sSize}px "Space Grotesk", sans-serif`;
-              fc.fillStyle = '#C9CFDD';
-              fc.textAlign = 'left';
-              fc.textBaseline = 'top';
-              drawWrapped(subEl.textContent, sr.left - layerRect.left, sr.top - layerRect.top, Math.max(120, sr.width), sLh, 4);
-            }
-
-            fc.restore();
-
-            // Poster outer border
-            roundPath(px, py, pw, ph, 12);
-            fc.strokeStyle = '#0A0B0F';
-            fc.lineWidth = 2;
-            fc.stroke();
-
-            // g) Riveted metallic clasp on top edge of poster
-            roundPath(cx - 11, py - 6, 22, 12, 3);
-            fc.fillStyle = '#0A0B0F';
-            fc.fill();
-            fc.strokeStyle = '#E6323E';
-            fc.lineWidth = 2;
-            fc.stroke();
-
-            // h) Below-card metadata (.card-name, .card-role, .card-cta-pill)
-            const nameEl = rigObj.card ? rigObj.card.querySelector('.card-name') : null;
-            if (nameEl) {
-              const nr = nameEl.getBoundingClientRect();
-              const nSize = parseFloat(getComputedStyle(nameEl).fontSize) || 20;
-              fc.font = `800 ${nSize}px "Archivo", sans-serif`;
-              fc.fillStyle = '#0A0B0F';
-              fc.textAlign = 'left';
-              fc.textBaseline = 'top';
-              fc.fillText(nameEl.textContent.trim(), nr.left - layerRect.left, nr.top - layerRect.top);
-            }
-            const roleEl = rigObj.card ? rigObj.card.querySelector('.card-role') : null;
-            if (roleEl) {
-              const rr = roleEl.getBoundingClientRect();
-              const rSize = parseFloat(getComputedStyle(roleEl).fontSize) || 14;
-              fc.font = `400 ${rSize}px "Space Grotesk", sans-serif`;
-              fc.fillStyle = '#4B5060';
-              fc.textAlign = 'left';
-              fc.textBaseline = 'top';
-              fc.fillText(roleEl.textContent.trim(), rr.left - layerRect.left, rr.top - layerRect.top);
-            }
-            const ctaEl = rigObj.card ? rigObj.card.querySelector('.card-cta-pill') : null;
-            if (ctaEl) {
-              const cr = ctaEl.getBoundingClientRect();
-              const cSize = parseFloat(getComputedStyle(ctaEl).fontSize) || 12;
-              fc.font = `700 ${cSize}px "JetBrains Mono", monospace`;
-              fc.fillStyle = '#E6323E';
-              fc.textAlign = 'left';
-              fc.textBaseline = 'top';
-              const ctaText = Array.from(ctaEl.children).map((k) => k.textContent.trim()).join(' ');
-              fc.fillText(ctaText || ctaEl.textContent.trim(), cr.left - layerRect.left, cr.top - layerRect.top);
-            }
-          }
-
-          if (rigObj.rig) rigObj.rig.style.transform = prevRigTf;
-          if (rigObj.card) rigObj.card.style.transform = prevCardTf;
-        }
-
-        boardLayer.style.transform = prevLayerTf;
-        boardTrack.style.transform = prevTrackTf;
-
-        if (resized) {
-          if (boardSnapFullTex) boardSnapFullTex.dispose();
-          boardSnapFullTex = new THREE.CanvasTexture(boardSnapFullCanvas);
-          boardSnapFullTex.generateMipmaps = false;
-          boardSnapFullTex.minFilter = THREE.LinearFilter;
-          boardSnapFullTex.magFilter = THREE.LinearFilter;
-          boardSnapFullTex.wrapS = THREE.ClampToEdgeWrapping;
-          boardSnapFullTex.wrapT = THREE.ClampToEdgeWrapping;
-        }
-        boardSnapFullTex.needsUpdate = true;
-      }
-
-      if (spagPostMat) {
-        spagPostMat.uniforms.tBoard.value = (usingFullSnap && boardSnapFullTex) ? boardSnapFullTex : boardSnapTex;
-      }
+      // Architectural top rail expands cleanly in place along top:64px (never floats across Card 01!)
+      addPiece(document.getElementById('board-rail'), 'rail', 0, 0.14);
+      // Mobile HUD fades cleanly in place at the bottom (no warped tilting!)
+      addPiece(boardLayer.querySelector('.board-rail-hud'), 'hud', 0, 0.24);
+      cardRigs.forEach((r, idx) => {
+        addPiece(r.el, 'card', 0.32, Math.min(0.18, idx * 0.055));
+        emergePieces[emergePieces.length - 1].rig = r;
+      });
     }
+
+    function measureEmergence() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const ox = vw * 0.5;
+      const oy = vh * 0.5;
+      const prevLayerTf = boardLayer.style.transform;
+      const prevTrackTf = boardTrack.style.transform;
+      boardLayer.style.transform = 'translate3d(0, 0, 0)';
+      boardTrack.style.transform = 'translate3d(0, 0, 0)';
+      for (let i = 0; i < emergePieces.length; i++) emergePieces[i].el.style.transform = '';
+
+      for (let i = 0; i < emergePieces.length; i++) {
+        const pc = emergePieces[i];
+        const rc = pc.el.getBoundingClientRect();
+        const onScreen = pc.kind === 'rail' || pc.kind === 'hud'
+          ? true
+          : (rc.width > 0 || rc.height > 0) && rc.left < vw && rc.right > 0;
+        pc.active = onScreen;
+        if (pc.rig) pc.rig.emergent = onScreen;
+        if (!onScreen) continue;
+        pc.cx = rc.left + rc.width * 0.5;
+        pc.cy = rc.top + rc.height * 0.5;
+        const dx = pc.cx - ox;
+        const dy = pc.cy - oy;
+        pc.rho = Math.hypot(dx, dy);
+        pc.ang = pc.rho > 1 ? Math.atan2(dy, dx) : -Math.PI * 0.5;
+        pc.lastE = -1;
+      }
+
+      // Emergent cards live on the rail and stream out of the white hole; off-screen cards drop as you glide right.
+      cardRigs.forEach((r) => {
+        if (r.emergent) {
+          r.dropped = true;
+          r.dropY = 0;
+          r.dropVel = 0;
+          if (r.rig) {
+            r.rig.style.opacity = '1';
+            if (!r.hovered && Math.abs(r.swing) < 0.01) { r.rig.style.transform = ''; r.lastRigStr = ''; }
+          }
+        }
+      });
+
+      boardLayer.style.transform = prevLayerTf;
+      boardTrack.style.transform = prevTrackTf;
+      emergeMeasured = true;
+      lastEmergeExit = -1;
+    }
+
+    // Shared white-hole frontier (height units), identical to the shader's uFront / softness
+    function whiteHoleFront(exitP, aspect) {
+      const x = clamp((exitP - 0.38) / 0.52, 0, 1);
+      const outP = x * x * (3 - 2 * x);
+      const unwarp = (1 - outP) * (1 - outP);
+      const maxDiagN = Math.hypot(0.5 * aspect, 0.5) + 0.25;
+      const front = -0.12 + (maxDiagN + 0.42) * Math.pow(outP, 1.25);
+      const solid = front - (0.10 + 0.16 * unwarp) - 0.09 * unwarp;
+      return { front, solid };
+    }
+
+    function updateEmergence(exitP, solidPx, forceRest) {
+      if (!emergeMeasured) return;
+      const vw = metrics.vw;
+      const vh = metrics.vh;
+      const ox = vw * 0.5;
+      const oy = vh * 0.5;
+      const goingDown = exitP > lastEmergeExit;
+      // Synchronized outward emergence window (exitP 0.48 -> 0.89): stays inside the white core, zero card collisions!
+      const rawWave = clamp((exitP - 0.48) / 0.41, 0, 1);
+      for (let i = 0; i < emergePieces.length; i++) {
+        const pc = emergePieces[i];
+        if (!pc.active) continue;
+        let e = forceRest ? 1 : clamp((rawWave - pc.lag) / Math.max(0.15, 1 - pc.lag), 0, 1);
+        e = Math.round(e * 2000) / 2000;
+        if (e === pc.lastE) continue;
+        const prevE = pc.lastE;
+        pc.lastE = e;
+        const st = pc.el.style;
+
+        if (e <= 0) {
+          if (!pc.hidden) { st.visibility = 'hidden'; pc.hidden = true; }
+          continue;
+        }
+        if (pc.hidden) { st.visibility = ''; pc.hidden = false; }
+
+        if (e >= 1) {
+          st.transform = '';
+          st.opacity = '';
+          // A card that just finished streaming out catches on its rail clasp and swings cleanly
+          if (pc.rig && goingDown && prevE >= 0 && prevE < 1 && !forceRest) {
+            const r = pc.rig;
+            r.swingVel += (i % 2 === 0 ? -1 : 1) * 26;
+            r.sleeping = false;
+            r.wakeAt = 0;
+          }
+          continue;
+        }
+
+        // Architectural rail: draws cleanly outward from center along top:64px (never crosses Card 01!)
+        if (pc.kind === 'rail') {
+          const ease = 1 - Math.pow(1 - e, 3);
+          st.transform = `scaleX(${ease.toFixed(4)})`;
+          st.opacity = Math.min(1, e * 2.2).toFixed(3);
+          continue;
+        }
+
+        // Mobile rail HUD: clean fade-in at bottom without tilt distortion
+        if (pc.kind === 'hud') {
+          st.transform = '';
+          st.opacity = (e * e * (3 - 2 * e)).toFixed(3);
+          continue;
+        }
+
+        // Smooth sculptural tidal emergence: elements glide out along non-crossing radial arcs!
+        const u = 1 - e;
+        const easeOut = 1 - u * u * u;
+        const beta = pc.ang + pc.swirl * Math.pow(u, 1.7);
+        const g = 0.24 + 0.76 * easeOut;
+        const sr = g * (1 + 0.62 * Math.pow(u, 1.55));
+        const sp = g / (1 + 0.30 * Math.pow(u, 1.45));
+        const rhoNow = pc.rho * (0.22 + 0.78 * easeOut);
+        const tx = ox + rhoNow * Math.cos(beta) - pc.cx;
+        const ty = oy + rhoNow * Math.sin(beta) - pc.cy;
+        const spin = (beta - pc.ang) * 0.72 - beta;
+        st.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${beta.toFixed(4)}rad) scale(${sr.toFixed(4)}, ${sp.toFixed(4)}) rotate(${spin.toFixed(4)}rad)`;
+        const op = Math.min(1, e / 0.24);
+        st.opacity = (op * op * (3 - 2 * op)).toFixed(3);
+      }
+      lastEmergeExit = exitP;
+    }
+
     const contactEl = document.getElementById('contact');
     const portalLayer = document.getElementById('portal-layer');
     const portalCanvas = document.getElementById('portal-canvas');
@@ -7289,6 +6995,9 @@ ${nextNote}`;
     let lastBoardY = -99999;
     let lastBoardTrackStr = '';
     let lastExitClip = '';
+    let lastEmergingState = null;
+    let emFrontN = -1;
+    let emSolidN = -1;
     let lastVoxelState = -1;
     let lastHudCard = -1;
     let prevRailX = 0;
@@ -7328,6 +7037,15 @@ ${nextNote}`;
     }));
 
     function stowCardAboveRail(r) {
+      if (r.emergent) {
+        r.dropped = true;
+        r.dropY = 0; r.dropVel = 0; r.swing = 0; r.swingVel = 0;
+        r.tiltX = 0; r.tiltY = 0; r.hoverPush = 0; r.hovered = false; r.sleeping = true;
+        r.lastRigStr = ''; r.lastCardStr = '';
+        if (r.rig) { r.rig.classList.remove('is-active'); r.rig.style.transform = ''; r.rig.style.opacity = '1'; }
+        if (r.card) r.card.style.transform = '';
+        return;
+      }
       r.dropped = false;
       r.dropY = -(window.innerHeight || 900) * 0.92;
       r.dropVel = 0;
@@ -7384,6 +7102,7 @@ ${nextNote}`;
     }
 
     cardRigs.forEach(stowCardAboveRail);
+    buildEmergePieces();
 
     // Connect desktop pointer hover directly into the unified hanging rig:
     // horizontal cursor nudges the ENTIRE wire+clasp+card pendulum; 3D tilt hinges right off the top clasp (zero detach!)
@@ -7475,7 +7194,7 @@ ${nextNote}`;
         cardRigs[i].width = cardRigs[i].el.offsetWidth;
         cardRigs[i].wireH = cardRigs[i].wire ? cardRigs[i].wire.offsetHeight : 90;
       }
-      renderBoardSnapshot();
+      measureEmergence();
 
       boardTrack.style.transform = prevTransform;
       portalState.lastT = prevT;
@@ -7607,47 +7326,33 @@ ${nextNote}`;
         }
       }
 
-      // 3) ZERO-HITCH GPU-PREWARMED HANDOFF FROM SPACETIME WARP -> LIVE #board-layer + 1-BY-1 DROPPING CARDS!
-      // At exitP > 0.70 (while 3D rendering is ALREADY paused), silently pre-paint #board-layer behind #world-canvas (zIndex: 0 < 1)
-      // so zero rasterization or texture upload hitch occurs when zIndex flips cleanly to 25 at exitP >= 0.935!
-      const prewarmBoard = exitP > 0.70 && exitP <= 0.935 && contactRelTop > -2;
-      const showBoard = exitP > 0.935 && contactRelTop > -2;
-      if (!showBoard) {
-        if (prewarmBoard) {
-          if (boardHidden || boardLayer.style.zIndex !== '0') {
-            boardLayer.style.zIndex = '0';
-            boardLayer.style.pointerEvents = 'none';
-            boardLayer.style.opacity = '1';
-            boardLayer.style.visibility = 'visible';
-            if (lastBoardY !== 0) {
-              boardLayer.style.transform = 'translate3d(0, 0px, 0)';
-              lastBoardY = 0;
-            }
-            boardHidden = false;
-          }
-        } else if (!boardHidden) {
+      // 3) WHITE HOLE -> LIVE GALLERY. The real DOM streams out of the white hole (no snapshot, no swap).
+      //    exitP 0.38..0.92: #board-layer is transparent and sits over the WebGL white hole.
+      //    exitP >= 0.92  : the shader is exactly flat #F5F4F0, so the opaque wall switches on invisibly.
+      const wh = whiteHoleFront(exitP, vw / Math.max(1, vh));
+      emFrontN = wh.front;
+      emSolidN = wh.solid;
+      const showBoard = exitP >= 0.92 && contactRelTop > -2;
+      const emerging = !showBoard && exitP > 0.40 && contactRelTop > -2;
+      const boardVisibleNow = showBoard || emerging;
+      if (!boardVisibleNow) {
+        if (!boardHidden) {
           boardLayer.style.visibility = 'hidden';
-          boardLayer.style.opacity = '0';
-          boardLayer.style.zIndex = '25';
-          boardLayer.style.pointerEvents = '';
           boardHidden = true;
           filtRailVel = 0;
+          lastEmergeExit = -1;
         }
-        // Reset 1-by-1 drop state ONLY once fully swallowed inside the black hole (exitP <= 0.36, boardMask === 0!)
-        // While scrolling back up through exitP 0.935..0.37, cards stay on boardSnapFullTex and get sucked right into Gargantua!
-        if (exitP <= 0.36 && (boardEntered || usingFullSnap)) {
+        // Fully swallowed: reset the rail state so the next plunge plays fresh
+        if (exitP <= 0.36 && boardEntered) {
           boardEntered = false;
-          usingFullSnap = false;
           boardLayer.classList.remove('board-entered');
           cardRigs.forEach(stowCardAboveRail);
-          if (spagPostMat && boardSnapTex) spagPostMat.uniforms.tBoard.value = boardSnapTex;
         }
       } else {
-        if (boardHidden || boardLayer.style.zIndex !== '25') {
-          boardLayer.style.zIndex = '25';
-          boardLayer.style.pointerEvents = '';
+        if (boardHidden) {
           boardLayer.style.visibility = 'visible';
           boardLayer.style.opacity = '1';
+          boardLayer.style.zIndex = '25';
           boardHidden = false;
           prevRailX = -clamp((sy - metrics.boardTop) / metrics.boardRange, 0, 1) * metrics.maxSlide;
           filtRailVel = 0;
@@ -7655,15 +7360,16 @@ ${nextNote}`;
             boardEntered = true;
             boardLayer.classList.add('board-entered');
             revealAllCardsImmediate();
-            if (!usingFullSnap && spagPostMat && boardSnapFullTex) {
-              usingFullSnap = true;
-              spagPostMat.uniforms.tBoard.value = boardSnapFullTex;
-            }
           }
         }
 
-        // Instant 100% opaque swap once spagPostMat has locked flat to tBoard (exitP >= 0.935) -> ZERO double-vision ghosting & ZERO translucent cards!
-        boardLayer.style.opacity = '1';
+        if (emerging !== lastEmergingState) {
+          boardLayer.classList.toggle('bh-emerging', emerging);
+          lastEmergingState = emerging;
+        }
+        if (Math.abs(exitP - lastEmergeExit) > 0.00005 || lastEmergeExit < 0) {
+          updateEmergence(exitP, emSolidN * vh, showBoard);
+        }
 
         let boardY = 0;
         if (contactRelTop < vh) {
@@ -7703,8 +7409,8 @@ ${nextNote}`;
           }
         }
 
-        // Drop Cards 01..03 one-by-one from the top steel rail at 100% full opacity!
-        if (exitP >= 0.935) {
+        // Off-screen cards (04..06) still drop one-by-one from the rail as you glide right
+        if (showBoard) {
           if (!boardEntered) {
             boardEntered = true;
             boardLayer.classList.add('board-entered');
@@ -7719,12 +7425,6 @@ ${nextNote}`;
               waveSlot++;
             }
           }
-        }
-
-        // Switch spaghettification texture to boardSnapFullTex once Card 01 is visibly on screen so scrolling back UP sucks the ACTUAL cards into the black hole!
-        if (!usingFullSnap && boardEntered && cardRigs.length && cardRigs[0].dropped && Math.abs(cardRigs[0].dropY) < 160) {
-          usingFullSnap = true;
-          if (spagPostMat && boardSnapFullTex) spagPostMat.uniforms.tBoard.value = boardSnapFullTex;
         }
 
         // Pure single-layer #board-track scroll; individual unified rigs wake ONLY on 1-by-1 drop, hover, or drawer switch!
@@ -7811,8 +7511,8 @@ ${nextNote}`;
       // 3B) UV BLACKLIGHT FLASHLIGHT BEAM (0% CPU when OFF or cursor still!)
       if (uvActive) drawUvBeam(false);
 
-      // 4) SCOPED THEME INVERSION — flips to light right as bone-white spacetime reaches the top header!
-      const inBoard = exitP >= 0.84 && contactRelTop > 56;
+      // 4) SCOPED THEME INVERSION — flips to dark ink right as bone-white portal reaches the top bar!
+      const inBoard = exitP >= 0.66 && contactRelTop > 56;
       const inContact = contactRelTop <= 56;
       const inDarkTunnel = p > 0.09 && !inBoard && !inContact;
       const wantDark = inDarkTunnel || inContact;
@@ -7823,7 +7523,7 @@ ${nextNote}`;
       }
 
       // 5) THREE.JS FLIGHT — pauses immediately at exitP >= 0.95 (0% GPU while cards drop & glide!)
-      const webglVisible = exitP < 0.95;
+      const webglVisible = exitP < 0.93;
       const webglActive = !!(renderer && !overlayOpen && webglVisible);
 
       // Temp live FPS HUD (`test fps`)
@@ -8087,12 +7787,15 @@ ${nextNote}`;
         // Direct render normally (0% extra cost); route through lean 16-bit HDR GLSL spacetime warp ONLY during 0.005 < exitP < 0.95!
         // Stop re-rendering the 3D scene completely once exitP > 0.65 (colIn is fully folded under #board -> 85% less GPU load during un-spaghettification!)
         if (exitP > 0.005 && rtScene && spagPostScene && spagPostMat) {
-          if (exitP <= 0.65) {
+          // Stop rendering the 3D scene as soon as the white hole fully covers the screen
+          const halfDiagN = Math.hypot(0.5 * metrics.vw / Math.max(1, metrics.vh), 0.5);
+          if (emSolidN < halfDiagN + 0.05) {
             renderer.setRenderTarget(rtScene);
             renderer.render(scene, camera);
           }
           renderer.setRenderTarget(null);
           spagPostMat.uniforms.uExit.value = exitP;
+          spagPostMat.uniforms.uFront.value = emFrontN;
           spagPostMat.uniforms.uTime.value = elapsed;
           renderer.render(spagPostScene, spagPostCam);
         } else {
