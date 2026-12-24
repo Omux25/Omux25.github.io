@@ -942,51 +942,38 @@
       letter-spacing: 0.05em;
     }
 
-    /* Pure GPU compositor-native hanging units (ZERO per-frame JS mutation — locked 144fps!) */
+    /* Unified Physical Hanging Rig: static .rail-clamp -> swinging .hang-rig (wire + hinged .hang-card + riveted clasp) */
     .hang-unit {
+      position: relative;
       flex: 0 0 clamp(295px, min(25vw, 43vh), 520px);
       display: flex;
       flex-direction: column;
       align-items: center;
+    }
+
+    /* Fixed rail trolley riveted onto the horizontal crimson track bar (hinge pivot!) */
+    .rail-clamp {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 16px;
+      height: 9px;
+      border-radius: 0 0 3px 3px;
+      background: var(--ink);
+      border: 1.5px solid var(--crimson);
+      border-top: none;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    /* Unified swinging pendulum body: wire + clasp + card move together from the rail pin! */
+    .hang-rig {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
       transform-origin: 50% 0%;
-    }
-
-    #board-layer.board-entered .hang-unit {
-      animation: cardHangDrop 0.78s cubic-bezier(0.22, 1, 0.36, 1) both;
-      animation-delay: calc(var(--idx, 0) * 65ms);
-    }
-
-    .hang-unit.swing-next {
-      animation: cardSwingNext 0.58s cubic-bezier(0.22, 1, 0.36, 1) !important;
-      animation-delay: 0ms !important;
-    }
-
-    .hang-unit.swing-prev {
-      animation: cardSwingPrev 0.58s cubic-bezier(0.22, 1, 0.36, 1) !important;
-      animation-delay: 0ms !important;
-    }
-
-    @keyframes cardHangDrop {
-      0%   { opacity: 0; transform: translate3d(0, -48px, 0) rotate(-2.8deg); }
-      54%  { opacity: 1; transform: translate3d(0, 4px, 0) rotate(1.4deg); }
-      80%  { opacity: 1; transform: translate3d(0, -1px, 0) rotate(-0.45deg); }
-      100% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg); }
-    }
-
-    @keyframes cardSwingNext {
-      0%   { transform: rotate(0deg); }
-      28%  { transform: rotate(3.2deg); }
-      62%  { transform: rotate(-1.35deg); }
-      84%  { transform: rotate(0.45deg); }
-      100% { transform: rotate(0deg); }
-    }
-
-    @keyframes cardSwingPrev {
-      0%   { transform: rotate(0deg); }
-      28%  { transform: rotate(-3.2deg); }
-      62%  { transform: rotate(1.35deg); }
-      84%  { transform: rotate(-0.45deg); }
-      100% { transform: rotate(0deg); }
     }
 
     .hang-unit.active-card .card-poster {
@@ -997,8 +984,9 @@
       background: var(--crimson-glow);
     }
 
-    .hang-unit.active-card .hang-wire::after {
+    .hang-unit.active-card .hang-card::before {
       background: var(--crimson);
+      border-color: var(--crimson-glow);
     }
 
     .hang-unit .pv-bar-fill {
@@ -1026,37 +1014,7 @@
       height: var(--wire, 12vh);
       background: var(--crimson);
       position: relative;
-    }
-
-    /* Top rail clamp visually anchoring the wire onto the track bar */
-    .hang-wire::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 14px;
-      height: 8px;
-      border-radius: 0 0 3px 3px;
-      background: var(--ink);
-      border: 1.5px solid var(--crimson);
-      border-top: none;
-      z-index: 12;
-    }
-
-    /* Metallic clip clasp where wire meets card */
-    .hang-wire::after {
-      content: "";
-      position: absolute;
-      bottom: -6px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 20px;
-      height: 11px;
-      border-radius: 3px;
-      background: var(--ink);
-      border: 2px solid var(--crimson);
-      z-index: 4;
+      flex-shrink: 0;
     }
 
     .card-poster {
@@ -1072,14 +1030,12 @@
       justify-content: space-between;
       padding: clamp(18px, 2vh, 28px);
       color: #FFFFFF;
-      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+      transition: border-color 0.2s ease;
     }
 
-    .card-poster.tilting {
-      transition: transform 0.06s linear, border-color 0.2s ease;
-    }
-
+    /* Hinged card+clasp assembly pivoted at (50%, 0) — the exact wire-to-clasp joint! */
     .hang-card {
+      position: relative;
       width: 100%;
       text-decoration: none;
       color: var(--ink);
@@ -1091,10 +1047,32 @@
       text-align: left;
       font: inherit;
       cursor: pointer;
+      transform-origin: 50% 0%;
+    }
+
+    /* Metallic clasp riveted directly onto the top edge of the card (rotates & swings WITH the card, never detaches!) */
+    .hang-card::before {
+      content: "";
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 22px;
+      height: 12px;
+      border-radius: 3px;
+      background: var(--ink);
+      border: 2px solid var(--crimson);
+      z-index: 8;
+      pointer-events: none;
+      transition: background 0.2s ease, border-color 0.2s ease;
     }
 
     .hang-card:hover .card-poster {
       border-color: var(--crimson);
+    }
+
+    .hang-card:hover::before {
+      border-color: var(--crimson-glow);
     }
 
     /* Cursor-tracked specular sheen (visible ONLY while hovering a single card — 0 scroll cost!) */
@@ -2145,6 +2123,8 @@
 
         <!-- CARD 1: PCBUILDER.MA -->
         <div class="hang-unit" style="--wire: 10vh; --idx: 0;">
+          <div class="rail-clamp" aria-hidden="true"></div>
+          <div class="hang-rig">
           <div class="hang-wire"></div>
           <button class="hang-card" type="button" data-dossier="pcbuilder">
             <div class="card-poster">
@@ -2177,10 +2157,13 @@
               <div class="card-cta-pill"><span>inspect_case_study()</span><span>→</span></div>
             </div>
           </button>
+          </div>
         </div>
 
         <!-- CARD 2: GEMINI DESKTOP -->
         <div class="hang-unit" style="--wire: 17vh; --idx: 1;">
+          <div class="rail-clamp" aria-hidden="true"></div>
+          <div class="hang-rig">
           <div class="hang-wire"></div>
           <button class="hang-card" type="button" data-dossier="gemini">
             <div class="card-poster">
@@ -2213,10 +2196,13 @@
               <div class="card-cta-pill"><span>inspect_case_study()</span><span>→</span></div>
             </div>
           </button>
+          </div>
         </div>
 
         <!-- CARD 3: CTFS & CYBERSECURITY -->
         <div class="hang-unit" style="--wire: 12vh; --idx: 2;">
+          <div class="rail-clamp" aria-hidden="true"></div>
+          <div class="hang-rig">
           <div class="hang-wire"></div>
           <button class="hang-card" type="button" data-dossier="ctf">
             <div class="card-poster">
@@ -2249,10 +2235,13 @@
               <div class="card-cta-pill"><span>inspect_and_play_ctf()</span><span>→</span></div>
             </div>
           </button>
+          </div>
         </div>
 
         <!-- CARD 4: IJOIN -->
         <div class="hang-unit" style="--wire: 19vh; --idx: 3;">
+          <div class="rail-clamp" aria-hidden="true"></div>
+          <div class="hang-rig">
           <div class="hang-wire"></div>
           <button class="hang-card" type="button" data-dossier="ijoin">
             <div class="card-poster">
@@ -2284,10 +2273,13 @@
               <div class="card-cta-pill"><span>inspect_case_study()</span><span>→</span></div>
             </div>
           </button>
+          </div>
         </div>
 
         <!-- CARD 5: CRAFTED SYMFONY & SYSTEMS -->
         <div class="hang-unit" style="--wire: 13vh; --idx: 4;">
+          <div class="rail-clamp" aria-hidden="true"></div>
+          <div class="hang-rig">
           <div class="hang-wire"></div>
           <button class="hang-card" type="button" data-dossier="core">
             <div class="card-poster">
@@ -2319,10 +2311,13 @@
               <div class="card-cta-pill"><span>inspect_case_study()</span><span>→</span></div>
             </div>
           </button>
+          </div>
         </div>
 
         <!-- CARD 6: THE BENCH (CACHYOS + RIG) -->
         <div class="hang-unit" style="--wire: 16vh; --idx: 5;">
+          <div class="rail-clamp" aria-hidden="true"></div>
+          <div class="hang-rig">
           <div class="hang-wire"></div>
           <button class="hang-card" type="button" data-dossier="bench">
             <div class="card-poster">
@@ -2355,6 +2350,7 @@
               <div class="card-cta-pill"><span>inspect_bench()</span><span>→</span></div>
             </div>
           </button>
+          </div>
         </div>
     </div>
     <div class="board-rail-hud">
@@ -2417,7 +2413,7 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v3.6</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v3.7</span>
     </footer>
   </section>
 
@@ -2710,13 +2706,19 @@
     const drawerRailSync = { active: false, targetSy: 0, releaseTimer: null };
 
     function triggerCardSwing(idx, dir) {
-      const units = document.querySelectorAll('.hang-unit');
-      const u = units[idx];
-      if (!u) return;
-      u.classList.remove('swing-next', 'swing-prev');
-      // Force clean restart for one-shot GPU swing keyframe
-      void u.offsetWidth;
-      u.classList.add(dir >= 0 ? 'swing-next' : 'swing-prev');
+      if (typeof cardRigs === 'undefined' || !cardRigs.length) return;
+      const push = dir >= 0 ? 22 : -22;
+      for (let i = 0; i < cardRigs.length; i++) {
+        const r = cardRigs[i];
+        if (i === idx) {
+          r.swingVel += push;
+          r.sleeping = false;
+        } else if (Math.abs(i - idx) === 1) {
+          // Subtle sympathetic rail vibration on immediate neighbors
+          r.swingVel += push * 0.32;
+          r.sleeping = false;
+        }
+      }
     }
 
     // Build clickable dot strip inside drawer header
@@ -2996,35 +2998,8 @@
       }
     });
 
-    // Hover-only 3D tilt + specular sheen (desktop pointers only — zero stuck tilt on touch devices!)
-    if (window.matchMedia && window.matchMedia('(hover: hover)').matches) {
-      document.querySelectorAll('.hang-card').forEach((card) => {
-        const poster = card.querySelector('.card-poster');
-        if (!poster) return;
-        let rect = null;
-        card.addEventListener('mouseenter', () => {
-          rect = poster.getBoundingClientRect();
-          poster.classList.add('tilting');
-        });
-        card.addEventListener('mousemove', (e) => {
-          if (!rect || rect.width === 0) rect = poster.getBoundingClientRect();
-          const px = clamp((e.clientX - rect.left) / rect.width, 0, 1);
-          const py = clamp((e.clientY - rect.top) / rect.height, 0, 1);
-          const rx = (0.5 - py) * 8;
-          const ry = (px - 0.5) * 8;
-          poster.style.setProperty('--gx', (px * 100).toFixed(1) + '%');
-          poster.style.setProperty('--gy', (py * 100).toFixed(1) + '%');
-          poster.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translate3d(0, -6px, 0)`;
-        }, { passive: true });
-        const resetTilt = () => {
-          rect = null;
-          poster.classList.remove('tilting');
-          poster.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) translate3d(0, 0, 0)';
-        };
-        card.addEventListener('mouseleave', resetTilt);
-        card.addEventListener('click', resetTilt);
-      });
-    }
+    // Hover wiring is handled inside the unified cardRigs physical system below so
+    // cursor touch, rail scroll inertia, drop-in, and drawer switching ALL drive ONE connected rig!
 
     // Live GitHub public API hydration (silent fallback if offline/rate-limited)
     function timeAgo(iso) {
@@ -4367,12 +4342,84 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
     let lastBoardY = -99999;
     let lastVoxelSnap = -1;
     let lastHudCard = -1;
+    let prevRailX = 0;
+    let filtRailVel = 0;
     const beatHidden = beats.map(() => true);
     const hasHoverPointer = !!(window.matchMedia && window.matchMedia('(hover: hover)').matches);
     const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 
-    // Cached card geometry for exact mobile HUD counter (zero per-frame DOM reads!)
-    const cardOffsets = Array.from(document.querySelectorAll('.hang-unit')).map((el) => ({ el, left: 0, width: 320 }));
+    // Unified Sleep-On-Rest Physical Hanging Rigs (wire + clasp + card move as ONE object, 0% CPU when still!)
+    const cardRigs = Array.from(document.querySelectorAll('.hang-unit')).map((el, i) => ({
+      el,
+      rig: el.querySelector('.hang-rig'),
+      wire: el.querySelector('.hang-wire'),
+      card: el.querySelector('.hang-card'),
+      poster: el.querySelector('.card-poster'),
+      left: 0,
+      width: 320,
+      wireH: 90,
+      dropY: 0,
+      dropVel: 0,
+      swing: 0,
+      swingVel: 0,
+      tiltX: 0,
+      tiltY: 0,
+      targetTiltX: 0,
+      targetTiltY: 0,
+      hoverPush: 0,
+      hovered: false,
+      wakeAt: 0,
+      sleeping: true,
+      stiffness: 46 + (i % 3) * 6,
+      damping: 6.4 + (i % 2) * 0.5
+    }));
+
+    // Connect desktop pointer hover directly into the unified hanging rig:
+    // horizontal cursor nudges the ENTIRE wire+clasp+card pendulum; 3D tilt hinges right off the top clasp (zero detach!)
+    if (hasHoverPointer) {
+      cardRigs.forEach((r) => {
+        if (!r.card || !r.poster) return;
+        let unitRect = null;
+        let cardTopOff = 90;
+        let cardH = 380;
+        r.card.addEventListener('mouseenter', (e) => {
+          unitRect = r.el.getBoundingClientRect();
+          cardTopOff = r.wire ? r.wire.offsetHeight : r.wireH;
+          cardH = r.poster.offsetHeight || 380;
+          r.hovered = true;
+          r.sleeping = false;
+          const px = clamp((e.clientX - unitRect.left) / Math.max(1, unitRect.width), 0, 1);
+          // Subtle tactile push on entry as if brushing the hanging poster
+          r.swingVel += (0.5 - px) * 14;
+        });
+        r.card.addEventListener('mousemove', (e) => {
+          if (!unitRect || unitRect.width === 0) {
+            unitRect = r.el.getBoundingClientRect();
+            cardTopOff = r.wire ? r.wire.offsetHeight : r.wireH;
+            cardH = r.poster.offsetHeight || 380;
+          }
+          const px = clamp((e.clientX - unitRect.left) / Math.max(1, unitRect.width), 0, 1);
+          const py = clamp((e.clientY - (unitRect.top + cardTopOff)) / Math.max(1, cardH), 0, 1);
+          r.poster.style.setProperty('--gx', (px * 100).toFixed(1) + '%');
+          r.poster.style.setProperty('--gy', (py * 100).toFixed(1) + '%');
+          // Unified physical response: whole rig swings gently on wire + card hinges cleanly off top clasp!
+          r.hoverPush = (0.5 - px) * 2.8;
+          r.targetTiltX = (0.5 - py) * 6.5;
+          r.targetTiltY = (px - 0.5) * 7.5;
+          r.sleeping = false;
+        }, { passive: true });
+        const releaseHover = () => {
+          unitRect = null;
+          r.hovered = false;
+          r.hoverPush = 0;
+          r.targetTiltX = 0;
+          r.targetTiltY = 0;
+          r.sleeping = false;
+        };
+        r.card.addEventListener('mouseleave', releaseHover);
+        r.card.addEventListener('click', releaseHover);
+      });
+    }
 
     function measureAll() {
       const prevT = Math.max(0, portalState.lastT);
@@ -4407,9 +4454,10 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
       metrics.railHeight = railLine ? railLine.clientHeight : 400;
 
       // Cache hanging unit horizontal layout positions once on measure/resize (zero per-frame layout reads!)
-      for (let i = 0; i < cardOffsets.length; i++) {
-        cardOffsets[i].left = cardOffsets[i].el.offsetLeft;
-        cardOffsets[i].width = cardOffsets[i].el.offsetWidth;
+      for (let i = 0; i < cardRigs.length; i++) {
+        cardRigs[i].left = cardRigs[i].el.offsetLeft;
+        cardRigs[i].width = cardRigs[i].el.offsetWidth;
+        cardRigs[i].wireH = cardRigs[i].wire ? cardRigs[i].wire.offsetHeight : 90;
       }
 
       boardTrack.style.transform = prevTransform;
@@ -4523,7 +4571,7 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
         }
       }
 
-      // 3) VERTICAL SLIDE-UP #board-layer (SINGLE GPU LAYER — ZERO PER-FRAME CARD MUTATIONS!)
+      // 3) VERTICAL SLIDE-UP #board-layer + UNIFIED SLEEP-ON-REST HANGING RIGS (0% CPU WHEN SETTLED!)
       const vh = metrics.vh;
       const vw = metrics.vw;
       const showBoard = boardRelTop < vh + 2 && contactRelTop > -2;
@@ -4531,16 +4579,26 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
         if (!boardHidden) {
           boardLayer.style.visibility = 'hidden';
           boardHidden = true;
+          filtRailVel = 0;
         }
-        // Reset pure-CSS drop-in ONLY when scrolled cleanly back above #board (never clips cards when scrolling up from #contact!)
+        // Reset drop-in only when scrolled cleanly above #board (never clips cards when scrolling up from #contact!)
         if (boardRelTop > vh + 80 && boardEntered) {
           boardEntered = false;
           boardLayer.classList.remove('board-entered');
+          for (let i = 0; i < cardRigs.length; i++) {
+            const r = cardRigs[i];
+            r.dropY = 0; r.dropVel = 0; r.swing = 0; r.swingVel = 0;
+            r.tiltX = 0; r.tiltY = 0; r.hoverPush = 0; r.hovered = false; r.sleeping = true;
+            if (r.rig) r.rig.style.transform = '';
+            if (r.card) r.card.style.transform = '';
+          }
         }
       } else {
         if (boardHidden) {
           boardLayer.style.visibility = 'visible';
           boardHidden = false;
+          prevRailX = -clamp((sy - metrics.boardTop) / metrics.boardRange, 0, 1) * metrics.maxSlide;
+          filtRailVel = 0;
         }
         let boardY = 0;
         if (boardRelTop > 0) {
@@ -4553,33 +4611,117 @@ Say hi on Discord (<b>omux25</b>) or email <b>salmaneworks@gmail.com</b>.`;
           lastBoardY = boardY;
         }
 
-        // Trigger one-shot GPU cascade drop-in + swing settle once #board-layer clears 25% into view
-        if (!boardEntered && boardY < vh * 0.75) {
+        // Trigger unified rail drop-in + catch swing once #board-layer clears 22% into view
+        if (!boardEntered && boardY < vh * 0.78) {
           boardEntered = true;
           boardLayer.classList.add('board-entered');
+          // Only play top-rail drop cascade when entering from above (NOT when scrolling back up from #contact!)
+          if (boardRelTop > -vh * 0.35) {
+            for (let i = 0; i < cardRigs.length; i++) {
+              const r = cardRigs[i];
+              r.dropY = -44;
+              r.dropVel = 0;
+              r.swing = -2.2;
+              r.swingVel = 11;
+              r.wakeAt = now + i * 55;
+              r.sleeping = false;
+              if (r.rig) r.rig.style.transform = 'translate3d(0, -44px, 0) rotate(-2.2deg)';
+            }
+          }
         }
 
-        // Normal scroll drives #board-track 1:1 (when drawer is open, pure CSS .rail-gliding handles the glide with 0 JS frames!)
+        // Normal scroll drives #board-track 1:1 (when drawer is open, pure CSS .rail-gliding glides the rail!)
+        let curBoardX = lastBoardX > -90000 ? lastBoardX : 0;
         if (!drawerRailSync.active) {
           const boardP = clamp((sy - metrics.boardTop) / metrics.boardRange, 0, 1);
           const boardX = -boardP * metrics.maxSlide;
+          curBoardX = boardX;
           if (Math.abs(boardX - lastBoardX) > 0.04) {
             boardTrack.style.transform = `translate3d(${boardX.toFixed(2)}px, 0, 0)`;
             lastBoardX = boardX;
             if (boardHudFill) boardHudFill.style.transform = `scaleX(${boardP.toFixed(4)})`;
-            if (boardHudCount && cardOffsets.length) {
+            if (boardHudCount && cardRigs.length) {
               let bestIdx = 0;
               let bestDist = Infinity;
               const screenMid = vw * 0.5;
-              for (let i = 0; i < cardOffsets.length; i++) {
-                const dist = Math.abs((cardOffsets[i].left + cardOffsets[i].width * 0.5 + boardX) - screenMid);
+              for (let i = 0; i < cardRigs.length; i++) {
+                const dist = Math.abs((cardRigs[i].left + cardRigs[i].width * 0.5 + boardX) - screenMid);
                 if (dist < bestDist) { bestDist = dist; bestIdx = i; }
               }
               const cardNum = bestIdx + 1;
               if (cardNum !== lastHudCard) {
                 lastHudCard = cardNum;
-                boardHudCount.textContent = `0${cardNum} / 0${cardOffsets.length}`;
+                boardHudCount.textContent = `0${cardNum} / 0${cardRigs.length}`;
               }
+            }
+          }
+        }
+
+        // Smooth filtered rail velocity wakes ONLY visible rigs during scroll — sleeps cleanly at 0% CPU when still!
+        const physDt = Math.min(dt, 0.033);
+        const rawVelX = drawerRailSync.active ? 0 : (curBoardX - prevRailX) / Math.max(physDt, 0.008);
+        prevRailX = curBoardX;
+        filtRailVel += (clamp(rawVelX, -2000, 2000) - filtRailVel) * Math.min(1, physDt * 10);
+        const railMoving = Math.abs(filtRailVel) > 22;
+        const railTilt = railMoving ? clamp(-filtRailVel * 0.0036, -4.6, 4.6) : 0;
+
+        for (let i = 0; i < cardRigs.length; i++) {
+          const r = cardRigs[i];
+          const sLeft = r.left + curBoardX;
+          const sRight = sLeft + r.width;
+          const visible = sRight > -100 && sLeft < vw + 100;
+
+          if (railMoving && visible) r.sleeping = false;
+          if (r.sleeping) continue;
+          if (now < r.wakeAt) continue;
+
+          // If card scrolled offscreen while active, snap cleanly to rest and sleep immediately
+          if (!visible && !r.hovered && Math.abs(r.dropY) < 0.5) {
+            r.swing = 0; r.swingVel = 0; r.tiltX = 0; r.tiltY = 0; r.sleeping = true;
+            if (r.rig) r.rig.style.transform = '';
+            if (r.card) r.card.style.transform = '';
+            continue;
+          }
+
+          // 1) Crisp top-rail drop settle (one-shot when entering board)
+          if (Math.abs(r.dropY) > 0.12 || Math.abs(r.dropVel) > 0.4) {
+            const dAcc = (0 - r.dropY) * 115 - r.dropVel * 14.5;
+            r.dropVel += dAcc * physDt;
+            r.dropY += r.dropVel * physDt;
+          } else {
+            r.dropY = 0;
+            r.dropVel = 0;
+          }
+
+          // 2) Unified whole-rig pendulum swing (rail inertia + hover push + drawer impulse)
+          const targetSwing = railTilt + r.hoverPush;
+          const sAcc = (targetSwing - r.swing) * r.stiffness - r.swingVel * r.damping;
+          r.swingVel += sAcc * physDt;
+          r.swing = clamp(r.swing + r.swingVel * physDt, -8.5, 8.5);
+
+          // 3) Clasp-hinged 3D tilt (pivots cleanly at top clasp — zero detachment from wire!)
+          const tiltRate = Math.min(1, physDt * (r.hovered ? 14 : 9));
+          r.tiltX += (r.targetTiltX - r.tiltX) * tiltRate;
+          r.tiltY += (r.targetTiltY - r.tiltY) * tiltRate;
+
+          const rigSettled = Math.abs(r.dropY) < 0.08 && Math.abs(r.swing) < 0.025 && Math.abs(r.swingVel) < 0.06 && !railMoving && !r.hovered;
+          const cardSettled = Math.abs(r.tiltX) < 0.025 && Math.abs(r.tiltY) < 0.025 && !r.hovered;
+
+          if (rigSettled && cardSettled) {
+            r.dropY = 0; r.dropVel = 0; r.swing = 0; r.swingVel = 0; r.tiltX = 0; r.tiltY = 0;
+            r.sleeping = true;
+            if (r.rig) r.rig.style.transform = '';
+            if (r.card) r.card.style.transform = '';
+          } else {
+            if (r.rig) {
+              r.rig.style.transform = Math.abs(r.dropY) > 0.05
+                ? `translate3d(0, ${r.dropY.toFixed(2)}px, 0) rotate(${r.swing.toFixed(2)}deg)`
+                : `rotate(${r.swing.toFixed(2)}deg)`;
+            }
+            if (r.card) {
+              r.card.style.transform = (Math.abs(r.tiltX) > 0.02 || Math.abs(r.tiltY) > 0.02)
+                ? `perspective(1100px) rotateX(${r.tiltX.toFixed(2)}deg) rotateY(${r.tiltY.toFixed(2)}deg)`
+                : '';
             }
           }
         }
