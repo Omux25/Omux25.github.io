@@ -3053,7 +3053,7 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v6.2</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v6.3</span>
     </footer>
   </section>
 
@@ -5619,6 +5619,8 @@ ${nextNote}`;
     let blackHoleMesh = null, blackHoleMat = null;
     let rtScene = null, spagPostScene = null, spagPostCam = null, spagPostMat = null;
     let boardSnapCanvas = null, boardSnapCtx = null, boardSnapTex = null;
+    let boardSnapFullCanvas = null, boardSnapFullCtx = null, boardSnapFullTex = null;
+    let usingFullSnap = false;
     let tunnelRings = [], stars;
     let pulseInstRed = null, pulseInstWhite = null, pulseDataRed = [], pulseDataWhite = [];
     const pulseDummy = new THREE.Object3D();
@@ -6533,6 +6535,17 @@ ${nextNote}`;
       boardSnapTex.wrapS = THREE.ClampToEdgeWrapping;
       boardSnapTex.wrapT = THREE.ClampToEdgeWrapping;
 
+      boardSnapFullCanvas = document.createElement('canvas');
+      boardSnapFullCanvas.width = 1280;
+      boardSnapFullCanvas.height = 720;
+      boardSnapFullCtx = boardSnapFullCanvas.getContext('2d');
+      boardSnapFullTex = new THREE.CanvasTexture(boardSnapFullCanvas);
+      boardSnapFullTex.generateMipmaps = false;
+      boardSnapFullTex.minFilter = THREE.LinearFilter;
+      boardSnapFullTex.magFilter = THREE.LinearFilter;
+      boardSnapFullTex.wrapS = THREE.ClampToEdgeWrapping;
+      boardSnapFullTex.wrapT = THREE.ClampToEdgeWrapping;
+
       spagPostCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
       spagPostScene = new THREE.Scene();
       spagPostMat = new THREE.ShaderMaterial({
@@ -6833,9 +6846,314 @@ ${nextNote}`;
         boardSnapTex.magFilter = THREE.LinearFilter;
         boardSnapTex.wrapS = THREE.ClampToEdgeWrapping;
         boardSnapTex.wrapT = THREE.ClampToEdgeWrapping;
-        if (spagPostMat) spagPostMat.uniforms.tBoard.value = boardSnapTex;
       }
       boardSnapTex.needsUpdate = true;
+
+      // 5) Paint pixel-exact FULL gallery snapshot (wall + title + ALL visible hanging cards 01..03) onto boardSnapFullCanvas!
+      //    Used when scrolling BACK UP from #board so the cards stay right on their wires and get physically sucked into
+      //    the Crimson Black Hole instead of popping/disappearing!
+      if (boardSnapFullCanvas && boardSnapFullCtx && boardSnapFullTex) {
+        if (resized) {
+          boardSnapFullCanvas.width = cw;
+          boardSnapFullCanvas.height = ch;
+        }
+        const fc = boardSnapFullCtx;
+        fc.setTransform(1, 0, 0, 1, 0, 0);
+        fc.drawImage(boardSnapCanvas, 0, 0);
+        fc.setTransform(s, 0, 0, s, 0, 0);
+
+        const roundPath = (x, y, w, h, rad) => {
+          const r = Math.min(rad, w * 0.5, h * 0.5);
+          fc.beginPath();
+          fc.moveTo(x + r, y);
+          fc.lineTo(x + w - r, y);
+          fc.quadraticCurveTo(x + w, y, x + w, y + r);
+          fc.lineTo(x + w, y + h - r);
+          fc.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+          fc.lineTo(x + r, y + h);
+          fc.quadraticCurveTo(x, y + h, x, y + h - r);
+          fc.lineTo(x, y + r);
+          fc.quadraticCurveTo(x, y, x + r, y);
+          fc.closePath();
+        };
+
+        const drawWrapped = (text, x, y, maxW, lh, maxLines) => {
+          const words = String(text || '').trim().split(/\s+/);
+          let line = '';
+          let ly = y;
+          let count = 0;
+          for (let w = 0; w < words.length; w++) {
+            const test = line ? line + ' ' + words[w] : words[w];
+            if (fc.measureText(test).width > maxW && line) {
+              fc.fillText(line, x, ly);
+              line = words[w];
+              ly += lh;
+              count++;
+              if (maxLines && count >= maxLines) return;
+            } else {
+              line = test;
+            }
+          }
+          if (line) fc.fillText(line, x, ly);
+        };
+
+        const prevLayerTf = boardLayer.style.transform;
+        const prevTrackTf = boardTrack.style.transform;
+        boardLayer.style.transform = 'translate3d(0, 0, 0)';
+        boardTrack.style.transform = 'translate3d(0, 0, 0)';
+        const layerRect = boardLayer.getBoundingClientRect();
+
+        for (let i = 0; i < cardRigs.length; i++) {
+          const rigObj = cardRigs[i];
+          if (rigObj.left > vw + 40) continue;
+          const prevRigTf = rigObj.rig ? rigObj.rig.style.transform : '';
+          const prevCardTf = rigObj.card ? rigObj.card.style.transform : '';
+          if (rigObj.rig) rigObj.rig.style.transform = '';
+          if (rigObj.card) rigObj.card.style.transform = '';
+
+          const posterEl = rigObj.poster;
+          if (posterEl) {
+            const pr = posterEl.getBoundingClientRect();
+            const px = pr.left - layerRect.left;
+            const py = pr.top - layerRect.top;
+            const pw = pr.width;
+            const ph = pr.height;
+            const cx = px + pw * 0.5;
+
+            // a) Crimson hanging wire from steel rail down to poster clasp
+            fc.fillStyle = '#E6323E';
+            fc.fillRect(cx - 1.25, railY + 4, 2.5, Math.max(0, py - (railY + 4)));
+
+            // b) Rounded obsidian poster card + crimson top-left diagonal glaze + dark border
+            fc.save();
+            roundPath(px, py, pw, ph, 12);
+            fc.fillStyle = '#0D0F16';
+            fc.fill();
+            fc.clip();
+
+            const glaze = fc.createLinearGradient(px, py, px + pw * 0.72, py + ph * 0.85);
+            glaze.addColorStop(0, 'rgba(230, 50, 62, 0.16)');
+            glaze.addColorStop(1, 'rgba(10, 11, 15, 0.10)');
+            fc.fillStyle = glaze;
+            fc.fillRect(px, py, pw, ph);
+
+            // c) Top-right diagonal tape strip (if present)
+            const tapeEl = posterEl.querySelector('.tape-strip');
+            if (tapeEl) {
+              fc.save();
+              fc.translate(px + pw - 22, py + 24);
+              fc.rotate(38 * Math.PI / 180);
+              fc.fillStyle = '#F5F4F0';
+              fc.fillRect(-77, -11, 154, 22);
+              fc.fillStyle = '#E6323E';
+              fc.fillRect(-77, -11, 154, 1.5);
+              fc.fillRect(-77, 9.5, 154, 1.5);
+              fc.font = '400 12px "Anton", Impact, sans-serif';
+              fc.fillStyle = '#0A0B0F';
+              fc.textAlign = 'center';
+              fc.textBaseline = 'middle';
+              fc.fillText(tapeEl.textContent.trim(), 0, 0.5);
+              fc.restore();
+            }
+
+            // d) Poster top header & badge
+            const topEl = posterEl.querySelector('.poster-top');
+            if (topEl) {
+              const spans = topEl.querySelectorAll('span');
+              const tSize = parseFloat(getComputedStyle(topEl).fontSize) || 12;
+              fc.font = `700 ${tSize}px "JetBrains Mono", monospace`;
+              fc.textBaseline = 'middle';
+              fc.textAlign = 'left';
+              if (spans[0]) {
+                const sr = spans[0].getBoundingClientRect();
+                fc.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                fc.fillText(spans[0].textContent.trim(), sr.left - layerRect.left, sr.top - layerRect.top + sr.height * 0.5);
+              }
+              if (spans[1]) {
+                const br = spans[1].getBoundingClientRect();
+                const bx = br.left - layerRect.left;
+                const by = br.top - layerRect.top;
+                roundPath(bx, by, br.width, br.height, 4);
+                fc.fillStyle = 'rgba(230, 50, 62, 0.22)';
+                fc.fill();
+                fc.strokeStyle = 'rgba(255, 87, 99, 0.45)';
+                fc.lineWidth = 1;
+                fc.stroke();
+                fc.fillStyle = '#FFD5D8';
+                fc.fillText(spans[1].textContent.trim(), bx + 8, by + br.height * 0.5);
+              }
+            }
+
+            // e) Mini-UI .poster-visual telemetry box
+            const visEl = posterEl.querySelector('.poster-visual');
+            if (visEl) {
+              const vr = visEl.getBoundingClientRect();
+              const vx = vr.left - layerRect.left;
+              const vy = vr.top - layerRect.top;
+              roundPath(vx, vy, vr.width, vr.height, 8);
+              fc.fillStyle = 'rgba(6, 7, 11, 0.78)';
+              fc.fill();
+              fc.strokeStyle = 'rgba(255, 255, 255, 0.11)';
+              fc.lineWidth = 1;
+              fc.stroke();
+
+              const vSize = parseFloat(getComputedStyle(visEl).fontSize) || 11;
+              const rows = visEl.querySelectorAll('.pv-row');
+              for (let rIdx = 0; rIdx < rows.length; rIdx++) {
+                const rr = rows[rIdx].getBoundingClientRect();
+                const rx = rr.left - layerRect.left;
+                const ry = rr.top - layerRect.top;
+                roundPath(rx, ry, rr.width, rr.height, 5);
+                fc.fillStyle = 'rgba(255, 255, 255, 0.04)';
+                fc.fill();
+                const kids = rows[rIdx].children;
+                const midY = ry + rr.height * 0.5;
+                fc.textBaseline = 'middle';
+                if (kids[0]) {
+                  fc.font = `400 ${vSize}px "JetBrains Mono", monospace`;
+                  fc.textAlign = 'left';
+                  fc.fillStyle = '#DCE2EE';
+                  fc.fillText(kids[0].textContent.trim(), rx + 10, midY);
+                }
+                if (kids[1]) {
+                  const isOk = kids[1].classList.contains('pv-ok');
+                  const isBold = kids[1].tagName === 'B';
+                  fc.font = `${isOk || isBold ? 700 : 400} ${vSize}px "JetBrains Mono", monospace`;
+                  fc.textAlign = 'right';
+                  fc.fillStyle = isOk ? '#34D399' : (isBold ? '#FF5763' : '#DCE2EE');
+                  fc.fillText(kids[1].textContent.trim(), rx + rr.width - 10, midY);
+                }
+              }
+
+              const barTrack = visEl.querySelector('.pv-bar-track');
+              if (barTrack) {
+                const tr = barTrack.getBoundingClientRect();
+                const tx = tr.left - layerRect.left;
+                const ty = tr.top - layerRect.top;
+                roundPath(tx, ty, tr.width, tr.height, 3);
+                fc.fillStyle = 'rgba(255, 255, 255, 0.08)';
+                fc.fill();
+                const barFill = barTrack.querySelector('.pv-bar-fill');
+                const pct = barFill ? (parseFloat(barFill.style.width) || 60) / 100 : 0.6;
+                const fw = Math.max(4, tr.width * pct);
+                roundPath(tx, ty, fw, tr.height, 3);
+                const bg = fc.createLinearGradient(tx, ty, tx + fw, ty);
+                bg.addColorStop(0, '#E6323E');
+                bg.addColorStop(1, '#FF8A65');
+                fc.fillStyle = bg;
+                fc.fill();
+              }
+
+              const capRow = visEl.lastElementChild;
+              if (capRow && !capRow.classList.contains('pv-bar-track') && capRow.children.length >= 2) {
+                const cr = capRow.getBoundingClientRect();
+                const midY = cr.top - layerRect.top + cr.height * 0.5;
+                fc.font = '400 9.5px "JetBrains Mono", monospace';
+                fc.fillStyle = '#8A92A5';
+                fc.textBaseline = 'middle';
+                fc.textAlign = 'left';
+                fc.fillText(capRow.children[0].textContent.trim(), cr.left - layerRect.left, midY);
+                fc.textAlign = 'right';
+                fc.fillText(capRow.children[1].textContent.trim(), cr.right - layerRect.left, midY);
+              }
+            }
+
+            // f) Poster big Anton title & subtitle
+            const bigEl = posterEl.querySelector('.poster-big');
+            if (bigEl) {
+              const br = bigEl.getBoundingClientRect();
+              const bSize = parseFloat(getComputedStyle(bigEl).fontSize) || 34;
+              fc.font = `400 ${bSize}px "Anton", Impact, sans-serif`;
+              fc.fillStyle = '#FFFFFF';
+              fc.textAlign = 'left';
+              fc.textBaseline = 'middle';
+              fc.fillText(bigEl.textContent.trim(), br.left - layerRect.left, br.top - layerRect.top + br.height * 0.5);
+            }
+            const subEl = posterEl.querySelector('.poster-sub');
+            if (subEl) {
+              const sr = subEl.getBoundingClientRect();
+              const sCs = getComputedStyle(subEl);
+              const sSize = parseFloat(sCs.fontSize) || 13;
+              const sLh = parseFloat(sCs.lineHeight) || sSize * 1.45;
+              fc.font = `400 ${sSize}px "Space Grotesk", sans-serif`;
+              fc.fillStyle = '#C9CFDD';
+              fc.textAlign = 'left';
+              fc.textBaseline = 'top';
+              drawWrapped(subEl.textContent, sr.left - layerRect.left, sr.top - layerRect.top, Math.max(120, sr.width), sLh, 4);
+            }
+
+            fc.restore();
+
+            // Poster outer border
+            roundPath(px, py, pw, ph, 12);
+            fc.strokeStyle = '#0A0B0F';
+            fc.lineWidth = 2;
+            fc.stroke();
+
+            // g) Riveted metallic clasp on top edge of poster
+            roundPath(cx - 11, py - 6, 22, 12, 3);
+            fc.fillStyle = '#0A0B0F';
+            fc.fill();
+            fc.strokeStyle = '#E6323E';
+            fc.lineWidth = 2;
+            fc.stroke();
+
+            // h) Below-card metadata (.card-name, .card-role, .card-cta-pill)
+            const nameEl = rigObj.card ? rigObj.card.querySelector('.card-name') : null;
+            if (nameEl) {
+              const nr = nameEl.getBoundingClientRect();
+              const nSize = parseFloat(getComputedStyle(nameEl).fontSize) || 20;
+              fc.font = `800 ${nSize}px "Archivo", sans-serif`;
+              fc.fillStyle = '#0A0B0F';
+              fc.textAlign = 'left';
+              fc.textBaseline = 'top';
+              fc.fillText(nameEl.textContent.trim(), nr.left - layerRect.left, nr.top - layerRect.top);
+            }
+            const roleEl = rigObj.card ? rigObj.card.querySelector('.card-role') : null;
+            if (roleEl) {
+              const rr = roleEl.getBoundingClientRect();
+              const rSize = parseFloat(getComputedStyle(roleEl).fontSize) || 14;
+              fc.font = `400 ${rSize}px "Space Grotesk", sans-serif`;
+              fc.fillStyle = '#4B5060';
+              fc.textAlign = 'left';
+              fc.textBaseline = 'top';
+              fc.fillText(roleEl.textContent.trim(), rr.left - layerRect.left, rr.top - layerRect.top);
+            }
+            const ctaEl = rigObj.card ? rigObj.card.querySelector('.card-cta-pill') : null;
+            if (ctaEl) {
+              const cr = ctaEl.getBoundingClientRect();
+              const cSize = parseFloat(getComputedStyle(ctaEl).fontSize) || 12;
+              fc.font = `700 ${cSize}px "JetBrains Mono", monospace`;
+              fc.fillStyle = '#E6323E';
+              fc.textAlign = 'left';
+              fc.textBaseline = 'top';
+              const ctaText = Array.from(ctaEl.children).map((k) => k.textContent.trim()).join(' ');
+              fc.fillText(ctaText || ctaEl.textContent.trim(), cr.left - layerRect.left, cr.top - layerRect.top);
+            }
+          }
+
+          if (rigObj.rig) rigObj.rig.style.transform = prevRigTf;
+          if (rigObj.card) rigObj.card.style.transform = prevCardTf;
+        }
+
+        boardLayer.style.transform = prevLayerTf;
+        boardTrack.style.transform = prevTrackTf;
+
+        if (resized) {
+          if (boardSnapFullTex) boardSnapFullTex.dispose();
+          boardSnapFullTex = new THREE.CanvasTexture(boardSnapFullCanvas);
+          boardSnapFullTex.generateMipmaps = false;
+          boardSnapFullTex.minFilter = THREE.LinearFilter;
+          boardSnapFullTex.magFilter = THREE.LinearFilter;
+          boardSnapFullTex.wrapS = THREE.ClampToEdgeWrapping;
+          boardSnapFullTex.wrapT = THREE.ClampToEdgeWrapping;
+        }
+        boardSnapFullTex.needsUpdate = true;
+      }
+
+      if (spagPostMat) {
+        spagPostMat.uniforms.tBoard.value = (usingFullSnap && boardSnapFullTex) ? boardSnapFullTex : boardSnapTex;
+      }
     }
     const contactEl = document.getElementById('contact');
     const portalLayer = document.getElementById('portal-layer');
@@ -7315,11 +7633,14 @@ ${nextNote}`;
           boardHidden = true;
           filtRailVel = 0;
         }
-        // Reset 1-by-1 drop state cleanly when scrolled back into the warped spacetime zone
-        if (exitP <= 0.68 && boardEntered) {
+        // Reset 1-by-1 drop state ONLY once fully swallowed inside the black hole (exitP <= 0.36, boardMask === 0!)
+        // While scrolling back up through exitP 0.935..0.37, cards stay on boardSnapFullTex and get sucked right into Gargantua!
+        if (exitP <= 0.36 && (boardEntered || usingFullSnap)) {
           boardEntered = false;
+          usingFullSnap = false;
           boardLayer.classList.remove('board-entered');
           cardRigs.forEach(stowCardAboveRail);
+          if (spagPostMat && boardSnapTex) spagPostMat.uniforms.tBoard.value = boardSnapTex;
         }
       } else {
         if (boardHidden || boardLayer.style.zIndex !== '25') {
@@ -7334,6 +7655,10 @@ ${nextNote}`;
             boardEntered = true;
             boardLayer.classList.add('board-entered');
             revealAllCardsImmediate();
+            if (!usingFullSnap && spagPostMat && boardSnapFullTex) {
+              usingFullSnap = true;
+              spagPostMat.uniforms.tBoard.value = boardSnapFullTex;
+            }
           }
         }
 
@@ -7394,6 +7719,12 @@ ${nextNote}`;
               waveSlot++;
             }
           }
+        }
+
+        // Switch spaghettification texture to boardSnapFullTex once Card 01 is visibly on screen so scrolling back UP sucks the ACTUAL cards into the black hole!
+        if (!usingFullSnap && boardEntered && cardRigs.length && cardRigs[0].dropped && Math.abs(cardRigs[0].dropY) < 160) {
+          usingFullSnap = true;
+          if (spagPostMat && boardSnapFullTex) spagPostMat.uniforms.tBoard.value = boardSnapFullTex;
         }
 
         // Pure single-layer #board-track scroll; individual unified rigs wake ONLY on 1-by-1 drop, hover, or drawer switch!
