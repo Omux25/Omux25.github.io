@@ -2115,271 +2115,6 @@
       transform: rotate(-0.8deg);
     }
 
-    /* =========================================================
-       ROOT // INTERNALS DOCK + BEHIND-THE-WALL BLUEPRINT PLATES
-       (0% idle cost — hidden until 2/2 CTF clear or `test root`!)
-    ========================================================= */
-    .wall-behind {
-      display: none;
-      position: absolute;
-      top: calc(var(--wire, 12vh) + 8px);
-      left: 0;
-      right: 0;
-      aspect-ratio: 4 / 4.7;
-      padding: 20px 18px;
-      background:
-        linear-gradient(rgba(10, 11, 15, 0.045) 1px, transparent 1px) 0 0 / 22px 22px,
-        linear-gradient(90deg, rgba(10, 11, 15, 0.045) 1px, transparent 1px) 0 0 / 22px 22px,
-        #ECEAE4;
-      border: 1px dashed rgba(10, 11, 15, 0.28);
-      border-radius: 6px;
-      color: var(--ink);
-      flex-direction: column;
-      justify-content: space-between;
-      z-index: 1;
-      opacity: 0;
-      transition: opacity 0.32s ease 0.14s;
-    }
-
-    .wall-behind::before,
-    .wall-behind::after {
-      content: "+";
-      position: absolute;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      font-weight: 700;
-      color: rgba(230, 50, 62, 0.72);
-      line-height: 1;
-      pointer-events: none;
-    }
-
-    .wall-behind::before { top: 7px; left: 9px; }
-    .wall-behind::after  { bottom: 7px; right: 9px; }
-
-    body.root-unlocked .wall-behind {
-      display: flex;
-    }
-
-    .hang-unit.unhooked .wall-behind {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .hang-unit .hang-rig {
-      position: relative;
-      z-index: 3;
-    }
-
-    .hang-unit.unhooked .hang-rig {
-      transition: transform 0.72s cubic-bezier(0.55, 0.055, 0.675, 0.19), opacity 0.52s ease-in !important;
-      transform: translate3d(var(--drop-x, 0px), 112vh, 0) rotate(var(--drop-rot, 11deg)) !important;
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .hang-unit.rehanging .hang-rig {
-      transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease-out !important;
-    }
-
-    body.root-unlocked .rail-clamp {
-      pointer-events: auto;
-      cursor: pointer;
-      transition: background 0.16s ease, transform 0.16s ease;
-    }
-
-    body.root-unlocked .rail-clamp:hover {
-      background: var(--crimson);
-      transform: translateX(-50%) scaleY(1.25);
-    }
-
-    .wall-idx {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 10.5px;
-      font-weight: 800;
-      color: var(--crimson);
-      letter-spacing: 0.08em;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-bottom: 10px;
-      border-bottom: 1px solid rgba(10, 11, 15, 0.14);
-    }
-
-    .wall-title {
-      font-family: 'Anton', sans-serif;
-      font-size: clamp(1.35rem, 2.2vw, 1.85rem);
-      line-height: 0.98;
-      color: var(--ink);
-      margin: 12px 0 8px;
-      letter-spacing: 0.01em;
-    }
-
-    .wall-note {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: clamp(11px, 1.05vh, 12.5px);
-      line-height: 1.58;
-      color: #363B48;
-      margin-bottom: 12px;
-    }
-
-    .wall-spec {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 10px;
-      color: #5C6374;
-      padding: 8px 10px;
-      background: rgba(10, 11, 15, 0.05);
-      border-left: 2px solid var(--crimson);
-      margin-bottom: 12px;
-    }
-
-    .wall-foot {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      padding-top: 10px;
-      border-top: 1px solid rgba(10, 11, 15, 0.12);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 10.5px;
-    }
-
-    .wall-action {
-      appearance: none;
-      background: none;
-      border: 1px solid rgba(10, 11, 15, 0.25);
-      color: var(--ink);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 10.5px;
-      font-weight: 700;
-      padding: 4px 9px;
-      border-radius: 3px;
-      cursor: pointer;
-      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-    }
-
-    .wall-action:hover {
-      background: var(--ink);
-      color: #FFFFFF;
-      border-color: var(--ink);
-    }
-
-    .wall-action.primary {
-      background: var(--crimson);
-      border-color: var(--crimson);
-      color: #FFFFFF;
-    }
-
-    /* Sleek 1-line Obsidian ROOT // INTERNALS Floating Dock (z-index: 145) */
-    #root-dock {
-      position: fixed;
-      left: 50%;
-      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-      transform: translate3d(-50%, 140%, 0);
-      z-index: 145;
-      display: none;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 8px 6px 12px;
-      background: rgba(8, 9, 13, 0.94);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 7px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-      font-family: 'JetBrains Mono', monospace;
-      color: #E2E6F0;
-      max-width: calc(100vw - 24px);
-      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
-    }
-
-    #root-dock.unlocked {
-      display: flex;
-    }
-
-    #root-dock.visible {
-      transform: translate3d(-50%, 0, 0);
-    }
-
-    body.overlay-open #root-dock {
-      opacity: 0;
-      pointer-events: none;
-      transform: translate3d(-50%, 140%, 0);
-    }
-
-    #root-dock.collapsed {
-      left: auto;
-      right: 16px;
-      transform: translate3d(0, 0, 0);
-      padding: 6px 10px;
-    }
-
-    #root-dock.collapsed .rd-hide-mini {
-      display: none !important;
-    }
-
-    .rd-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 10.5px;
-      font-weight: 800;
-      letter-spacing: 0.07em;
-      color: #FFFFFF;
-      white-space: nowrap;
-      padding-right: 4px;
-    }
-
-    .rd-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--crimson-glow);
-      box-shadow: 0 0 8px var(--crimson-glow);
-    }
-
-    .rd-sep {
-      width: 1px;
-      height: 16px;
-      background: rgba(255, 255, 255, 0.14);
-      flex-shrink: 0;
-    }
-
-    .rd-btn {
-      appearance: none;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      color: #D2D8E4;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 10.5px;
-      font-weight: 700;
-      padding: 5px 9px;
-      border-radius: 4px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-    }
-
-    .rd-btn:hover {
-      border-color: rgba(255, 255, 255, 0.42);
-      color: #FFFFFF;
-    }
-
-    .rd-btn.active {
-      background: var(--crimson);
-      border-color: var(--crimson-glow);
-      color: #FFFFFF;
-    }
-
-    .rd-telem {
-      font-size: 10px;
-      color: #8F98AC;
-      white-space: nowrap;
-      padding: 0 4px;
-    }
-
-    .rd-telem b {
-      color: #E2E6F0;
-      font-weight: 700;
-    }
-
     .dr-proof-bar {
       margin-top: 20px;
       padding: 12px 14px;
@@ -2411,21 +2146,6 @@
         margin-top: 8px;
         font-size: 11.5px;
       }
-      .wall-behind {
-        top: calc(clamp(32px, calc(var(--wire, 10vh) * 0.42), 70px) + 6px);
-        padding: 14px 14px;
-      }
-      .wall-title { font-size: 1.35rem; margin: 8px 0 6px; }
-      .wall-note { font-size: 10.5px; line-height: 1.48; }
-      #root-dock {
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 6px;
-        padding: 7px 9px;
-        bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-      }
-      .rd-telem, .rd-sep { display: none; }
-      .rd-btn { padding: 5px 8px; font-size: 10px; }
     }
 
     /* =========================================================
@@ -3013,20 +2733,8 @@
         </div>
 
         <!-- CARD 1: PCBUILDER.MA -->
-        <div class="hang-unit" style="--wire: 10vh; --idx: 0; --drop-x: -18px; --drop-rot: -9deg;">
-          <div class="rail-clamp" title="Click to unhook / rehang poster"></div>
-          <div class="wall-behind">
-            <div>
-              <div class="wall-idx"><span>WALL // 01</span><span>RAW NOTE</span></div>
-              <div class="wall-title">47 SCRAPER EDGE-CASES</div>
-              <div class="wall-note">Every Moroccan PC retailer formats RAM latency, wattage, and out-of-stock badges differently. Zero sponsored placements means writing ruthless normalization parsers—not taking shortcuts.</div>
-              <div class="wall-spec">HOST: ORACLE ALWAYS-FREE ARM · COST: 0.00 MAD/MO</div>
-            </div>
-            <div class="wall-foot">
-              <span>pcbuilder.ma</span>
-              <button class="wall-action" type="button" data-rehang-idx="0">rehang()</button>
-            </div>
-          </div>
+        <div class="hang-unit" style="--wire: 10vh; --idx: 0;">
+          <div class="rail-clamp" aria-hidden="true"></div>
           <div class="hang-rig">
           <div class="hang-wire"></div>
           <button class="hang-card" type="button" data-dossier="pcbuilder">
@@ -3064,20 +2772,8 @@
         </div>
 
         <!-- CARD 2: GEMINI DESKTOP -->
-        <div class="hang-unit" style="--wire: 17vh; --idx: 1; --drop-x: 24px; --drop-rot: 11deg;">
-          <div class="rail-clamp" title="Click to unhook / rehang poster"></div>
-          <div class="wall-behind">
-            <div>
-              <div class="wall-idx"><span>WALL // 02</span><span>RAW NOTE</span></div>
-              <div class="wall-title">28MB VS 640MB</div>
-              <div class="wall-note">Shipping a second Chromium binary just to wrap a chat UI felt criminal. Rust + Tauri v2 + native WebView2 cut RAM overhead by over 90% and kept global hotkeys instant.</div>
-              <div class="wall-spec">RUNTIME: TAURI V2 + RUST · UI: SVELTE 5</div>
-            </div>
-            <div class="wall-foot">
-              <span>gemini-desktop</span>
-              <button class="wall-action" type="button" data-rehang-idx="1">rehang()</button>
-            </div>
-          </div>
+        <div class="hang-unit" style="--wire: 17vh; --idx: 1;">
+          <div class="rail-clamp" aria-hidden="true"></div>
           <div class="hang-rig">
           <div class="hang-wire"></div>
           <button class="hang-card" type="button" data-dossier="gemini">
@@ -3119,20 +2815,8 @@
         </div>
 
         <!-- CARD 3: CTFS & CYBERSECURITY -->
-        <div class="hang-unit" style="--wire: 12vh; --idx: 2; --drop-x: -14px; --drop-rot: 8deg;">
-          <div class="rail-clamp" title="Click to unhook / rehang poster"></div>
-          <div class="wall-behind">
-            <div>
-              <div class="wall-idx"><span>WALL // 03</span><span>CLEARANCE 2/2</span></div>
-              <div class="wall-title">ATTACKER MINDSET</div>
-              <div class="wall-note">If you cracked both flags and are literally inspecting what's written on the wall behind the framed posters, we'll get along great. Unsealed file 00 is waiting below.</div>
-              <div class="wall-spec">TOKEN: OMUX-ROOT-05 · DISCORD: omux25</div>
-            </div>
-            <div class="wall-foot">
-              <button class="wall-action primary" type="button" data-open-dossier00="1">open dossier_00() →</button>
-              <button class="wall-action" type="button" data-rehang-idx="2">rehang()</button>
-            </div>
-          </div>
+        <div class="hang-unit" style="--wire: 12vh; --idx: 2;">
+          <div class="rail-clamp" aria-hidden="true"></div>
           <div class="hang-rig">
           <div class="hang-wire"></div>
           <button class="hang-card" type="button" data-dossier="ctf">
@@ -3170,20 +2854,8 @@
         </div>
 
         <!-- CARD 4: IJOIN -->
-        <div class="hang-unit" style="--wire: 19vh; --idx: 3; --drop-x: 20px; --drop-rot: -10deg;">
-          <div class="rail-clamp" title="Click to unhook / rehang poster"></div>
-          <div class="wall-behind">
-            <div>
-              <div class="wall-idx"><span>WALL // 04</span><span>RAW NOTE</span></div>
-              <div class="wall-title">3 RACE CONDITIONS</div>
-              <div class="wall-note">Happy-path unit tests miss real auth bugs. Hammering role transitions and group invites with property-based pytest caught 3 membership edge-cases before commit #12.</div>
-              <div class="wall-spec">STACK: DJANGO 6 · NINJA · POSTGRES · PYTEST</div>
-            </div>
-            <div class="wall-foot">
-              <span>ijoin</span>
-              <button class="wall-action" type="button" data-rehang-idx="3">rehang()</button>
-            </div>
-          </div>
+        <div class="hang-unit" style="--wire: 19vh; --idx: 3;">
+          <div class="rail-clamp" aria-hidden="true"></div>
           <div class="hang-rig">
           <div class="hang-wire"></div>
           <button class="hang-card" type="button" data-dossier="ijoin">
@@ -3220,20 +2892,8 @@
         </div>
 
         <!-- CARD 5: CRAFTED SYMFONY & SYSTEMS -->
-        <div class="hang-unit" style="--wire: 13vh; --idx: 4; --drop-x: -22px; --drop-rot: 12deg;">
-          <div class="rail-clamp" title="Click to unhook / rehang poster"></div>
-          <div class="wall-behind">
-            <div>
-              <div class="wall-idx"><span>WALL // 05</span><span>RAW NOTE</span></div>
-              <div class="wall-title">MANUAL MEMORY</div>
-              <div class="wall-note">Debugging one dangling pointer in a C doubly-linked list teaches more about how software actually runs than ten framework tutorials combined.</div>
-              <div class="wall-spec">RANGE: SYMFONY 8 RBAC -> RAW C POINTERS</div>
-            </div>
-            <div class="wall-foot">
-              <span>crafted / core</span>
-              <button class="wall-action" type="button" data-rehang-idx="4">rehang()</button>
-            </div>
-          </div>
+        <div class="hang-unit" style="--wire: 13vh; --idx: 4;">
+          <div class="rail-clamp" aria-hidden="true"></div>
           <div class="hang-rig">
           <div class="hang-wire"></div>
           <button class="hang-card" type="button" data-dossier="core">
@@ -3270,20 +2930,8 @@
         </div>
 
         <!-- CARD 6: THE BENCH (CACHYOS + RIG) -->
-        <div class="hang-unit" style="--wire: 16vh; --idx: 5; --drop-x: 16px; --drop-rot: -8deg;">
-          <div class="rail-clamp" title="Click to unhook / rehang poster"></div>
-          <div class="wall-behind">
-            <div>
-              <div class="wall-idx"><span>WALL // 06</span><span>RAW NOTE</span></div>
-              <div class="wall-title">THE RDNA4 WAYLAND BUG</div>
-              <div class="wall-note">Building this exact site on CachyOS + RX 9070 XT uncovered a Mesa DRM overlay plane smearing bug—fixed by dropping sticky layers and forcing 0.999 alpha compositing.</div>
-              <div class="wall-spec">BENCH: 7800X3D · RX 9070 XT · 32GB · CACHYOS</div>
-            </div>
-            <div class="wall-foot">
-              <span>daily bench</span>
-              <button class="wall-action" type="button" data-rehang-idx="5">rehang()</button>
-            </div>
-          </div>
+        <div class="hang-unit" style="--wire: 16vh; --idx: 5;">
+          <div class="rail-clamp" aria-hidden="true"></div>
           <div class="hang-rig">
           <div class="hang-wire"></div>
           <button class="hang-card" type="button" data-dossier="bench">
@@ -3383,7 +3031,7 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v5.0</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v5.1</span>
     </footer>
   </section>
 
@@ -3406,18 +3054,6 @@
         </div>
       </div>
     </div>
-  </div>
-
-  <!-- ROOT // INTERNALS FLOATING DOCK (UNLOCKED ON 2/2 CTF CLEAR — ZERO IDLE COST) -->
-  <div id="root-dock" role="toolbar" aria-label="Root Site Internals">
-    <span class="rd-badge"><span class="rd-dot"></span>ROOT // INTERNALS</span>
-    <span class="rd-sep rd-hide-mini"></span>
-    <button class="rd-btn rd-hide-mini" id="rd-xray-btn" type="button">3D X-RAY</button>
-    <button class="rd-btn rd-hide-mini" id="rd-wall-btn" type="button">BEHIND WALL</button>
-    <button class="rd-btn rd-hide-mini" id="rd-d00-btn" type="button">DOSSIER 00</button>
-    <span class="rd-sep rd-hide-mini"></span>
-    <span class="rd-telem rd-hide-mini" id="rd-telem"><b>--</b> FPS · z:10.0 · WebGL: ON</span>
-    <button class="rd-btn" id="rd-collapse-btn" type="button" title="Collapse / expand">−</button>
   </div>
 
   <!-- BACKDROP + SLIDE-OVER CASE-STUDY DRAWER -->
@@ -4236,16 +3872,31 @@ Notes    : Browse <b>notes/</b> or <b>projects/</b> using standard Linux command
             }
           }
         }
+      },
+      '/root': {
+        type: 'dir',
+        children: {
+          'off_the_record.txt': {
+            type: 'file',
+            size: '468',
+            content: `<b>[00 // OFF THE RECORD — CLEARANCE 2/2]</b>
+Proof token : <b>OMUX-ROOT-05</b>
+
+If you cracked both the Linux Vault and the 365nm Blacklight puzzle
+instead of skimming, respect. This entire site runs as a single static
+file on GitHub Pages for 0 MAD/mo—zero frameworks, hand-tuned on
+CachyOS + 7800X3D + RX 9070 XT.
+
+Drop <b>OMUX-ROOT-05</b> in an email (salmaneworks@gmail.com) or on
+Discord (<b>omux25</b>), or run <b>open 00</b> for the full breakdown.`
+          }
+        }
       }
     };
 
     const REAL_FLAG = 'flag{cachyos_0mad_builder}';
     const UV_FLAG = 'flag{uv_ghost_omux05_signal}';
     let uvSolved = false;
-    let rootUnlocked = false;
-    let xrayActive = false;
-    let wallExposed = false;
-    let cadWireMats = [];
 
     try {
       if (localStorage.getItem('omux_ctf1') === '1') ctfSolved = true;
@@ -4253,17 +3904,11 @@ Notes    : Browse <b>notes/</b> or <b>projects/</b> using standard Linux command
     } catch (e) {}
 
     // =========================================================================
-    // 2D. UV 365NM BLACKLIGHT FLASHLIGHT + ROOT // INTERNALS ENGINE
+    // 2D. UV 365NM BLACKLIGHT FLASHLIGHT ENGINE (HALF-RES GPU CANVAS — <0.25ms!)
     // =========================================================================
     const uvCanvas = document.getElementById('uv-canvas');
     const uvCtx = uvCanvas ? uvCanvas.getContext('2d') : null;
     const uvToggleBtn = document.getElementById('uv-toggle-btn');
-    const rootDock = document.getElementById('root-dock');
-    const rdXrayBtn = document.getElementById('rd-xray-btn');
-    const rdWallBtn = document.getElementById('rd-wall-btn');
-    const rdD00Btn = document.getElementById('rd-d00-btn');
-    const rdTelemEl = document.getElementById('rd-telem');
-    const rdCollapseBtn = document.getElementById('rd-collapse-btn');
     let uvActive = false;
     const uvState = { w: 960, h: 540, scale: 0.5, x: 480, y: 270, tx: 480, ty: 270, lastX: -999, lastY: -999 };
 
@@ -4376,167 +4021,6 @@ Notes    : Browse <b>notes/</b> or <b>projects/</b> using standard Linux command
       }
     });
 
-    // Crisp subtle metallic wire-snap Web Audio twang (zero external files)
-    function playWireSnapSound(rehang = false) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      try {
-        const ctx = new AC();
-        const t = ctx.currentTime;
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = 'triangle';
-        o.frequency.setValueAtTime(rehang ? 240 : 620, t);
-        o.frequency.exponentialRampToValueAtTime(rehang ? 520 : 115, t + 0.14);
-        g.gain.setValueAtTime(0.09, t);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-        o.connect(g).connect(ctx.destination);
-        o.start(t);
-        o.stop(t + 0.17);
-        setTimeout(() => { try { ctx.close(); } catch (e) {} }, 250);
-      } catch (e) {}
-    }
-
-    function setRootUnlocked(on, revealNow = false) {
-      rootUnlocked = !!on;
-      document.body.classList.toggle('root-unlocked', rootUnlocked);
-      if (rootDock) {
-        if (rootUnlocked) {
-          rootDock.classList.add('unlocked');
-          if (revealNow) rootDock.classList.remove('collapsed');
-          requestAnimationFrame(() => rootDock.classList.add('visible'));
-        } else {
-          rootDock.classList.remove('visible', 'unlocked', 'collapsed');
-          if (xrayActive) setXrayMode(false, false);
-          if (wallExposed) setWallExposed(false, false);
-        }
-      }
-      if (rdCollapseBtn && rootDock) {
-        rdCollapseBtn.textContent = rootDock.classList.contains('collapsed') ? '+' : '−';
-      }
-    }
-
-    function setXrayMode(on, autoJump = true) {
-      xrayActive = !!on;
-      if (rdXrayBtn) rdXrayBtn.classList.toggle('active', xrayActive);
-      for (let i = 0; i < cadWireMats.length; i++) {
-        const entry = cadWireMats[i];
-        entry.mat.wireframe = xrayActive;
-        if (entry.mat.emissive) {
-          entry.mat.emissive.setHex(xrayActive ? entry.wireEmissive : entry.baseEmissive);
-        }
-        entry.mat.needsUpdate = true;
-      }
-      if (xrayActive && autoJump) {
-        closeAllOverlays();
-        const sy = typeof lenis.scroll === 'number' ? lenis.scroll : window.scrollY;
-        const inTunnel = sy >= metrics.flightTop + metrics.flightRange * 0.15 && sy <= metrics.flightTop + metrics.flightRange * 0.94;
-        if (!inTunnel) {
-          lenis.scrollTo(metrics.flightTop + metrics.flightRange * 0.30, { lerp: 0.11 });
-        }
-      }
-      return xrayActive;
-    }
-
-    function setSingleCardUnhooked(unit, drop) {
-      if (!unit) return;
-      if (drop) {
-        unit.classList.remove('rehanging');
-        unit.classList.add('unhooked');
-      } else {
-        unit.classList.add('rehanging');
-        unit.classList.remove('unhooked');
-        setTimeout(() => unit.classList.remove('rehanging'), 650);
-      }
-      const allUnits = document.querySelectorAll('.hang-unit');
-      let anyDropped = false;
-      allUnits.forEach((u) => { if (u.classList.contains('unhooked')) anyDropped = true; });
-      wallExposed = anyDropped;
-      if (rdWallBtn) {
-        rdWallBtn.classList.toggle('active', wallExposed);
-        rdWallBtn.textContent = wallExposed ? 'REHANG ALL' : 'BEHIND WALL';
-      }
-    }
-
-    function setWallExposed(on, autoJump = true) {
-      wallExposed = !!on;
-      const units = Array.from(document.querySelectorAll('.hang-unit'));
-      const runFlip = () => {
-        playWireSnapSound(!wallExposed);
-        units.forEach((u, idx) => {
-          setTimeout(() => {
-            if (wallExposed) {
-              u.classList.remove('rehanging');
-              u.classList.add('unhooked');
-            } else {
-              u.classList.add('rehanging');
-              u.classList.remove('unhooked');
-              setTimeout(() => u.classList.remove('rehanging'), 660);
-            }
-          }, idx * 65);
-        });
-      };
-
-      if (rdWallBtn) {
-        rdWallBtn.classList.toggle('active', wallExposed);
-        rdWallBtn.textContent = wallExposed ? 'REHANG ALL' : 'BEHIND WALL';
-      }
-
-      if (wallExposed && autoJump) {
-        closeAllOverlays();
-        if (uvActive) toggleUvMode(false);
-        const sy = typeof lenis.scroll === 'number' ? lenis.scroll : window.scrollY;
-        const onBoard = sy >= metrics.boardTop - 120 && sy <= metrics.contactTop - 160;
-        if (!onBoard) {
-          lenis.scrollTo(metrics.boardTop + 20, { lerp: 0.12 });
-          setTimeout(runFlip, 360);
-          return wallExposed;
-        }
-      }
-      runFlip();
-      return wallExposed;
-    }
-
-    if (rdXrayBtn) rdXrayBtn.addEventListener('click', () => setXrayMode(!xrayActive, true));
-    if (rdWallBtn) rdWallBtn.addEventListener('click', () => setWallExposed(!wallExposed, true));
-    if (rdD00Btn) rdD00Btn.addEventListener('click', () => openOffRecordDossier());
-    if (rdCollapseBtn && rootDock) {
-      rdCollapseBtn.addEventListener('click', () => {
-        rootDock.classList.toggle('collapsed');
-        rdCollapseBtn.textContent = rootDock.classList.contains('collapsed') ? '+' : '−';
-      });
-    }
-
-    // Direct per-card wire unhooking & wall actions once root is unlocked
-    document.querySelectorAll('.hang-unit').forEach((unit) => {
-      const clampEl = unit.querySelector('.rail-clamp');
-      if (clampEl) {
-        clampEl.addEventListener('click', (e) => {
-          if (!rootUnlocked) return;
-          e.stopPropagation();
-          const drop = !unit.classList.contains('unhooked');
-          playWireSnapSound(!drop);
-          setSingleCardUnhooked(unit, drop);
-        });
-      }
-    });
-    document.querySelectorAll('[data-rehang-idx]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const unit = btn.closest('.hang-unit');
-        playWireSnapSound(true);
-        setSingleCardUnhooked(unit, false);
-      });
-    });
-    document.querySelectorAll('[data-open-dossier00]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        openOffRecordDossier();
-      });
-    });
-
-    if (ctfSolved && uvSolved) setRootUnlocked(true, false);
-
     const ENV_VARS = {
       USER: 'omux',
       HOME: '/home/omux',
@@ -4572,12 +4056,26 @@ Notes    : Browse <b>notes/</b> or <b>projects/</b> using standard Linux command
 
     function resolvePath(inputPath) {
       const out = resolvePathRaw(inputPath);
+      if (out === '/root' || out.startsWith('/root/')) {
+        return (ctfSolved && uvSolved) ? out : null;
+      }
       if (out !== '/home/omux' && !out.startsWith('/home/omux/')) return null;
       return out;
     }
 
     function getNode(absPath) {
       if (!absPath) return null;
+      if (absPath === '/root') return FS['/root'];
+      if (absPath.startsWith('/root/')) {
+        const relRoot = absPath.slice('/root/'.length);
+        const parts = relRoot.split('/');
+        let cur = FS['/root'];
+        for (const part of parts) {
+          if (!cur || cur.type !== 'dir' || !cur.children[part]) return null;
+          cur = cur.children[part];
+        }
+        return cur;
+      }
       if (absPath === '/home/omux') return FS['/home/omux'];
       const rel = absPath.replace(/^\/home\/omux\/?/, '');
       if (!rel) return FS['/home/omux'];
@@ -4595,6 +4093,8 @@ Notes    : Browse <b>notes/</b> or <b>projects/</b> using standard Linux command
     }
 
     function shortCwd() {
+      if (cwd === '/root') return '/root';
+      if (cwd.startsWith('/root/')) return cwd;
       return cwd === '/home/omux' ? '~' : '~' + cwd.slice('/home/omux'.length);
     }
 
@@ -4849,25 +4349,6 @@ Verify either flag with <b>submit &lt;flag&gt;</b>.`;
           ? `<span class="ok">365nm UV Blacklight ON.</span> Sweep your cursor across the hero, hanging cards, and dossiers.`
           : `<span class="dim">UV Blacklight OFF.</span>`;
       }
-      if (bin === 'xray') {
-        if (!rootUnlocked) return `<b>[LOCKED]</b> Clear both CTFs (2/2) to unlock ROOT // INTERNALS.`;
-        const on = setXrayMode(!xrayActive, true);
-        return on
-          ? `<span class="ok">[X-RAY] 3D CAD Wireframe ON</span> — gliding to the RX 9070 XT.`
-          : `<span class="dim">[X-RAY] 3D CAD Wireframe OFF.</span>`;
-      }
-      if (bin === 'wall') {
-        if (!rootUnlocked) return `<b>[LOCKED]</b> Clear both CTFs (2/2) to unhook the gallery wall.`;
-        const on = setWallExposed(!wallExposed, true);
-        return on
-          ? `<span class="ok">[WALL] Unhooking posters</span> — revealing bare wall notes.`
-          : `<span class="dim">[WALL] Rehanging posters onto rail.</span>`;
-      }
-      if (bin === 'dossier00' || bin === 'offrecord') {
-        if (!rootUnlocked) return `<b>[LOCKED]</b> Clear both CTFs (2/2) to unseal Dossier 00.`;
-        openOffRecordDossier();
-        return `<span class="ok">[00] Unsealed Dossier 00 // OFF THE RECORD.</span>`;
-      }
       if (bin === 'hex' || bin === 'xxd') {
         const clean = args.filter((a) => a !== '-d' && a !== '-r' && a !== '-p').join(' ');
         const rawHex = (clean || (stdin !== null ? stripHtml(stdin) : '')).replace(/[^0-9a-fA-F]/g, '');
@@ -4921,9 +4402,8 @@ Verify either flag with <b>submit &lt;flag&gt;</b>.`;
           try { localStorage.setItem('omux_ctf1', '1'); } catch (e) {}
           updatePromptUI();
           const full = ctfSolved && uvSolved;
-          if (full) setRootUnlocked(true, true);
           const nextHint = full
-            ? `\n<span class="ok">[2/2] ROOT // INTERNALS UNLOCKED</span> (bottom dock: <b>3D X-RAY</b> · <b>BEHIND WALL</b> · <b>DOSSIER 00</b> · proof: <b>OMUX-ROOT-05</b>)`
+            ? `\n<span class="ok">[2/2] CLEARANCE GRANTED</span> — <b>/root/off_the_record.txt</b> unlocked · run <b>open 00</b> · proof: <b>OMUX-ROOT-05</b>`
             : `\n<span class="dim">[TRACE] Something else is written on these walls — try turning off the lights.</span>`;
           if (window.innerWidth < 560) {
             return `<span class="ok">[ CTF 1/2 · ROOT ACCESS GRANTED! ]</span>
@@ -4939,10 +4419,9 @@ Verified: <span class="ok">${REAL_FLAG}</span>${nextHint}`;
           try { localStorage.setItem('omux_ctf2', '1'); } catch (e) {}
           updatePromptUI();
           const full = ctfSolved && uvSolved;
-          if (full) setRootUnlocked(true, true);
           const nextNote = full
-            ? `<span class="ok">[2/2] ROOT // INTERNALS UNLOCKED</span> — use the bottom dock (<b>3D X-RAY</b> · <b>BEHIND WALL</b> · <b>DOSSIER 00</b>). Proof: <b>OMUX-ROOT-05</b>.`
-            : `<span class="dim">[1/2] Blacklight cleared. Crack the hidden Linux vault in /home/omux to unlock ROOT // INTERNALS.</span>`;
+            ? `<span class="ok">[2/2] CLEARANCE GRANTED</span> — <b>/root/off_the_record.txt</b> unlocked · run <b>open 00</b> · proof: <b>OMUX-ROOT-05</b>`
+            : `<span class="dim">[1/2] Blacklight cleared. Crack the hidden Linux vault in /home/omux for full 2/2 clearance.</span>`;
           if (window.innerWidth < 560) {
             return `<span class="ok">[ BLACKLIGHT PROTOCOL CLEARED! ]</span>
 Verified: <span class="ok">${UV_FLAG}</span>
@@ -4985,12 +4464,10 @@ ${nextNote}`;
   <b>test fps</b>          Toggle live FPS / frame-time / WebGL HUD
   <b>test uv</b>           Toggle Dark/UV flashlight mode
   <b>test nuke</b>         Trigger sudo rm -rf / hardware meltdown
-  <b>test root</b>         Unlock 2/2 ROOT // INTERNALS dock immediately
-  <b>test xray</b>         Toggle 3D CAD Wireframe &amp; glide to RX 9070 XT
-  <b>test wall</b>         Unhook / rehang hanging posters to reveal bare wall
-  <b>test 00</b>           Open unsealed Dossier 00 // OFF THE RECORD
   <b>test ctf1 / ctf2</b>  Instant-solve CTF #1 or CTF #2
-  <b>test reset</b>        Reset CTFs &amp; lock ROOT // INTERNALS back to 0/2
+  <b>test all</b>          Unlock 2/2 FULL CLEAR (/root + open 00)
+  <b>test 00</b>           Open unsealed Dossier 00 // OFF THE RECORD
+  <b>test reset</b>        Reset CTFs back to 0/2
   <b>test drawer [1-6]</b> Open any project case-study drawer (default 1)
   <b>test quick</b>        Open quick_view() modal
   <b>test goto &lt;spot&gt;</b>  Jump to: hero | gpu | vault | rack | voxel | board | term`;
@@ -5015,26 +4492,15 @@ ${nextNote}`;
           uvSolved = true;
           try { localStorage.setItem('omux_ctf1', '1'); localStorage.setItem('omux_ctf2', '1'); } catch (e) {}
           updatePromptUI();
-          setRootUnlocked(true, true);
-          return `<span class="ok">[TEST] Unlocked 2/2 ROOT // INTERNALS dock (bottom bar).</span>`;
+          return `<span class="ok">[TEST] Unlocked 2/2 FULL CLEAR</span> — try <b>cat /root/off_the_record.txt</b> or <b>open 00</b>.`;
         }
         if (sub === 'reset') {
           ctfSolved = false;
           uvSolved = false;
-          setRootUnlocked(false, false);
+          if (cwd.startsWith('/root')) cwd = '/home/omux';
           try { localStorage.removeItem('omux_ctf1'); localStorage.removeItem('omux_ctf2'); } catch (e) {}
           updatePromptUI();
-          return `<span class="ok">Reset complete:</span> CTFs back to <b>0/2</b>, ROOT // INTERNALS locked, localStorage cleared.`;
-        }
-        if (sub === 'xray') {
-          if (!rootUnlocked) setRootUnlocked(true, true);
-          const on = setXrayMode(!xrayActive, true);
-          return on ? `<span class="ok">[X-RAY] 3D CAD Wireframe ON</span> (gliding to GPU).` : `<span class="dim">[X-RAY] OFF.</span>`;
-        }
-        if (sub === 'wall') {
-          if (!rootUnlocked) setRootUnlocked(true, true);
-          const on = setWallExposed(!wallExposed, true);
-          return on ? `<span class="ok">[WALL] Unhooking posters</span> (gliding to board).` : `<span class="dim">[WALL] Rehanging posters.</span>`;
+          return `<span class="ok">Reset complete:</span> CTFs back to <b>0/2</b>, localStorage cleared.`;
         }
         if (sub === '00' || sub === 'dossier00') {
           openOffRecordDossier();
@@ -5066,12 +4532,18 @@ ${nextNote}`;
         return `<span class="dim">unknown test subcommand '${esc(sub)}' — run <b>test</b> for the list.</span>`;
       }
       if (bin === 'open') {
-        const map = { github: 'https://github.com/Omux25', pcbuilder: 'https://pcbuilder.ma', linkedin: 'https://www.linkedin.com/in/salmaneelhjouji/' };
-        if (map[argStr.toLowerCase()]) {
-          window.open(map[argStr.toLowerCase()], '_blank', 'noopener');
-          return `Opening ${map[argStr.toLowerCase()]}...`;
+        const tgt = argStr.toLowerCase();
+        if (tgt === '00' || tgt === 'dossier00' || tgt === 'offrecord') {
+          if (!(ctfSolved && uvSolved)) return `<b>[DENIED]</b> Dossier 00 requires 2/2 clearance.`;
+          openOffRecordDossier();
+          return `<span class="ok">Unsealed Dossier 00 // OFF THE RECORD.</span>`;
         }
-        return `<span class="dim">usage: open github | pcbuilder | linkedin</span>`;
+        const map = { github: 'https://github.com/Omux25', pcbuilder: 'https://pcbuilder.ma', linkedin: 'https://www.linkedin.com/in/salmaneelhjouji/' };
+        if (map[tgt]) {
+          window.open(map[tgt], '_blank', 'noopener');
+          return `Opening ${map[tgt]}...`;
+        }
+        return `<span class="dim">usage: open github | pcbuilder | linkedin${(ctfSolved && uvSolved) ? ' | 00' : ''}</span>`;
       }
       return `zsh: command not found: ${esc(bin)} — type <b>help</b>.`;
     }
@@ -6052,7 +5524,7 @@ ${nextNote}`;
         const tokens = raw.split(/\s+/);
         if (tokens.length <= 1 && !raw.endsWith(' ')) {
           const cur = tokens[0] || '';
-          const cmds = ['help', 'neofetch', 'whoami', 'pwd', 'ls', 'cd', 'cat', 'grep', 'tree', 'find', 'env', 'id', 'uname -a', 'base64 -d', 'rot13', 'hex -d', 'rev', 'uv', 'ctf', 'xray', 'wall', 'dossier00', 'submit', 'projects', 'contact', 'clear'];
+          const cmds = ['help', 'neofetch', 'whoami', 'pwd', 'ls', 'cd', 'cat', 'grep', 'tree', 'find', 'env', 'id', 'uname -a', 'base64 -d', 'rot13', 'hex -d', 'rev', 'uv', 'ctf', 'submit', 'open', 'projects', 'contact', 'clear'];
           const match = cmds.find((x) => x.startsWith(cur));
           if (match) termInput.value = match;
         } else {
@@ -6214,14 +5686,6 @@ ${nextNote}`;
       const whiteGlowMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
       const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4a442, metalness: 0.85, roughness: 0.26 });
       const copperMat = new THREE.MeshStandardMaterial({ color: 0xc87444, metalness: 0.82, roughness: 0.28 });
-
-      // Register outer shell materials for ROOT // 3D X-RAY mode (internal copper heatpipes, aluminum fins & gold PCIe stay SOLID!)
-      cadWireMats = [
-        { mat: shroudMat,   baseEmissive: 0x000000, wireEmissive: 0x5c1118 },
-        { mat: carbonMat,   baseEmissive: 0x000000, wireEmissive: 0x38131a },
-        { mat: gunmetalMat, baseEmissive: 0x000000, wireEmissive: 0x263448 },
-        { mat: whiteGloss,  baseEmissive: 0x000000, wireEmissive: 0x454a56 }
-      ];
 
       // A. CIRCUIT TUNNEL RINGS & LONGITUDINAL FILAMENTS
       const ringGeo = new THREE.TorusGeometry(6.45, 0.028, 8, 48);
@@ -7290,21 +6754,14 @@ ${nextNote}`;
       const webglVisible = boardRelTop > 0;
       const webglActive = !!(renderer && !overlayOpen && webglVisible);
 
-      // Live FPS HUD (`test fps`) + ROOT // INTERNALS telemetry strip (0% cost when both closed!)
-      const needTelem = fpsHudEnabled || (rootUnlocked && rootDock && !rootDock.classList.contains('collapsed'));
-      if (needTelem) {
+      // Temp live FPS HUD (`test fps`)
+      if (fpsHudEnabled && fpsHudEl) {
         fpsFrames++;
         const span = now - fpsLastTick;
         if (span >= 350) {
           const fps = Math.round((fpsFrames * 1000) / span);
           const ms = (span / fpsFrames).toFixed(1);
-          const camZRead = (10 - p * 88.5).toFixed(1);
-          if (fpsHudEnabled && fpsHudEl) {
-            fpsHudEl.textContent = `${fps} FPS · ${ms}ms · WebGL: ${webglActive ? 'ON' : 'PAUSED'}`;
-          }
-          if (rootUnlocked && rdTelemEl) {
-            rdTelemEl.innerHTML = `<b>${fps}</b> FPS · ${ms}ms · z:${camZRead} · WebGL:${webglActive ? 'ON' : 'PAUSED'}`;
-          }
+          fpsHudEl.textContent = `${fps} FPS · ${ms}ms · WebGL: ${webglActive ? 'ON' : 'PAUSED'}`;
           fpsFrames = 0;
           fpsLastTick = now;
         }
