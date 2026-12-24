@@ -76,7 +76,7 @@
       transition: color 0.12s ease;
     }
 
-    html.on-dark .chrome-header {
+    .chrome-header.on-dark {
       color: #FFFFFF;
       background: linear-gradient(180deg, rgba(8, 9, 13, 0.86) 0%, rgba(8, 9, 13, 0) 100%);
     }
@@ -150,7 +150,7 @@
       transition: color 0.12s ease;
     }
 
-    html.on-dark .scroll-rail { color: #FFFFFF; }
+    .scroll-rail.on-dark { color: #FFFFFF; }
 
     .rail-line {
       width: 1.5px;
@@ -2198,8 +2198,9 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
       ctx.strokeText('OMUX', cx, cy);
     }
 
+    const chromeHeader = document.querySelector('.chrome-header');
+    const scrollRail = document.querySelector('.scroll-rail');
     const railLine = document.querySelector('.rail-line');
-    const flightStage = document.querySelector('.flight-stage');
     const metrics = {
       maxScroll: 1,
       flightTop: 0,
@@ -2246,9 +2247,9 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
     }
 
     let portalHidden = false;
-    let flightStageHidden = false;
     let lastOnDark = false;
     let lastBoardX = -99999;
+    let lastVoxelSnap = -1;
     const beatHidden = beats.map(() => true);
     const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 
@@ -2276,23 +2277,18 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
       railFill.style.transform = `scaleY(${globalP.toFixed(4)})`;
       railThumb.style.transform = `translate3d(-50%, ${(globalP * metrics.railHeight - 9).toFixed(1)}px, 0)`;
 
-      // Hide fixed #flight overlay cleanly once #board fully covers viewport (zero overlap, instant restore!)
+      // Keep .flight-stage permanently mounted on its GPU layer (#board opaque z-index:25 covers it cleanly — zero layer recreation lag!)
       const boardRelTop = metrics.boardTop - sy;
       const contactRelTop = metrics.contactTop - sy;
-      const hideFlight = boardRelTop <= 0;
-      if (hideFlight !== flightStageHidden) {
-        flightStage.style.visibility = hideFlight ? 'hidden' : 'visible';
-        flightStageHidden = hideFlight;
-      }
 
       // 3D & beat progress driven directly 1:1 by gliding lenis.scroll!
       const p = clamp((sy - metrics.flightTop) / metrics.flightRange, 0, 1);
 
-      // 1) PORTAL DIVE (tight symmetric 1x <-> 2.5x zoom so scrolling up feels 100% clean!)
+      // 1) PORTAL DIVE (tight symmetric 1x <-> 2.55x zoom)
       const portalP = norm(p, 0, 0.115);
       const scale = 1 + portalP * 1.55;
       const wallOpacity = 1 - norm(p, 0.055, 0.11);
-      if (wallOpacity <= 0.005 || hideFlight) {
+      if (wallOpacity <= 0.005) {
         if (!portalHidden) {
           portalLayer.style.visibility = 'hidden';
           portalLayer.style.opacity = '0';
@@ -2308,7 +2304,7 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
       }
 
       const heroFade = 1 - norm(p, 0.0, 0.07);
-      if (heroFade <= 0.005 || hideFlight) {
+      if (heroFade <= 0.005) {
         if (!heroHidden) {
           heroUi.style.visibility = 'hidden';
           heroUi.style.opacity = '0';
@@ -2329,7 +2325,7 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
         const local = norm(p, b.s, b.e);
         const fadeIn = norm(local, 0, 0.24);
         const fadeOut = 1 - norm(local, 0.76, 1.0);
-        const op = hideFlight ? 0 : Math.min(fadeIn, fadeOut);
+        const op = Math.min(fadeIn, fadeOut);
         if (op <= 0.005) {
           if (!beatHidden[i]) {
             b.el.style.visibility = 'hidden';
@@ -2362,19 +2358,19 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
         lastBoardX = boardX;
       }
 
-      // 4) ADAPTIVE DARK / LIGHT THEME INVERSION
+      // 4) SCOPED THEME INVERSION — toggle ONLY on 2 tiny fixed elements (NEVER <html> root recalc!)
       const inBoard = boardRelTop <= 56 && contactRelTop > 56;
       const inContact = contactRelTop <= 56;
       const inDarkTunnel = p > 0.075 && !inBoard && !inContact;
       const wantDark = inDarkTunnel || inContact;
       if (wantDark !== lastOnDark) {
-        document.documentElement.classList.toggle('on-dark', wantDark);
+        chromeHeader.classList.toggle('on-dark', wantDark);
+        scrollRail.classList.toggle('on-dark', wantDark);
         lastOnDark = wantDark;
       }
 
-      // 5) THREE.JS FLIGHT — pauses completely when #board covers viewport (0% GPU load during cards!)
-      const webglNeeded = boardRelTop > 2 || contactRelTop < window.innerHeight + 80;
-      if (renderer && webglNeeded) {
+      // 5) THREE.JS FLIGHT — stays warm (~12 tiny draw calls when culled) so scrolling UP never triggers a Wayland/ANGLE swapchain cold-wake stutter!
+      if (renderer) {
         mouse.x += (mouse.tx - mouse.x) * 0.07;
         mouse.y += (mouse.ty - mouse.y) * 0.07;
 
@@ -2481,32 +2477,35 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
           }
         }
 
-        // Distance-culled Instanced Voxel Swarm -> 3D "OMUX" Monument (@ z = -88)
+        // Distance-culled Instanced Voxel Swarm — skip GPU buffer uploads once fully snapped at snapP === 1!
         if (voxelGroup) {
           const vis = camZ < -46;
           voxelGroup.visible = vis;
           if (vis) {
             const snapP = norm(p, 0.82, 0.905);
-            const eased = 1 - Math.pow(1 - snapP, 3);
-            const rotLeft = 1 - eased;
+            if (snapP < 1 || lastVoxelSnap !== 1) {
+              lastVoxelSnap = snapP;
+              const eased = 1 - Math.pow(1 - snapP, 3);
+              const rotLeft = 1 - eased;
 
-            const updateInst = (inst, arr) => {
-              for (let i = 0; i < arr.length; i++) {
-                const u = arr[i];
-                voxelDummy.position.set(
-                  u.sx + (u.tx - u.sx) * eased,
-                  u.sy + (u.ty - u.sy) * eased,
-                  u.sz + (u.tz - u.sz) * eased
-                );
-                const r = elapsed * u.rotSpeed * rotLeft;
-                voxelDummy.rotation.set(r, r, 0);
-                voxelDummy.updateMatrix();
-                inst.setMatrixAt(i, voxelDummy.matrix);
-              }
-              inst.instanceMatrix.needsUpdate = true;
-            };
-            updateInst(voxelInstWhite, voxelDataWhite);
-            updateInst(voxelInstRed, voxelDataRed);
+              const updateInst = (inst, arr) => {
+                for (let i = 0; i < arr.length; i++) {
+                  const u = arr[i];
+                  voxelDummy.position.set(
+                    u.sx + (u.tx - u.sx) * eased,
+                    u.sy + (u.ty - u.sy) * eased,
+                    u.sz + (u.tz - u.sz) * eased
+                  );
+                  const r = elapsed * u.rotSpeed * rotLeft;
+                  voxelDummy.rotation.set(r, r, 0);
+                  voxelDummy.updateMatrix();
+                  inst.setMatrixAt(i, voxelDummy.matrix);
+                }
+                inst.instanceMatrix.needsUpdate = true;
+              };
+              updateInst(voxelInstWhite, voxelDataWhite);
+              updateInst(voxelInstRed, voxelDataRed);
+            }
           }
         }
 
