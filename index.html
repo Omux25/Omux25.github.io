@@ -2400,15 +2400,15 @@
       100% { opacity: 0;    background: #FFFFFF; transform: scale(1, 1); }
     }
 
-    /* Authentic CachyOS Linux Kernel Panic + Live Btrfs Snapshot Recovery Screen */
+    /* Authentic CachyOS Linux Kernel Panic + Raw initramfs TTY Btrfs Rollback */
     #panic-screen {
       position: fixed;
       inset: 0;
       z-index: 200;
-      background: #050609;
-      color: #E2E8F0;
+      background: #040507;
+      color: #D4D8E0;
       font-family: 'JetBrains Mono', monospace;
-      padding: clamp(18px, 4vw, 48px);
+      padding: clamp(20px, 4.5vw, 56px) clamp(18px, 5vw, 64px);
       display: none;
       flex-direction: column;
       justify-content: center;
@@ -2420,7 +2420,7 @@
     }
 
     .panic-wrap {
-      max-width: 880px;
+      max-width: 860px;
       width: 100%;
       margin: 0 auto;
     }
@@ -2430,67 +2430,81 @@
       background: #DC2626;
       color: #FFFFFF;
       font-weight: 800;
-      font-size: clamp(11px, 1.4vw, 13px);
-      padding: 4px 10px;
-      letter-spacing: 0.08em;
+      font-size: clamp(11px, 1.3vw, 13px);
+      padding: 3px 9px;
+      letter-spacing: 0.06em;
       margin-bottom: 16px;
     }
 
     .panic-trace {
-      font-size: clamp(10.5px, 1.2vw, 13px);
-      line-height: 1.62;
-      color: #CBD5E1;
+      font-size: clamp(10.5px, 1.15vw, 13px);
+      line-height: 1.58;
+      color: #C8CED8;
       white-space: pre-wrap;
       word-break: break-word;
-      margin-bottom: 24px;
+      margin-bottom: 18px;
     }
 
     .panic-trace .pt-red { color: #FF5763; font-weight: 700; }
     .panic-trace .pt-dim { color: #64748B; }
-    .panic-trace .pt-ok  { color: #34D399; font-weight: 700; }
+    .panic-trace .pt-hi  { color: #FFFFFF; font-weight: 700; }
 
     .panic-recovery {
-      padding: clamp(14px, 2.4vw, 22px);
-      border-radius: 8px;
-      border: 1px solid rgba(52, 211, 153, 0.45);
-      background: rgba(16, 185, 129, 0.07);
+      padding-top: 16px;
+      border-top: 1px dashed rgba(203, 213, 225, 0.24);
     }
 
-    .panic-rec-head {
+    .panic-tty-log {
+      font-size: clamp(10.5px, 1.15vw, 13px);
+      line-height: 1.62;
+      color: #B8C0CE;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin-bottom: 16px;
+      min-height: 112px;
+    }
+
+    .panic-tty-log .tty-ok  { color: #FFFFFF; font-weight: 700; }
+    .panic-tty-log .tty-dim { color: #64748B; }
+    .panic-tty-log .tty-red { color: #FF5763; font-weight: 700; }
+
+    .panic-tty-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
-      font-size: clamp(11px, 1.2vw, 13px);
-      color: #6EE7B7;
-      font-weight: 700;
-      margin-bottom: 10px;
-    }
-
-    .panic-bar-track {
-      height: 8px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.09);
-      overflow: hidden;
-      margin: 12px 0 10px;
-    }
-
-    .panic-bar-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #E6323E, #34D399);
-      transition: width 0.14s linear;
-    }
-
-    .panic-rec-status {
+      gap: 12px;
       font-size: clamp(10.5px, 1.15vw, 12.5px);
       color: #94A3B8;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .panic-ascii-bar {
+      color: #E2E8F0;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .panic-reboot-key {
+      appearance: none;
+      background: transparent;
+      border: 1px solid rgba(203, 213, 225, 0.42);
+      color: #F8FAFC;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 2px;
+      cursor: pointer;
+      letter-spacing: 0.04em;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .panic-reboot-key:hover {
+      background: #F8FAFC;
+      color: #040507;
+      border-color: #F8FAFC;
     }
 
     /* Temp live FPS / perf HUD (toggled via `test fps` in terminal) */
@@ -3044,7 +3058,7 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v4.6</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v4.7</span>
     </footer>
   </section>
 
@@ -3058,19 +3072,12 @@
     <div class="panic-wrap">
       <div class="panic-banner">KERNEL PANIC // NOT SYNCING // CRITICAL HALT</div>
       <div class="panic-trace" id="panic-trace"></div>
-      <div class="panic-recovery" id="panic-recovery" style="opacity:0; transition:opacity 0.25s ease;">
-        <div class="panic-rec-head">
-          <span>CACHYOS BTRFS EMERGENCY RECOVERY // @omux-clean</span>
-          <span id="panic-pct">0%</span>
-        </div>
-        <div style="font-size:12px; color:#CBD5E1; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-          <span>Detected reckless <b style="color:#FF5763;">rm -rf /</b> from curious visitor. Rolling back immutable snapshot...</span>
-          <span id="panic-temp" style="color:#38BDF8; font-weight:700;">GPU 121°C → 43°C</span>
-        </div>
-        <div class="panic-bar-track"><div class="panic-bar-fill" id="panic-bar-fill"></div></div>
-        <div class="panic-rec-status">
-          <span id="panic-step">mounting subvolume @omux-clean...</span>
-          <button class="icon-btn" id="panic-reboot-btn" type="button" style="border-color:rgba(52,211,153,0.55); color:#6EE7B7;">Reboot Now ↵</button>
+      <div class="panic-recovery" id="panic-recovery" style="opacity:0; transition:opacity 0.2s ease;">
+        <div class="panic-tty-log" id="panic-tty-log"></div>
+        <div class="panic-tty-bar">
+          <span class="panic-ascii-bar" id="panic-ascii-bar">[░░░░░░░░░░░░░░░░░░░░]   0%</span>
+          <span id="panic-temp">amdgpu: 121°C · fan 100%</span>
+          <button class="panic-reboot-key" id="panic-reboot-btn" type="button">[ REBOOT NOW ↵ ]</button>
         </div>
       </div>
     </div>
@@ -4545,10 +4552,9 @@ Verified: <span class="ok">${UV_FLAG}</span>
     const panicScreen = document.getElementById('panic-screen');
     const panicTraceEl = document.getElementById('panic-trace');
     const panicRecoveryEl = document.getElementById('panic-recovery');
+    const panicTtyLog = document.getElementById('panic-tty-log');
+    const panicAsciiBar = document.getElementById('panic-ascii-bar');
     const panicTempEl = document.getElementById('panic-temp');
-    const panicBarFill = document.getElementById('panic-bar-fill');
-    const panicPct = document.getElementById('panic-pct');
-    const panicStep = document.getElementById('panic-step');
     const panicRebootBtn = document.getElementById('panic-reboot-btn');
 
     let meltdownRunning = false;
@@ -5103,6 +5109,7 @@ Verified: <span class="ok">${UV_FLAG}</span>
         panicScreen.setAttribute('aria-hidden', 'true');
       }
       if (panicTraceEl) panicTraceEl.innerHTML = '';
+      if (panicTtyLog) panicTtyLog.innerHTML = '';
       if (panicRecoveryEl) panicRecoveryEl.style.opacity = '0';
 
       if (mdCrtFlash) {
@@ -5382,22 +5389,25 @@ Verified: <span class="ok">${UV_FLAG}</span>
         }
       }, 4940);
 
-      // ACT 5: LIVE-STREAMING CACHYOS KERNEL PANIC TTY + BTRFS RECOVERY
+      // ACT 5: LIVE-STREAMING CACHYOS KERNEL PANIC TTY + RAW INITRAMFS BTRFS ROLLBACK
       scheduleMd(() => {
         if (mdBlackout) mdBlackout.classList.remove('open');
         if (panicScreen) {
           panicScreen.classList.add('open');
           panicScreen.setAttribute('aria-hidden', 'false');
         }
+        const renderAsciiBar = (pct) => {
+          const filled = Math.round((pct / 100) * 20);
+          return `[${'█'.repeat(filled)}${'░'.repeat(20 - filled)}] ${String(pct).padStart(3, ' ')}%`;
+        };
         if (panicTraceEl) panicTraceEl.innerHTML = '';
+        if (panicTtyLog) panicTtyLog.innerHTML = '';
         if (panicRecoveryEl) panicRecoveryEl.style.opacity = '0';
-        if (panicBarFill) panicBarFill.style.width = '0%';
-        if (panicPct) panicPct.textContent = '0%';
-        if (panicTempEl) panicTempEl.textContent = 'GPU 121°C · FAN 100%';
-        if (panicStep) panicStep.textContent = 'mounting subvolume @omux-clean...';
+        if (panicAsciiBar) panicAsciiBar.textContent = renderAsciiBar(0);
+        if (panicTempEl) panicTempEl.textContent = 'amdgpu: 121°C · fan 100%';
 
         const traceLines = [
-          `<span class="pt-dim">[  14.092814]</span> EXT4/BTRFS-fs error (device nvme0n1p2): unlinkat('/')`,
+          `<span class="pt-dim">[  14.092814]</span> BTRFS-fs error (device nvme0n1p2): unlinkat('/')`,
           `<span class="pt-dim">[  14.101102]</span> amdgpu 0000:03:00.0: RX 9070 XT ring gfx_0.0.0 timeout (121°C)`,
           `<span class="pt-dim">[  14.104321]</span> VFS: Root filesystem unlinked out from under running portfolio`,
           `<span class="pt-red">[  14.118002] ---[ end Kernel panic - not syncing: Attempted to kill init! exitcode=0x00000009 ]---</span>`,
@@ -5407,35 +5417,35 @@ Verified: <span class="ok">${UV_FLAG}</span>
           `<span class="pt-dim">[  14.118018]</span>  &lt;TASK&gt;`,
           `<span class="pt-dim">[  14.118021]</span>  panic+0x1b4/0x380`,
           `<span class="pt-dim">[  14.118025]</span>  do_exit.cold+0x15/0xa0`,
-          `<span class="pt-dim">[  14.118029]</span>  <span class="pt-red">__x64_sys_unlinkat+0x42/0x90</span>  <span class="pt-ok">/* bold move, rm -rf / */</span>`,
+          `<span class="pt-dim">[  14.118029]</span>  <span class="pt-red">__x64_sys_unlinkat+0x42/0x90</span>  <span class="pt-hi">/* bold move, rm -rf / */</span>`,
           `<span class="pt-dim">[  14.118033]</span>  &lt;/TASK&gt;`
         ];
 
         traceLines.forEach((ln, idx) => {
           scheduleMd(() => {
-            if (panicTraceEl) {
-              panicTraceEl.innerHTML += (idx ? '\n' : '') + ln;
-            }
-          }, idx * 45);
+            if (panicTraceEl) panicTraceEl.innerHTML += (idx ? '\n' : '') + ln;
+          }, idx * 42);
         });
 
         scheduleMd(() => {
           if (panicRecoveryEl) panicRecoveryEl.style.opacity = '1';
+          if (panicTtyLog) {
+            panicTtyLog.innerHTML = `<span class="tty-dim">:: initramfs watchdog caught unlink('/') — rolling back Btrfs snapshot @omux-clean...</span>`;
+          }
           const steps = [
-            { t: 180,  p: 19, temp: 'GPU 96°C · FAN 85%', txt: 'verifying immutable Btrfs checksums...' },
-            { t: 720,  p: 44, temp: 'GPU 72°C · FAN 60%', txt: 'restoring /usr/share/themes/crimson.css & fonts...' },
-            { t: 1280, p: 71, temp: 'GPU 54°C · FAN 40%', txt: 're-bolting /srv/projects/hanging-posters & DOM...' },
-            { t: 1850, p: 92, temp: 'GPU 45°C · FAN 30%', txt: 'reinitializing /dev/dri/radeon-rx9070xt...' },
-            { t: 2380, p: 100, temp: 'GPU 43°C · NOMINAL', txt: 'snapshot @omux-clean verified — rebooting UI...' }
+            { t: 220,  p: 20, temp: 'amdgpu: 94°C · fan 82%', line: `[ <span class="tty-ok">OK</span> ] Mounted immutable subvolume /dev/nvme0n1p2 (@omux-clean)` },
+            { t: 740,  p: 45, temp: 'amdgpu: 71°C · fan 58%', line: `[ <span class="tty-ok">OK</span> ] Verified 418 Btrfs tree checksums (0 errors)` },
+            { t: 1280, p: 70, temp: 'amdgpu: 53°C · fan 38%', line: `[ <span class="tty-ok">OK</span> ] Restored /usr/share/themes/crimson.css &amp; fontconfig` },
+            { t: 1840, p: 90, temp: 'amdgpu: 45°C · fan 30%', line: `[ <span class="tty-ok">OK</span> ] Reinitialized amdgpu 0000:03:00.0 (Radeon RX 9070 XT)` },
+            { t: 2360, p: 100, temp: 'amdgpu: 43°C · nominal', line: `[ <span class="tty-ok">OK</span> ] Reached target Graphical Interface — switching root...` }
           ];
           steps.forEach((st) => scheduleMd(() => {
-            if (panicBarFill) panicBarFill.style.width = st.p + '%';
-            if (panicPct) panicPct.textContent = st.p + '%';
+            if (panicTtyLog) panicTtyLog.innerHTML += '\n' + st.line;
+            if (panicAsciiBar) panicAsciiBar.textContent = renderAsciiBar(st.p);
             if (panicTempEl) panicTempEl.textContent = st.temp;
-            if (panicStep) panicStep.textContent = st.txt;
           }, st.t));
 
-          scheduleMd(() => restoreFromMeltdown(false), 2950);
+          scheduleMd(() => restoreFromMeltdown(false), 2920);
         }, 560);
       }, 5780);
     }
