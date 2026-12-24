@@ -547,31 +547,33 @@
     .finale-caption span { color: var(--crimson-glow); }
 
     /* =========================================================
-       SECTION 2: #board (RISES DIRECTLY OVER DARK 3D MONUMENT WITH MOUNTING RAIL)
+       SECTION 2: #board (PURE FIXED GPU-TRANSFORMED LAYER — ZERO position:sticky SMEARING!)
     ========================================================= */
     #board {
       position: relative;
-      z-index: 25;
-      background: var(--paper);
+      z-index: 1;
       height: 190vh;
-      border-top: 4px solid var(--crimson);
-      isolation: isolate;
+      pointer-events: none;
     }
 
-    .board-sticky {
-      position: sticky;
-      top: 0;
+    #board-layer {
+      position: fixed;
+      inset: 0;
       height: 100vh;
       width: 100%;
+      z-index: 25;
       overflow: hidden;
       background: var(--paper);
+      border-top: 4px solid var(--crimson);
       display: flex;
       align-items: center;
-      backface-visibility: hidden;
+      transform: translate3d(0, 100vh, 0);
+      visibility: hidden;
+      will-change: transform;
     }
 
     /* Architectural top rail bar so hanging wires are ALWAYS visibly bolted to a real track */
-    .board-sticky::after {
+    #board-layer::after {
       content: "";
       position: absolute;
       top: 0;
@@ -853,8 +855,8 @@
     ========================================================= */
     #contact {
       position: relative;
-      z-index: 26;
-      background: rgba(8, 9, 13, 0.93);
+      z-index: 30;
+      background: #08090D;
       color: var(--panel-fg);
       border-top: 2px solid var(--crimson);
       padding: clamp(106px, 12vw, 146px) clamp(20px, 5vw, 72px) 0;
@@ -1187,11 +1189,12 @@
   </section>
 
   <!-- =========================================================
-       SECTION 2: #board (HORIZONTAL VELOCITY-SWAYING HANGING BOARD)
+       SECTION 2: #board (SCROLL SPACER + PURE FIXED GPU-TRANSFORMED LAYER)
   ========================================================= -->
-  <section id="board">
-    <div class="board-sticky">
-      <div id="board-track">
+  <section id="board" aria-hidden="true"></section>
+
+  <div id="board-layer">
+    <div id="board-track">
         <div class="board-intro">
           <h2>BUILDS, LABS<span>&amp; THE BENCH.</span></h2>
           <p>
@@ -1407,9 +1410,8 @@
             </div>
           </a>
         </div>
-      </div>
     </div>
-  </section>
+  </div>
 
   <!-- =========================================================
        SECTION 3: #contact (DARK TERMINAL FINALE)
@@ -2146,6 +2148,7 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
     // =========================================================================
     const flightEl = document.getElementById('flight');
     const boardEl = document.getElementById('board');
+    const boardLayer = document.getElementById('board-layer');
     const boardTrack = document.getElementById('board-track');
     const contactEl = document.getElementById('contact');
     const portalLayer = document.getElementById('portal-layer');
@@ -2248,8 +2251,10 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
     }
 
     let portalHidden = false;
+    let boardHidden = true;
     let lastOnDark = false;
     let lastBoardX = -99999;
+    let lastBoardY = -99999;
     let lastVoxelSnap = -1;
     const beatHidden = beats.map(() => true);
     const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -2351,12 +2356,36 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
         }
       }
 
-      // 3) HORIZONTAL BOARD TRANSLATION — single GPU layer gliding 1:1 on Lenis exponential inertia!
-      const boardP = clamp((sy - metrics.boardTop) / metrics.boardRange, 0, 1);
-      const boardX = -boardP * metrics.maxSlide;
-      if (Math.abs(boardX - lastBoardX) > 0.04) {
-        boardTrack.style.transform = `translate3d(${boardX.toFixed(2)}px, 0, 0)`;
-        lastBoardX = boardX;
+      // 3) PURE FIXED GPU-TRANSFORMED #board-layer (ZERO position:sticky — 0% compositor smearing!)
+      const vh = window.innerHeight;
+      const showBoard = boardRelTop < vh + 2 && contactRelTop > -2;
+      if (!showBoard) {
+        if (!boardHidden) {
+          boardLayer.style.visibility = 'hidden';
+          boardHidden = true;
+        }
+      } else {
+        if (boardHidden) {
+          boardLayer.style.visibility = 'visible';
+          boardHidden = false;
+        }
+        let boardY = 0;
+        if (boardRelTop > 0) {
+          boardY = boardRelTop;
+        } else if (contactRelTop < vh) {
+          boardY = contactRelTop - vh;
+        }
+        if (Math.abs(boardY - lastBoardY) > 0.05) {
+          boardLayer.style.transform = `translate3d(0, ${boardY.toFixed(2)}px, 0)`;
+          lastBoardY = boardY;
+        }
+
+        const boardP = clamp((sy - metrics.boardTop) / metrics.boardRange, 0, 1);
+        const boardX = -boardP * metrics.maxSlide;
+        if (Math.abs(boardX - lastBoardX) > 0.04) {
+          boardTrack.style.transform = `translate3d(${boardX.toFixed(2)}px, 0, 0)`;
+          lastBoardX = boardX;
+        }
       }
 
       // 4) SCOPED THEME INVERSION — toggle ONLY on 2 tiny fixed elements (NEVER <html> root recalc!)
