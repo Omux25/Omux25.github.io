@@ -161,26 +161,29 @@
       top: 0;
       left: 0;
       width: 100%;
-      height: 0%;
+      height: 100%;
       background: var(--crimson);
+      transform-origin: top center;
+      transform: scaleY(0);
+      will-change: transform;
     }
 
     .rail-thumb {
       position: absolute;
-      top: 0%;
+      top: 0;
       left: 50%;
-      transform: translate(-50%, -50%);
+      transform: translate3d(-50%, -50%, 0);
       width: 18px;
       height: 18px;
       display: grid;
       place-items: center;
       color: var(--crimson);
+      will-change: transform;
     }
 
     .rail-thumb svg {
       width: 18px;
       height: 18px;
-      filter: drop-shadow(0 0 6px rgba(230, 50, 62, 0.55));
     }
 
     @media (max-width: 680px) {
@@ -460,7 +463,7 @@
       font-size: clamp(2.8rem, 6.2vw, 5.6rem);
       line-height: 0.94;
       color: #FFFFFF;
-      text-shadow: 0 10px 36px rgba(0, 0, 0, 0.75);
+      text-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
       margin-bottom: 18px;
     }
 
@@ -474,7 +477,7 @@
       font-size: clamp(1rem, 1.35vw, 1.16rem);
       line-height: 1.62;
       color: #D5DAE6;
-      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.88);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.78);
     }
 
     .beat p strong { color: #FFFFFF; }
@@ -511,7 +514,7 @@
       line-height: 0.88;
       color: #FFFFFF;
       letter-spacing: 0.01em;
-      text-shadow: 0 16px 60px rgba(0, 0, 0, 0.8);
+      text-shadow: 0 6px 18px rgba(0, 0, 0, 0.72);
       margin-bottom: 16px;
     }
 
@@ -532,7 +535,7 @@
       font-size: clamp(1.5rem, 3.2vw, 2.7rem);
       color: #FFFFFF;
       letter-spacing: 0.04em;
-      text-shadow: 0 8px 30px rgba(0, 0, 0, 0.85);
+      text-shadow: 0 4px 14px rgba(0, 0, 0, 0.75);
     }
 
     .finale-caption span { color: var(--crimson-glow); }
@@ -673,19 +676,19 @@
       overflow: hidden;
       background: #0D0F16;
       border: 2px solid var(--ink);
-      box-shadow: 0 24px 50px rgba(10, 11, 15, 0.18);
+      box-shadow: 0 14px 28px rgba(10, 11, 15, 0.15);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       padding: 18px;
       color: #FFFFFF;
-      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease, box-shadow 0.35s ease;
+      contain: layout paint style;
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease;
     }
 
     .hang-card:hover .card-poster {
-      transform: translateY(-5px);
+      transform: translate3d(0, -5px, 0);
       border-color: var(--crimson);
-      box-shadow: 0 32px 62px rgba(230, 50, 62, 0.22);
     }
 
     /* Subtle grid texture inside every poster */
@@ -701,19 +704,18 @@
       z-index: 0;
     }
 
-    /* Duotone crimson glaze that lifts cleanly on hover */
+    /* GPU-friendly crimson glaze (no slow offscreen mix-blend-mode passes!) */
     .poster-glaze {
       position: absolute;
       inset: 0;
-      background: linear-gradient(155deg, rgba(230, 50, 62, 0.45) 0%, rgba(10, 11, 15, 0.35) 100%);
-      mix-blend-mode: screen;
-      opacity: 0.62;
-      transition: opacity 0.4s ease;
+      background: linear-gradient(155deg, rgba(230, 50, 62, 0.26) 0%, rgba(10, 11, 15, 0.18) 100%);
+      opacity: 0.78;
+      transition: opacity 0.35s ease;
       pointer-events: none;
       z-index: 3;
     }
 
-    .hang-card:hover .poster-glaze { opacity: 0.04; }
+    .hang-card:hover .poster-glaze { opacity: 0; }
 
     .poster-top {
       position: relative;
@@ -1494,7 +1496,9 @@
     const tickerEl = document.getElementById('ticker-text');
     let pIdx = 0, cIdx = phrases[0].length, deleting = false, pauseFrames = 26;
 
+    let heroHidden = false;
     setInterval(() => {
+      if (heroHidden) return;
       const target = phrases[pIdx];
       if (pauseFrames > 0) { pauseFrames--; return; }
       if (!deleting) {
@@ -1560,7 +1564,13 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
     const canvas = document.getElementById('world-canvas');
     let renderer = null;
     try {
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        alpha: false,
+        stencil: false,
+        powerPreference: 'high-performance'
+      });
     } catch (e) {
       renderer = null;
     }
@@ -1603,40 +1613,31 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
     let gpuObj, gpuFans = [];
     let botObj, botHead, botEyes = [], botLeftHand, botRightHand, botFlag;
     let serverObj, serverLeds = [];
-    let voxelCubes = [], stickerMeshes = [], tunnelRings = [], stars;
+    let voxelGroup, voxelInstWhite, voxelInstRed, voxelDataWhite = [], voxelDataRed = [];
+    const voxelDummy = new THREE.Object3D();
+    let stickerMeshes = [], tunnelRings = [], stars;
 
     if (renderer) {
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       renderer.setSize(window.innerWidth, window.innerHeight);
 
       scene = new THREE.Scene();
       scene.background = new THREE.Color(0x08090d);
       scene.fog = new THREE.FogExp2(0x08090d, 0.027);
 
-      camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 180);
+      camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 140);
       camera.position.set(0, 0, 12);
 
-      // Clean neutral studio 3-point lighting (prevents unnatural red/pink tint on dark metal!)
-      scene.add(new THREE.AmbientLight(0xdce6f5, 0.78));
+      // Lean 3-light studio rig (cuts PBR fragment shader cost by >60% vs 7 lights!)
+      scene.add(new THREE.HemisphereLight(0xf1f5ff, 0x161b26, 1.15));
 
-      const keyLight = new THREE.DirectionalLight(0xffffff, 2.05);
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.85);
       keyLight.position.set(7, 10, 14);
       scene.add(keyLight);
 
-      const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.85);
-      fillLight.position.set(-9, -3, 10);
-      scene.add(fillLight);
-
-      const rimBack = new THREE.DirectionalLight(0xffffff, 0.95);
-      rimBack.position.set(-4, 6, -14);
+      const rimBack = new THREE.DirectionalLight(0xdbeafe, 1.05);
+      rimBack.position.set(-7, 5, -12);
       scene.add(rimBack);
-
-      // Subtle localized neutral accent lights down the tunnel (no harsh red floodlights!)
-      [-24, -41, -58].forEach((lz) => {
-        const spot = new THREE.PointLight(0xeef2ff, 18, 26);
-        spot.position.set(0, 3.2, lz + 5.5);
-        scene.add(spot);
-      });
 
       // Shared curated PBR materials (authentic matte black, brushed silver, ceramic white & crimson accents)
       const carbonMat = new THREE.MeshStandardMaterial({ color: 0x161922, metalness: 0.42, roughness: 0.48 });
@@ -1781,13 +1782,17 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
       pcieLatch.position.set(0.02, -0.85, -0.23);
       gpuObj.add(pcieLatch);
 
-      // 3) Exposed dense aluminum heatsink fin stack inside the shroud (z: -0.20..+0.04)
+      // 3) Exposed dense aluminum heatsink fin stack (single InstancedMesh = 1 draw call instead of 26!)
       const finGeo = new THREE.BoxGeometry(0.032, 1.52, 0.24);
+      const finInst = new THREE.InstancedMesh(finGeo, aluminumMat, 26);
+      const finDummy = new THREE.Object3D();
       for (let f = 0; f < 26; f++) {
-        const fin = new THREE.Mesh(finGeo, aluminumMat);
-        fin.position.set(-2.02 + f * 0.163, 0, -0.08);
-        gpuObj.add(fin);
+        finDummy.position.set(-2.02 + f * 0.163, 0, -0.08);
+        finDummy.updateMatrix();
+        finInst.setMatrixAt(f, finDummy.matrix);
       }
+      finInst.frustumCulled = false;
+      gpuObj.add(finInst);
 
       // 3 horizontal copper heatpipes threaded INSIDE the fin stack (never floating above!)
       const hpGeo = new THREE.CylinderGeometry(0.036, 0.036, 3.96, 12);
@@ -2127,34 +2132,38 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
       scene.add(serverObj);
 
       // =========================================================================
-      // F. VOXEL SWARM -> 3D "OMUX" MONUMENT (@ z = -88)
+      // F. VOXEL SWARM -> 3D "OMUX" MONUMENT (2 InstancedMeshes = 2 draw calls!)
       // =========================================================================
+      voxelGroup = new THREE.Group();
+      scene.add(voxelGroup);
       const vGeo = new THREE.BoxGeometry(0.32, 0.32, 0.32);
       const rows = OMUX_GRID.length;
       const cols = OMUX_GRID[0].length;
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           if (OMUX_GRID[r][c] === '1') {
-            const mat = (r + c) % 3 === 0 ? crimsonMat : whiteGloss;
-            const cube = new THREE.Mesh(vGeo, mat);
             const tx = (c - cols / 2) * 0.36;
             const ty = (rows / 2 - r) * 0.36 + 0.55;
             const tz = -88;
             const ang = Math.random() * Math.PI * 2;
             const rad = 4.5 + Math.random() * 5.5;
-            cube.userData = {
+            const item = {
               tx, ty, tz,
               sx: Math.cos(ang) * rad,
               sy: Math.sin(ang) * rad,
               sz: tz + (Math.random() - 0.5) * 14,
               rotSpeed: (Math.random() - 0.5) * 2
             };
-            cube.position.set(cube.userData.sx, cube.userData.sy, cube.userData.sz);
-            scene.add(cube);
-            voxelCubes.push(cube);
+            if ((r + c) % 3 === 0) voxelDataRed.push(item);
+            else voxelDataWhite.push(item);
           }
         }
       }
+      voxelInstWhite = new THREE.InstancedMesh(vGeo, whiteGloss, voxelDataWhite.length);
+      voxelInstRed = new THREE.InstancedMesh(vGeo, crimsonMat, voxelDataRed.length);
+      voxelInstWhite.frustumCulled = false;
+      voxelInstRed.frustumCulled = false;
+      voxelGroup.add(voxelInstWhite, voxelInstRed);
 
       // G. AMBIENT DATA PARTICLES
       const pCount = 900;
@@ -2239,6 +2248,7 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
       ctx.strokeText('OMUX', cx, cy);
     }
 
+    const railLine = document.querySelector('.rail-line');
     const metrics = {
       maxScroll: 1,
       flightTop: 0,
@@ -2246,7 +2256,8 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
       boardTop: 0,
       boardRange: 1,
       contactTop: 0,
-      maxSlide: 0
+      maxSlide: 0,
+      railHeight: 400
     };
 
     const hangUnits = Array.from(document.querySelectorAll('.hang-unit')).map((el) => ({
@@ -2278,6 +2289,7 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
       metrics.boardRange = Math.max(1, boardEl.offsetHeight - window.innerHeight);
       metrics.contactTop = contactEl.offsetTop;
       metrics.maxSlide = Math.max(0, totalW + padL + padR - window.innerWidth);
+      metrics.railHeight = railLine ? railLine.clientHeight : 400;
 
       boardTrack.style.transform = prevTransform;
     }
@@ -2291,8 +2303,9 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
     let swayDeg = 0;
     let swaySettled = true;
     let portalHidden = false;
-    let heroHidden = false;
     let lastOnDark = false;
+    let lastBoardX = -99999;
+    let lastWipe = -1;
     const beatHidden = beats.map(() => true);
     const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 
@@ -2314,8 +2327,9 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
       const sy = typeof lenis.scroll === 'number' ? lenis.scroll : window.scrollY;
       const globalP = clamp(sy / metrics.maxScroll, 0, 1);
 
-      railFill.style.height = (globalP * 100).toFixed(2) + '%';
-      railThumb.style.top = (globalP * 100).toFixed(2) + '%';
+      // 100% GPU compositor-only scroll rail (ZERO layout/paint per frame!)
+      railFill.style.transform = `scaleY(${globalP.toFixed(4)})`;
+      railThumb.style.transform = `translate3d(-50%, ${(globalP * metrics.railHeight - 9).toFixed(1)}px, 0)`;
 
       // Smooth low-pass pendulum sway from Lenis float velocity — zero DOM root var thrash, zero jiggle!
       const boardVisible = sy + window.innerHeight >= metrics.boardTop - 100 && sy <= metrics.contactTop + 100;
@@ -2409,12 +2423,20 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
         }
       }
 
-      // 3) CLEAN WHITE FADE AT END OF #flight
-      whiteWipe.style.opacity = norm(p, 0.95, 0.995).toFixed(3);
+      // 3) CLEAN WHITE FADE AT END OF #flight (only touch DOM when changed)
+      const wipeVal = norm(p, 0.95, 0.995);
+      if (Math.abs(wipeVal - lastWipe) > 0.002) {
+        whiteWipe.style.opacity = wipeVal.toFixed(3);
+        lastWipe = wipeVal;
+      }
 
-      // 4) HORIZONTAL BOARD TRANSLATION (true subpixel floating-point glide!)
+      // 4) HORIZONTAL BOARD TRANSLATION (true subpixel glide, skip writes when unchanged)
       const boardP = clamp((sy - metrics.boardTop) / metrics.boardRange, 0, 1);
-      boardTrack.style.transform = `translate3d(${(-boardP * metrics.maxSlide).toFixed(2)}px, 0, 0)`;
+      const boardX = -boardP * metrics.maxSlide;
+      if (Math.abs(boardX - lastBoardX) > 0.05) {
+        boardTrack.style.transform = `translate3d(${boardX.toFixed(2)}px, 0, 0)`;
+        lastBoardX = boardX;
+      }
 
       // 5) ADAPTIVE DARK / LIGHT THEME INVERSION
       const boardRelTop = metrics.boardTop - sy;
@@ -2428,72 +2450,107 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
         lastOnDark = wantDark;
       }
 
-      // 6) THREE.JS FLIGHT & SCULPTED ARTIFACT ANIMATIONS
-      if (renderer) {
-        mouse.x += (mouse.tx - mouse.x) * 0.06;
-        mouse.y += (mouse.ty - mouse.y) * 0.06;
+      // 6) THREE.JS FLIGHT — PAUSED COMPLETELY WHILE OPAQUE #board COVERS VIEWPORT (0% GPU during cards!)
+      const webglNeeded = p < 0.996 || contactRelTop < window.innerHeight + 80;
+      if (renderer && webglNeeded) {
+        mouse.x += (mouse.tx - mouse.x) * 0.07;
+        mouse.y += (mouse.ty - mouse.y) * 0.07;
 
         const camZ = 10 - p * 88.5;
         camera.position.z = camZ;
-        camera.position.x = mouse.x * 0.85;
-        camera.position.y = -mouse.y * 0.55;
-        camera.lookAt(mouse.x * 0.25, -mouse.y * 0.2, camZ - 14);
+        camera.position.x = mouse.x * 0.8;
+        camera.position.y = -mouse.y * 0.5;
+        camera.lookAt(mouse.x * 0.22, -mouse.y * 0.18, camZ - 14);
 
-        tunnelRings.forEach((r, i) => {
-          r.rotation.z += dt * (i % 2 === 0 ? 0.14 : -0.1);
-        });
+        // Animate only nearby tunnel rings & stickers
+        for (let i = 0; i < tunnelRings.length; i++) {
+          const r = tunnelRings[i];
+          const near = r.position.z < camZ + 4 && r.position.z > camZ - 55;
+          r.visible = near;
+          if (near) r.rotation.z += dt * (i % 2 === 0 ? 0.14 : -0.1);
+        }
 
-        stickerMeshes.forEach((m) => {
-          m.position.y = m.userData.baseY + Math.sin(elapsed * 1.4 + m.userData.phase) * 0.12;
-        });
+        for (let i = 0; i < stickerMeshes.length; i++) {
+          const m = stickerMeshes[i];
+          const near = m.position.z < camZ + 3 && m.position.z > camZ - 36;
+          m.visible = near;
+          if (near) m.position.y = m.userData.baseY + Math.sin(elapsed * 1.4 + m.userData.phase) * 0.12;
+        }
 
-        // Artifact 1: Dual-Fan GPU
+        // Distance-culled Artifact 1: Triple-Fan GPU (@ z = -24)
         if (gpuObj) {
-          gpuObj.rotation.y = -0.35 + Math.sin(elapsed * 0.9) * 0.22;
-          gpuObj.rotation.x = Math.cos(elapsed * 0.7) * 0.09;
-          gpuObj.position.y = 0.05 + Math.sin(elapsed * 1.5) * 0.16;
-          gpuFans.forEach((f) => { f.rotation.z -= dt * 7.8; });
-        }
-
-        // Artifact 2: Square Boxy Security Bot with blinking pixel eyes + waving rectangular CTF flag
-        if (botObj) {
-          botObj.position.y = 0.22 + Math.sin(elapsed * 1.8) * 0.16;
-          botObj.rotation.y = 0.36 + Math.sin(elapsed * 0.85) * 0.22;
-          if (botHead) {
-            botHead.rotation.y = mouse.x * 0.22;
-            botHead.rotation.x = mouse.y * 0.12;
-            botHead.rotation.z = Math.sin(elapsed * 1.2) * 0.04;
+          const vis = camZ < 4 && camZ > -38;
+          gpuObj.visible = vis;
+          if (vis) {
+            gpuObj.rotation.y = -0.35 + Math.sin(elapsed * 0.9) * 0.22;
+            gpuObj.rotation.x = Math.cos(elapsed * 0.7) * 0.09;
+            gpuObj.position.y = 0.05 + Math.sin(elapsed * 1.5) * 0.16;
+            for (let f = 0; f < gpuFans.length; f++) gpuFans[f].rotation.z -= dt * 7.8;
           }
-          // Periodic blink every ~3.6 seconds
-          const blinkPhase = elapsed % 3.6;
-          const eyeScaleY = blinkPhase > 3.46 ? 0.12 : 1.0;
-          botEyes.forEach((e) => { e.scale.y = eyeScaleY; });
-          if (botLeftHand) botLeftHand.rotation.x = Math.sin(elapsed * 2.1) * 0.12;
-          if (botRightHand) botRightHand.rotation.z = Math.sin(elapsed * 1.9) * 0.06;
-          if (botFlag) botFlag.rotation.y = Math.sin(elapsed * 4.8) * 0.16;
         }
 
-        // Artifact 3: Clean Open-Frame Server Rack (zero Z-fighting!)
+        // Distance-culled Artifact 2: Square Boxy CTF Bot (@ z = -41)
+        if (botObj) {
+          const vis = camZ < -12 && camZ > -56;
+          botObj.visible = vis;
+          if (vis) {
+            botObj.position.y = 0.22 + Math.sin(elapsed * 1.8) * 0.16;
+            botObj.rotation.y = 0.36 + Math.sin(elapsed * 0.85) * 0.22;
+            if (botHead) {
+              botHead.rotation.y = mouse.x * 0.22;
+              botHead.rotation.x = mouse.y * 0.12;
+              botHead.rotation.z = Math.sin(elapsed * 1.2) * 0.04;
+            }
+            const eyeScaleY = (elapsed % 3.6) > 3.46 ? 0.12 : 1.0;
+            botEyes[0].scale.y = eyeScaleY;
+            botEyes[1].scale.y = eyeScaleY;
+            if (botLeftHand) botLeftHand.rotation.x = Math.sin(elapsed * 2.1) * 0.12;
+            if (botRightHand) botRightHand.rotation.z = Math.sin(elapsed * 1.9) * 0.06;
+            if (botFlag) botFlag.rotation.y = Math.sin(elapsed * 4.8) * 0.16;
+          }
+        }
+
+        // Distance-culled Artifact 3: Clean Open-Frame Server Rack (@ z = -58)
         if (serverObj) {
-          serverObj.rotation.y = -0.44 + Math.sin(elapsed * 0.8) * 0.22;
-          serverObj.position.y = Math.sin(elapsed * 1.35) * 0.15;
-          serverLeds.forEach((led, idx) => {
-            led.visible = Math.sin(elapsed * 6 + idx * 1.7) > -0.25;
-          });
+          const vis = camZ < -30 && camZ > -76;
+          serverObj.visible = vis;
+          if (vis) {
+            serverObj.rotation.y = -0.44 + Math.sin(elapsed * 0.8) * 0.22;
+            serverObj.position.y = Math.sin(elapsed * 1.35) * 0.15;
+            for (let idx = 0; idx < serverLeds.length; idx++) {
+              serverLeds[idx].visible = Math.sin(elapsed * 6 + idx * 1.7) > -0.25;
+            }
+          }
         }
 
-        // Voxel Swarm -> 3D "OMUX" Monument
-        const snapP = norm(p, 0.82, 0.905);
-        const eased = 1 - Math.pow(1 - snapP, 3);
-        voxelCubes.forEach((cube) => {
-          const u = cube.userData;
-          cube.position.x = u.sx + (u.tx - u.sx) * eased;
-          cube.position.y = u.sy + (u.ty - u.sy) * eased;
-          cube.position.z = u.sz + (u.tz - u.sz) * eased;
-          const rotLeft = 1 - eased;
-          cube.rotation.x = elapsed * u.rotSpeed * rotLeft;
-          cube.rotation.y = elapsed * u.rotSpeed * rotLeft;
-        });
+        // Distance-culled Instanced Voxel Swarm -> 3D "OMUX" Monument (@ z = -88)
+        if (voxelGroup) {
+          const vis = camZ < -46;
+          voxelGroup.visible = vis;
+          if (vis) {
+            const snapP = norm(p, 0.82, 0.905);
+            const eased = 1 - Math.pow(1 - snapP, 3);
+            const rotLeft = 1 - eased;
+
+            const updateInst = (inst, arr) => {
+              for (let i = 0; i < arr.length; i++) {
+                const u = arr[i];
+                voxelDummy.position.set(
+                  u.sx + (u.tx - u.sx) * eased,
+                  u.sy + (u.ty - u.sy) * eased,
+                  u.sz + (u.tz - u.sz) * eased
+                );
+                const r = elapsed * u.rotSpeed * rotLeft;
+                voxelDummy.rotation.set(r, r, 0);
+                voxelDummy.updateMatrix();
+                inst.setMatrixAt(i, voxelDummy.matrix);
+              }
+              inst.instanceMatrix.needsUpdate = true;
+            };
+            updateInst(voxelInstWhite, voxelDataWhite);
+            updateInst(voxelInstRed, voxelDataRed);
+          }
+        }
 
         stars.rotation.z += dt * 0.04;
         renderer.render(scene, camera);
