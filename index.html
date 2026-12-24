@@ -25,7 +25,7 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     html {
-      background: var(--paper);
+      background: var(--panel);
       color: var(--ink);
       font-family: 'Archivo', system-ui, sans-serif;
       -webkit-font-smoothing: antialiased;
@@ -33,8 +33,7 @@
     }
 
     body {
-      background: var(--paper);
-      overflow-x: clip;
+      background: var(--panel);
     }
 
     html.lenis, html.lenis body { height: auto; }
@@ -56,6 +55,7 @@
       display: block;
       background: var(--panel);
       pointer-events: none;
+      transform: translate3d(0, 0, 0);
     }
 
     /* =========================================================
@@ -212,7 +212,6 @@
       overflow: hidden;
       z-index: 10;
       pointer-events: none;
-      contain: strict;
     }
 
     /* Pre-rasterized GPU Canvas "OMUX" Portal Cutout */
@@ -556,6 +555,7 @@
       background: var(--paper);
       height: 190vh;
       border-top: 4px solid var(--crimson);
+      isolation: isolate;
     }
 
     .board-sticky {
@@ -567,7 +567,7 @@
       background: var(--paper);
       display: flex;
       align-items: center;
-      contain: strict;
+      backface-visibility: hidden;
     }
 
     /* Architectural top rail bar so hanging wires are ALWAYS visibly bolted to a real track */
@@ -591,6 +591,7 @@
       padding-right: clamp(56px, 8vw, 148px);
       height: 100vh;
       will-change: transform;
+      backface-visibility: hidden;
       position: relative;
       z-index: 2;
     }
