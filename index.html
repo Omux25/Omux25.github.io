@@ -1991,415 +1991,7 @@
         width: 96vw;
         max-height: 90dvh;
       }
-      /* =========================================================
-       UV BLACKLIGHT DARK MODE + FLUORESCENT HIDDEN INK + REWARD MODAL
-    ========================================================= */
-    #uv-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      height: 100dvh;
-      z-index: 140;
-      pointer-events: none;
-      display: none;
-    }
-
-    body.uv-mode #uv-canvas {
-      display: block;
-    }
-
-    /* Hidden UV fluorescent ink: 0 cost in normal light, pure unboxed glowing phosphor ink under blacklight! */
-    body:not(.uv-mode) .uv-ink {
-      display: none !important;
-    }
-
-    .uv-ink {
-      font-family: 'JetBrains Mono', monospace;
-      font-weight: 700;
-      color: #E879F9;
-      text-shadow: 0 0 10px rgba(192, 132, 252, 0.9), 0 0 22px rgba(139, 92, 246, 0.65);
-      letter-spacing: 0.04em;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-
-    .uv-ink .uv-cyan {
-      color: #38BDF8;
-      text-shadow: 0 0 10px rgba(56, 189, 248, 0.85);
-    }
-
-    .uv-ink .uv-sub {
-      display: block;
-      margin-top: 3px;
-      font-weight: 600;
-      font-size: 0.88em;
-      color: #DDD6FE;
-      text-shadow: 0 0 8px rgba(168, 85, 247, 0.6);
-    }
-
-    /* High-contrast deep ultraviolet phosphor ink specifically tuned for bone-white walls (#F5F4F0) */
-    .uv-on-light {
-      color: #5B21B6;
-      text-shadow: 0 0 12px rgba(139, 92, 246, 0.45), 0 0 2px rgba(91, 33, 182, 0.25);
-    }
-
-    .uv-on-light .uv-cyan {
-      color: #1D4ED8;
-      text-shadow: 0 0 10px rgba(59, 130, 246, 0.4);
-    }
-
-    .uv-on-light .uv-sub {
-      color: #4C1D95;
-      text-shadow: 0 0 10px rgba(139, 92, 246, 0.35);
-    }
-
-    /* Fragment I: cleanly placed in open wall below crimson subhead on desktop (ZERO overlap with OMUX!) */
-    .uv-hero-clue {
-      position: absolute;
-      left: clamp(24px, 4.5vw, 58px);
-      bottom: clamp(84px, 11.5vh, 148px);
-      z-index: 38;
-      font-size: clamp(12px, 1.1vw, 15px);
-      line-height: 1.48;
-      transform: rotate(-1.2deg);
-      pointer-events: auto;
-    }
-
-    .uv-hero-tag {
-      position: absolute;
-      right: clamp(24px, 4.5vw, 58px);
-      top: 13.5%;
-      z-index: 38;
-      font-size: 12px;
-      transform: rotate(1.2deg);
-      pointer-events: none;
-    }
-
-    .uv-board-note {
-      margin-top: 18px;
-      font-size: 12.5px;
-      line-height: 1.5;
-      transform: rotate(-1deg);
-    }
-
-    /* Fragment II: scrawled cleanly on the open wall beneath Card 02 (high contrast, zero clipping!) */
-    .uv-under-card {
-      margin-top: 12px;
-      align-self: flex-start;
-      font-size: clamp(12px, 1.25vh, 15px);
-      line-height: 1.48;
-      transform: rotate(-1.2deg);
-    }
-
-    /* Fragment III: glowing phosphor mark tucked at the bottom of Dossier #06 (The Daily Bench) */
-    .uv-dossier-clue {
-      margin-top: 22px;
-      padding-top: 14px;
-      border-top: 1px solid rgba(192, 132, 252, 0.28);
-      font-size: 13px;
-      line-height: 1.6;
-    }
-
-    .uv-contact-trace {
-      margin-top: 16px;
-      font-size: 11.5px;
-      line-height: 1.5;
-      opacity: 0.88;
-      transform: rotate(-0.8deg);
-    }
-
-    /* Solver Completion Reward Modal (z-index 155 — sits crisp above everything!) */
-    .reward-modal {
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate3d(-50%, -48%, 0) scale(0.96);
-      width: min(560px, 94vw);
-      z-index: 155;
-      background: #0A0714;
-      color: #F3F4F6;
-      border: 1.5px solid #C084FC;
-      border-radius: 14px;
-      padding: 24px;
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-      will-change: transform, opacity;
-      transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.22s ease;
-    }
-
-    .reward-modal.open {
-      opacity: 1;
-      visibility: visible;
-      pointer-events: auto;
-      transform: translate3d(-50%, -50%, 0) scale(1);
-    }
-
-    .reward-token-box {
-      margin: 14px 0 18px;
-      padding: 12px 14px;
-      border-radius: 8px;
-      background: rgba(147, 51, 234, 0.14);
-      border: 1px solid rgba(192, 132, 252, 0.45);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 13px;
-      color: #E9D5FF;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-
-    @media (max-width: 760px) {
-      .uv-hero-clue {
-        top: 13.5%;
-        bottom: auto;
-        left: 18px;
-        right: 18px;
-        font-size: 11.5px;
-      }
-      .uv-hero-tag { display: none; }
-      .uv-under-card {
-        margin-top: 8px;
-        font-size: 11.5px;
-      }
-    }
-
-    /* =========================================================
-       SUDO RM -RF / MELTDOWN FX + CACHYOS KERNEL PANIC RECOVERY
-       (0% idle cost — activates ONLY when triggered in terminal!)
-    ========================================================= */
-    #meltdown-fx {
-      position: fixed;
-      inset: 0;
-      z-index: 190;
-      pointer-events: none;
-      display: none;
-      overflow: hidden;
-    }
-
-    body.meltdown-active #meltdown-fx {
-      display: block;
-    }
-
-    #meltdown-fx::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: repeating-linear-gradient(
-        0deg,
-        rgba(230, 50, 62, 0.08) 0px,
-        rgba(230, 50, 62, 0.08) 1px,
-        transparent 1px,
-        transparent 4px
-      );
-      animation: mdScan 0.14s steps(2) infinite;
-    }
-
-    body.meltdown-shake #contact {
-      animation: mdTremor 0.16s linear infinite;
-    }
-
-    body.meltdown-glitch #contact {
-      filter: contrast(1.25) saturate(1.6) hue-rotate(-14deg);
-    }
-
-    body.meltdown-glitch .contact-h2 {
-      text-shadow: 4px 0 #E6323E, -4px 0 #38BDF8;
-    }
-
-    body.meltdown-glitch .term-panel {
-      border-color: #FF2E43;
-      box-shadow: 0 0 42px rgba(230, 50, 62, 0.55);
-    }
-
-    .md-ghost-tag {
-      position: fixed;
-      z-index: 192;
-      pointer-events: none;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 8px;
-      border-radius: 4px;
-      border: 1px solid rgba(255, 87, 99, 0.75);
-      background: rgba(12, 4, 10, 0.9);
-      color: #FF5763;
-      text-shadow: 0 0 8px rgba(230, 50, 62, 0.8);
-      animation: mdTagFlicker 0.25s steps(2) infinite;
-    }
-
-    .md-crt-flash {
-      position: fixed;
-      inset: 0;
-      z-index: 210;
-      background: #FFFFFF;
-      pointer-events: none;
-      opacity: 0;
-      display: none;
-    }
-
-    .md-crt-flash.tear {
-      display: block;
-      animation: mdCrtTear 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    .md-crt-flash.boot {
-      display: block;
-      animation: mdCrtBoot 0.36s ease-out forwards;
-    }
-
-    @keyframes mdScan {
-      0% { transform: translateY(0); opacity: 0.75; }
-      100% { transform: translateY(3px); opacity: 0.4; }
-    }
-
-    @keyframes mdTremor {
-      0% { transform: translate3d(0, 0, 0); }
-      25% { transform: translate3d(-4px, 2px, 0); }
-      50% { transform: translate3d(5px, -3px, 0); }
-      75% { transform: translate3d(-3px, -2px, 0); }
-      100% { transform: translate3d(2px, 3px, 0); }
-    }
-
-    @keyframes mdTagFlicker {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.55; }
-    }
-
-    @keyframes mdCrtTear {
-      0%   { opacity: 0.9; background: #FF2E43; transform: scaleY(1); }
-      30%  { opacity: 1;   background: #FFFFFF; transform: scaleY(0.16); }
-      65%  { opacity: 1;   background: #E2E8F0; transform: scaleY(0.012); }
-      100% { opacity: 0;   background: #000000; transform: scaleY(0.004); }
-    }
-
-    @keyframes mdCrtBoot {
-      0%   { opacity: 0.88; background: #E2E8F0; transform: scaleY(0.015); }
-      45%  { opacity: 0.45; background: #FFFFFF; transform: scaleY(1); }
-      100% { opacity: 0;    background: #FFFFFF; transform: scaleY(1); }
-    }
-
-    /* Authentic CachyOS Linux Kernel Panic + Live Btrfs Snapshot Recovery Screen */
-    #panic-screen {
-      position: fixed;
-      inset: 0;
-      z-index: 200;
-      background: #050609;
-      color: #E2E8F0;
-      font-family: 'JetBrains Mono', monospace;
-      padding: clamp(18px, 4vw, 48px);
-      display: none;
-      flex-direction: column;
-      justify-content: center;
-      overflow-y: auto;
-    }
-
-    #panic-screen.open {
-      display: flex;
-    }
-
-    .panic-wrap {
-      max-width: 880px;
-      width: 100%;
-      margin: 0 auto;
-    }
-
-    .panic-banner {
-      display: inline-block;
-      background: #DC2626;
-      color: #FFFFFF;
-      font-weight: 800;
-      font-size: clamp(11px, 1.4vw, 13px);
-      padding: 4px 10px;
-      letter-spacing: 0.08em;
-      margin-bottom: 16px;
-    }
-
-    .panic-trace {
-      font-size: clamp(10.5px, 1.2vw, 13px);
-      line-height: 1.62;
-      color: #CBD5E1;
-      white-space: pre-wrap;
-      word-break: break-word;
-      margin-bottom: 24px;
-    }
-
-    .panic-trace .pt-red { color: #FF5763; font-weight: 700; }
-    .panic-trace .pt-dim { color: #64748B; }
-    .panic-trace .pt-ok  { color: #34D399; font-weight: 700; }
-
-    .panic-recovery {
-      padding: clamp(14px, 2.4vw, 22px);
-      border-radius: 8px;
-      border: 1px solid rgba(52, 211, 153, 0.45);
-      background: rgba(16, 185, 129, 0.07);
-    }
-
-    .panic-rec-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      font-size: clamp(11px, 1.2vw, 13px);
-      color: #6EE7B7;
-      font-weight: 700;
-      margin-bottom: 10px;
-    }
-
-    .panic-bar-track {
-      height: 8px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.09);
-      overflow: hidden;
-      margin: 12px 0 10px;
-    }
-
-    .panic-bar-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #E6323E, #34D399);
-      transition: width 0.14s linear;
-    }
-
-    .panic-rec-status {
-      font-size: clamp(10.5px, 1.15vw, 12.5px);
-      color: #94A3B8;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    /* Temp live FPS / perf HUD (toggled via `test fps` in terminal) */
-    #fps-hud {
-      position: fixed;
-      top: 12px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 220;
-      display: none;
-      padding: 5px 12px;
-      border-radius: 99px;
-      background: rgba(8, 9, 13, 0.9);
-      border: 1px solid rgba(52, 211, 153, 0.55);
-      color: #6EE7B7;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      font-weight: 700;
-      pointer-events: none;
-      white-space: nowrap;
-    }
-
-    #fps-hud.open { display: block; }
-
-    .site-footer {
+      .site-footer {
         font-size: 10.5px;
         padding: 18px 0 24px;
       }
@@ -2584,20 +2176,64 @@
     }
 
     /* =========================================================
-       SUDO RM -RF / MELTDOWN FX + CACHYOS KERNEL PANIC RECOVERY
+       SUDO RM -RF / CATACLYSMIC MELTDOWN FX + CACHYOS KERNEL PANIC
        (0% idle cost — activates ONLY when triggered in terminal!)
     ========================================================= */
     #meltdown-fx {
       position: fixed;
       inset: 0;
-      z-index: 190;
+      z-index: 192;
       pointer-events: none;
       display: none;
       overflow: hidden;
     }
 
+    body.meltdown-active {
+      background: #050609 !important;
+      overflow: hidden;
+    }
+
     body.meltdown-active #meltdown-fx {
       display: block;
+    }
+
+    #md-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      z-index: 196;
+      pointer-events: none;
+      display: none;
+    }
+
+    body.meltdown-active #md-canvas {
+      display: block;
+    }
+
+    #md-thermal-hud {
+      position: fixed;
+      top: 14px;
+      right: 16px;
+      z-index: 198;
+      display: none;
+      padding: 7px 12px;
+      border-radius: 5px;
+      background: rgba(14, 2, 6, 0.94);
+      border: 1.5px solid #FF2E43;
+      color: #FF5763;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      box-shadow: 0 0 24px rgba(230, 50, 62, 0.6);
+      pointer-events: none;
+    }
+
+    body.meltdown-active #md-thermal-hud.show {
+      display: block;
+      animation: mdTagFlicker 0.16s steps(2) infinite;
     }
 
     #meltdown-fx::before {
@@ -2606,45 +2242,111 @@
       inset: 0;
       background: repeating-linear-gradient(
         0deg,
-        rgba(230, 50, 62, 0.08) 0px,
-        rgba(230, 50, 62, 0.08) 1px,
+        rgba(255, 46, 67, 0.11) 0px,
+        rgba(255, 46, 67, 0.11) 1px,
         transparent 1px,
-        transparent 4px
+        transparent 3px
       );
-      animation: mdScan 0.14s steps(2) infinite;
+      animation: mdScan 0.09s steps(2) infinite;
     }
 
-    body.meltdown-shake #contact {
-      animation: mdTremor 0.16s linear infinite;
+    body.meltdown-nofonts #contact * {
+      font-family: "Times New Roman", Georgia, serif !important;
+      letter-spacing: 0.06em !important;
+    }
+
+    body.meltdown-wireframe #contact .contact-left > *,
+    body.meltdown-wireframe #contact .term-panel,
+    body.meltdown-wireframe #contact .cmd-chip,
+    body.meltdown-wireframe .chrome-header {
+      outline: 1.5px dashed rgba(255, 46, 67, 0.8) !important;
+      box-shadow: 0 0 18px rgba(255, 46, 67, 0.25) !important;
     }
 
     body.meltdown-glitch #contact {
-      filter: contrast(1.25) saturate(1.6) hue-rotate(-14deg);
+      filter: contrast(1.38) saturate(1.9) hue-rotate(-18deg);
+    }
+
+    body.meltdown-invert #contact {
+      filter: invert(0.92) hue-rotate(165deg) contrast(1.5);
     }
 
     body.meltdown-glitch .contact-h2 {
-      text-shadow: 4px 0 #E6323E, -4px 0 #38BDF8;
+      text-shadow: 6px 0 #FF2E43, -6px 0 #38BDF8, 0 4px #A855F7;
     }
 
     body.meltdown-glitch .term-panel {
       border-color: #FF2E43;
-      box-shadow: 0 0 42px rgba(230, 50, 62, 0.55);
+      box-shadow: 0 0 54px rgba(255, 46, 67, 0.72), inset 0 0 28px rgba(255, 46, 67, 0.22);
     }
 
-    .md-ghost-tag {
+    /* Cascading Linux/Wayland/RDNA4 fatal crash popup windows */
+    .md-crash-win {
       position: fixed;
-      z-index: 192;
-      pointer-events: none;
+      z-index: 194;
+      width: min(310px, 78vw);
+      background: #0B060D;
+      border: 1.5px solid #FF2E43;
+      border-radius: 5px;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.85), 0 0 18px rgba(255, 46, 67, 0.45);
       font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      font-weight: 700;
+      color: #F8FAFC;
+      pointer-events: none;
+      overflow: hidden;
+      will-change: transform;
+    }
+
+    .md-crash-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       padding: 4px 8px;
-      border-radius: 4px;
-      border: 1px solid rgba(255, 87, 99, 0.75);
-      background: rgba(12, 4, 10, 0.9);
-      color: #FF5763;
-      text-shadow: 0 0 8px rgba(230, 50, 62, 0.8);
-      animation: mdTagFlicker 0.25s steps(2) infinite;
+      background: linear-gradient(90deg, #DC2626, #991B1B);
+      color: #FFFFFF;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .md-crash-body {
+      padding: 9px 10px;
+      font-size: 10.5px;
+      line-height: 1.45;
+      color: #FDA4AF;
+    }
+
+    .md-crash-body b {
+      color: #FFFFFF;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .md-crash-meter {
+      margin-top: 6px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .md-crash-meter i {
+      display: block;
+      height: 100%;
+      width: 78%;
+      background: #FF2E43;
+    }
+
+    /* Total pitch-black blackout + blazing 2-stage CRT horizontal-to-dot collapse */
+    #md-blackout {
+      position: fixed;
+      inset: 0;
+      z-index: 205;
+      background: #000000;
+      pointer-events: none;
+      display: none;
+    }
+
+    #md-blackout.open {
+      display: block;
     }
 
     .md-crt-flash {
@@ -2655,47 +2357,42 @@
       pointer-events: none;
       opacity: 0;
       display: none;
+      transform-origin: center center;
     }
 
     .md-crt-flash.tear {
       display: block;
-      animation: mdCrtTear 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: mdCrtCollapse 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     .md-crt-flash.boot {
       display: block;
-      animation: mdCrtBoot 0.36s ease-out forwards;
+      animation: mdCrtBoot 0.42s ease-out forwards;
     }
 
     @keyframes mdScan {
-      0% { transform: translateY(0); opacity: 0.75; }
-      100% { transform: translateY(3px); opacity: 0.4; }
-    }
-
-    @keyframes mdTremor {
-      0% { transform: translate3d(0, 0, 0); }
-      25% { transform: translate3d(-4px, 2px, 0); }
-      50% { transform: translate3d(5px, -3px, 0); }
-      75% { transform: translate3d(-3px, -2px, 0); }
-      100% { transform: translate3d(2px, 3px, 0); }
+      0% { transform: translateY(0); opacity: 0.85; }
+      100% { transform: translateY(3px); opacity: 0.45; }
     }
 
     @keyframes mdTagFlicker {
       0%, 100% { opacity: 1; }
-      50% { opacity: 0.55; }
+      50% { opacity: 0.6; }
     }
 
-    @keyframes mdCrtTear {
-      0%   { opacity: 0.9; background: #FF2E43; transform: scaleY(1); }
-      30%  { opacity: 1;   background: #FFFFFF; transform: scaleY(0.16); }
-      65%  { opacity: 1;   background: #E2E8F0; transform: scaleY(0.012); }
-      100% { opacity: 0;   background: #000000; transform: scaleY(0.004); }
+    @keyframes mdCrtCollapse {
+      0%   { opacity: 0.95; background: #FF2E43; transform: scale(1, 1); }
+      18%  { opacity: 1;    background: #FFFFFF; transform: scale(1, 0.08); }
+      48%  { opacity: 1;    background: #E2F1FF; transform: scale(1, 0.008); }
+      78%  { opacity: 1;    background: #FFFFFF; transform: scale(0.012, 0.008); }
+      100% { opacity: 0;    background: #FFFFFF; transform: scale(0.002, 0.002); }
     }
 
     @keyframes mdCrtBoot {
-      0%   { opacity: 0.88; background: #E2E8F0; transform: scaleY(0.015); }
-      45%  { opacity: 0.45; background: #FFFFFF; transform: scaleY(1); }
-      100% { opacity: 0;    background: #FFFFFF; transform: scaleY(1); }
+      0%   { opacity: 0.92; background: #E2F1FF; transform: scale(0.02, 0.012); }
+      30%  { opacity: 0.8;  background: #FFFFFF; transform: scale(1, 0.018); }
+      65%  { opacity: 0.4;  background: #FFFFFF; transform: scale(1, 1); }
+      100% { opacity: 0;    background: #FFFFFF; transform: scale(1, 1); }
     }
 
     /* Authentic CachyOS Linux Kernel Panic + Live Btrfs Snapshot Recovery Screen */
@@ -3342,37 +3039,33 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v4.4</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v4.5</span>
     </footer>
   </section>
 
-  <!-- SUDO RM -RF / MELTDOWN FX + CACHYOS KERNEL PANIC RECOVERY SCREEN -->
+  <!-- SUDO RM -RF / CATACLYSMIC MELTDOWN FX + CACHYOS KERNEL PANIC RECOVERY SCREEN -->
   <div id="meltdown-fx" aria-hidden="true"></div>
+  <canvas id="md-canvas" aria-hidden="true"></canvas>
+  <div id="md-thermal-hud" aria-hidden="true">⚠ RX 9070 XT: 118°C // VRAM ECC FAULT</div>
+  <div id="md-blackout" aria-hidden="true"></div>
   <div class="md-crt-flash" id="md-crt-flash" aria-hidden="true"></div>
   <div id="panic-screen" role="dialog" aria-modal="true" aria-hidden="true">
     <div class="panic-wrap">
-      <div class="panic-banner">KERNEL PANIC // NOT SYNCING</div>
-      <div class="panic-trace"><span class="pt-dim">[  14.092814]</span> EXT4-fs error (device nvme0n1p2): unlinkat('/')
-<span class="pt-dim">[  14.104321]</span> VFS: Root filesystem unlinked out from under running portfolio
-<span class="pt-red">[  14.118002] ---[ end Kernel panic - not syncing: Attempted to kill init! exitcode=0x00000009 ]---</span>
-<span class="pt-dim">[  14.118004]</span> CPU: 7 PID: 1 Comm: systemd Tainted: G        OE  6.12.6-2-cachyos #1
-<span class="pt-dim">[  14.118009]</span> Hardware name: OMUX-RIG / Ryzen 7 7800X3D + Radeon RX 9070 XT
-<span class="pt-dim">[  14.118015]</span> Call Trace:
-<span class="pt-dim">[  14.118018]</span>  &lt;TASK&gt;
-<span class="pt-dim">[  14.118021]</span>  panic+0x1b4/0x380
-<span class="pt-dim">[  14.118025]</span>  do_exit.cold+0x15/0xa0
-<span class="pt-dim">[  14.118029]</span>  <span class="pt-red">__x64_sys_unlinkat+0x42/0x90</span>  <span class="pt-ok">/* nice try, rm -rf / */</span>
-<span class="pt-dim">[  14.118033]</span>  &lt;/TASK&gt;</div>
-      <div class="panic-recovery">
+      <div class="panic-banner">KERNEL PANIC // NOT SYNCING // CRITICAL HALT</div>
+      <div class="panic-trace" id="panic-trace"></div>
+      <div class="panic-recovery" id="panic-recovery" style="opacity:0; transition:opacity 0.25s ease;">
         <div class="panic-rec-head">
           <span>CACHYOS BTRFS EMERGENCY RECOVERY // @omux-clean</span>
           <span id="panic-pct">0%</span>
         </div>
-        <div style="font-size:12px; color:#CBD5E1;">Detected reckless <b style="color:#FF5763;">rm -rf /</b> from curious visitor. Rolling back immutable Btrfs snapshot...</div>
+        <div style="font-size:12px; color:#CBD5E1; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+          <span>Detected reckless <b style="color:#FF5763;">rm -rf /</b> from curious visitor. Rolling back immutable snapshot...</span>
+          <span id="panic-temp" style="color:#38BDF8; font-weight:700;">GPU 121°C → 43°C</span>
+        </div>
         <div class="panic-bar-track"><div class="panic-bar-fill" id="panic-bar-fill"></div></div>
         <div class="panic-rec-status">
           <span id="panic-step">mounting subvolume @omux-clean...</span>
-          <button class="icon-btn" id="panic-reboot-btn" type="button" style="border-color:rgba(52,211,153,0.5); color:#6EE7B7;">Reboot Now ↵</button>
+          <button class="icon-btn" id="panic-reboot-btn" type="button" style="border-color:rgba(52,211,153,0.55); color:#6EE7B7;">Reboot Now ↵</button>
         </div>
       </div>
     </div>
@@ -4832,23 +4525,185 @@ Verified: <span class="ok">${UV_FLAG}</span>
     }
 
     // =========================================================================
-    // 2E. SUDO RM -RF / MELTDOWN + DOM GRAVITY COLLAPSE + CACHYOS KERNEL PANIC
-    //     100% non-destructive: records every mutated text node & transform and
-    //     restores everything back cleanly on Btrfs snapshot reboot!
+    // 2E. SUDO RM -RF / CATACLYSMIC MELTDOWN ENGINE
+    //     Web Audio synth + real 2D ragdoll bounce physics + cascading crash popups
+    //     + RDNA4 VRAM corruption canvas + shatter cracks + black-hole singularity
+    //     + 2-stage CRT collapse + live-streaming CachyOS Kernel Panic & Btrfs reboot.
+    //     0% idle overhead when inactive; 100% verbatim DOM restoration on reboot!
     // =========================================================================
     const meltdownFx = document.getElementById('meltdown-fx');
+    const mdCanvas = document.getElementById('md-canvas');
+    const mdCtx = mdCanvas ? mdCanvas.getContext('2d') : null;
+    const mdThermalHud = document.getElementById('md-thermal-hud');
+    const mdBlackout = document.getElementById('md-blackout');
     const mdCrtFlash = document.getElementById('md-crt-flash');
     const panicScreen = document.getElementById('panic-screen');
+    const panicTraceEl = document.getElementById('panic-trace');
+    const panicRecoveryEl = document.getElementById('panic-recovery');
+    const panicTempEl = document.getElementById('panic-temp');
     const panicBarFill = document.getElementById('panic-bar-fill');
     const panicPct = document.getElementById('panic-pct');
     const panicStep = document.getElementById('panic-step');
     const panicRebootBtn = document.getElementById('panic-reboot-btn');
+
     let meltdownRunning = false;
     let meltdownCount = 0;
     let mdTimers = [];
     let mdGlitchInterval = null;
+    let mdRafId = null;
     let mdSavedTexts = [];
     let mdSavedEls = [];
+    let mdBodies = [];
+    let mdSparks = [];
+    let mdCracks = [];
+    let mdHexDrops = [];
+    let mdAudio = null;
+    let mdState = {
+      phase: 0,      // 0: idle, 1: strip+glitch, 2: ragdoll+crash, 3: vram+singularity, 4: crt-dead
+      shake: 0,
+      vramAmt: 0,
+      singularity: 0,
+      tempC: 52,
+      cw: 0,
+      ch: 0,
+      sx: 1,
+      sy: 1,
+      startMs: 0,
+      lastMs: 0
+    };
+
+    function createMeltdownAudio() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try {
+        const ctx = new AC();
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        const master = ctx.createGain();
+        master.gain.value = 0.24;
+        master.connect(ctx.destination);
+
+        // Prebuild 0.5s white noise buffer for glitch bursts & impacts
+        const noiseLen = Math.floor(ctx.sampleRate * 0.5);
+        const noiseBuf = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
+        const nd = noiseBuf.getChannelData(0);
+        for (let i = 0; i < noiseLen; i++) nd[i] = Math.random() * 2 - 1;
+
+        let rumbleOsc = null, whineOsc = null, rumbleGain = null, whineGain = null;
+
+        return {
+          startBed() {
+            const t = ctx.currentTime;
+            rumbleOsc = ctx.createOscillator();
+            rumbleOsc.type = 'sawtooth';
+            rumbleOsc.frequency.setValueAtTime(42, t);
+            rumbleOsc.frequency.exponentialRampToValueAtTime(78, t + 4.4);
+            const lp = ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(110, t);
+            lp.frequency.linearRampToValueAtTime(340, t + 4.4);
+            rumbleGain = ctx.createGain();
+            rumbleGain.gain.setValueAtTime(0.01, t);
+            rumbleGain.gain.linearRampToValueAtTime(0.32, t + 1.8);
+            rumbleGain.gain.linearRampToValueAtTime(0.45, t + 4.3);
+            rumbleOsc.connect(lp).connect(rumbleGain).connect(master);
+            rumbleOsc.start(t);
+
+            whineOsc = ctx.createOscillator();
+            whineOsc.type = 'triangle';
+            whineOsc.frequency.setValueAtTime(170, t);
+            whineOsc.frequency.exponentialRampToValueAtTime(1480, t + 4.5);
+            whineGain = ctx.createGain();
+            whineGain.gain.setValueAtTime(0.001, t);
+            whineGain.gain.linearRampToValueAtTime(0.11, t + 3.2);
+            whineGain.gain.linearRampToValueAtTime(0.22, t + 4.4);
+            whineOsc.connect(whineGain).connect(master);
+            whineOsc.start(t);
+          },
+          tick(freq = 640) {
+            const t = ctx.currentTime;
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'square';
+            o.frequency.setValueAtTime(freq, t);
+            o.frequency.exponentialRampToValueAtTime(freq * 0.45, t + 0.032);
+            g.gain.setValueAtTime(0.12, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
+            o.connect(g).connect(master);
+            o.start(t);
+            o.stop(t + 0.038);
+          },
+          glitch(dur = 0.09, vol = 0.28) {
+            const t = ctx.currentTime;
+            const src = ctx.createBufferSource();
+            src.buffer = noiseBuf;
+            const bp = ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(700 + Math.random() * 2400, t);
+            bp.Q.value = 3.2;
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(vol, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+            src.connect(bp).connect(g).connect(master);
+            src.start(t);
+            src.stop(t + dur + 0.01);
+          },
+          thud(strength = 1) {
+            const t = ctx.currentTime;
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(105 + Math.random() * 30, t);
+            o.frequency.exponentialRampToValueAtTime(28, t + 0.14);
+            g.gain.setValueAtTime(Math.min(0.42, 0.24 * strength), t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+            o.connect(g).connect(master);
+            o.start(t);
+            o.stop(t + 0.16);
+          },
+          crtOff() {
+            const t = ctx.currentTime;
+            if (rumbleGain) rumbleGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+            if (whineGain) whineGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+            // Classic CRT capacitor power-down sweep + relay click
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(1950, t);
+            o.frequency.exponentialRampToValueAtTime(48, t + 0.42);
+            g.gain.setValueAtTime(0.32, t);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.44);
+            o.connect(g).connect(master);
+            o.start(t);
+            o.stop(t + 0.46);
+            this.glitch(0.07, 0.35);
+          },
+          bootChime() {
+            const t = ctx.currentTime;
+            [523.25, 659.25, 783.99].forEach((f, i) => {
+              const o = ctx.createOscillator();
+              const g = ctx.createGain();
+              o.type = 'triangle';
+              o.frequency.setValueAtTime(f, t + i * 0.055);
+              g.gain.setValueAtTime(0.001, t + i * 0.055);
+              g.gain.linearRampToValueAtTime(0.14, t + i * 0.055 + 0.02);
+              g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.055 + 0.36);
+              o.connect(g).connect(master);
+              o.start(t + i * 0.055);
+              o.stop(t + i * 0.055 + 0.38);
+            });
+          },
+          close() {
+            try {
+              if (rumbleOsc) rumbleOsc.stop();
+              if (whineOsc) whineOsc.stop();
+            } catch (e) {}
+            setTimeout(() => { try { ctx.close(); } catch (e) {} }, 450);
+          }
+        };
+      } catch (e) {
+        return null;
+      }
+    }
 
     function scheduleMd(fn, ms) {
       const id = setTimeout(fn, ms);
@@ -4856,34 +4711,323 @@ Verified: <span class="ok">${UV_FLAG}</span>
       return id;
     }
 
-    function corruptString(orig) {
-      const glyphs = '█▓▒░#@$%&01X?!';
-      return orig.split('').map((ch) => {
-        if (ch === ' ' || ch === '\n') return ch;
-        return Math.random() < 0.34 ? glyphs[Math.floor(Math.random() * glyphs.length)] : ch;
-      }).join('');
+    function corruptString(orig, rate = 0.36) {
+      const glyphs = '█▓▒░#@$%&01X?!§¥╬╩';
+      let out = '';
+      for (let i = 0; i < orig.length; i++) {
+        const ch = orig[i];
+        if (ch === ' ' || ch === '\n') out += ch;
+        else out += Math.random() < rate ? glyphs[Math.floor(Math.random() * glyphs.length)] : ch;
+      }
+      return out;
     }
 
-    function spawnGhostTag(text, xPct, yPct) {
+    function spawnMdSparks(screenX, screenY, count = 14, color = '#FF5763') {
+      const cx = screenX * mdState.sx;
+      const cy = screenY * mdState.sy;
+      for (let i = 0; i < count; i++) {
+        const ang = -Math.PI * Math.random();
+        const spd = 90 + Math.random() * 290;
+        mdSparks.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(ang) * spd + (Math.random() - 0.5) * 140,
+          vy: Math.sin(ang) * spd - 40,
+          life: 0.35 + Math.random() * 0.45,
+          maxLife: 0.75,
+          size: 1.5 + Math.random() * 2.5,
+          color: i % 3 === 0 ? '#FFFFFF' : (i % 3 === 1 ? '#38BDF8' : color)
+        });
+      }
+    }
+
+    function buildFractureCracks(cw, ch) {
+      const cx = cw * 0.5;
+      const cy = ch * 0.5;
+      const maxR = Math.hypot(cw, ch) * 0.65;
+      mdCracks = [];
+      for (let i = 0; i < 16; i++) {
+        const baseAng = (i / 16) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+        const pts = [{ x: cx, y: cy }];
+        let r = 0, ang = baseAng;
+        while (r < maxR) {
+          r += 24 + Math.random() * 44;
+          ang += (Math.random() - 0.5) * 0.28;
+          pts.push({ x: cx + Math.cos(ang) * r, y: cy + Math.sin(ang) * r });
+        }
+        mdCracks.push({ pts, branch: i % 2 === 0 });
+      }
+    }
+
+    function spawnCrashWindow(title, head, detail, xPct, yPct) {
       if (!meltdownFx) return;
-      const el = document.createElement('div');
-      el.className = 'md-ghost-tag';
-      el.textContent = text;
-      el.style.left = xPct + '%';
-      el.style.top = yPct + '%';
-      meltdownFx.appendChild(el);
+      const w = document.createElement('div');
+      w.className = 'md-crash-win';
+      w.style.left = xPct + '%';
+      w.style.top = yPct + '%';
+      w.innerHTML = `<div class="md-crash-bar"><span>⚠ ${esc(title)}</span><span>✕</span></div>
+        <div class="md-crash-body"><b>${esc(head)}</b>${esc(detail)}<div class="md-crash-meter"><i style="width:${35 + Math.floor(Math.random() * 65)}%"></i></div></div>`;
+      meltdownFx.appendChild(w);
+      const rect = w.getBoundingClientRect();
+      // Register crash window into the physics list so the singularity sucks it in too!
+      mdBodies.push({
+        el: w,
+        isPopup: true,
+        active: false,
+        x: 0, y: 0, vx: 0, vy: 0,
+        rot: (Math.random() - 0.5) * 5,
+        vrot: 0,
+        scale: 1,
+        cx0: rect.left + rect.width * 0.5,
+        cy0: rect.top + rect.height * 0.5,
+        floorY: window.innerHeight - rect.bottom - 6,
+        bounced: 0
+      });
+      w.style.transform = `translate3d(0,0,0) rotate(${((Math.random() - 0.5) * 4).toFixed(1)}deg)`;
+      if (mdAudio) mdAudio.glitch(0.065, 0.26);
+    }
+
+    function startMdCanvasAndPhysics() {
+      if (!mdCanvas || !mdCtx) return;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const scale = Math.min(1, 960 / Math.max(1, vw));
+      mdState.cw = Math.max(320, Math.round(vw * scale));
+      mdState.ch = Math.max(240, Math.round(vh * scale));
+      mdState.sx = mdState.cw / Math.max(1, vw);
+      mdState.sy = mdState.ch / Math.max(1, vh);
+      mdCanvas.width = mdState.cw;
+      mdCanvas.height = mdState.ch;
+      mdSparks = [];
+      buildFractureCracks(mdState.cw, mdState.ch);
+      mdHexDrops = [];
+      const hexTokens = ['0xDEAD0005', 'SIGSEGV', 'UNLINK', 'NULL', 'ERR_GPU', '0xFF9070', 'PANIC', 'KILL -9'];
+      for (let i = 0; i < 24; i++) {
+        mdHexDrops.push({
+          x: Math.random() * mdState.cw,
+          y: -Math.random() * mdState.ch,
+          vy: 140 + Math.random() * 260,
+          txt: hexTokens[i % hexTokens.length]
+        });
+      }
+
+      const contactSec = document.getElementById('contact');
+      mdState.lastMs = performance.now();
+
+      function tick(now) {
+        if (!meltdownRunning || mdState.phase === 4) {
+          mdRafId = null;
+          return;
+        }
+        mdRafId = requestAnimationFrame(tick);
+        const dt = Math.min(0.033, Math.max(0.004, (now - mdState.lastMs) / 1000));
+        mdState.lastMs = now;
+        const cw = mdState.cw;
+        const ch = mdState.ch;
+        const vwCur = window.innerWidth;
+        const vhCur = window.innerHeight;
+
+        // 1) Escalating GPU camera shake on #contact
+        if (contactSec && mdState.shake > 0.1) {
+          const sx = (Math.random() - 0.5) * 2 * mdState.shake;
+          const sy = (Math.random() - 0.5) * 2 * mdState.shake;
+          const sr = (Math.random() - 0.5) * 0.18 * mdState.shake;
+          contactSec.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) rotate(${sr.toFixed(2)}deg)`;
+        }
+
+        // 2) Live RX 9070 XT thermal runaway counter
+        if (mdThermalHud && mdState.phase >= 1) {
+          mdState.tempC = Math.min(121, mdState.tempC + dt * (mdState.phase >= 3 ? 28 : 16));
+          const tInt = Math.round(mdState.tempC);
+          mdThermalHud.textContent = tInt >= 115
+            ? `☢ THERMAL TRIP // RX 9070 XT: ${tInt}°C // VRAM ECC FAULT`
+            : `⚠ OVERHEAT // RX 9070 XT: ${tInt}°C // RING 0 STALL`;
+        }
+
+        // 3) Real 2D rigid-body physics (blast -> gravity -> floor bounce + sparks -> black-hole implosion!)
+        const grav = 2850;
+        const holeX = vwCur * 0.5;
+        const holeY = vhCur * 0.5;
+
+        for (let i = 0; i < mdBodies.length; i++) {
+          const b = mdBodies[i];
+          if (mdState.phase === 3) {
+            // SINGULARITY IMPLOSION: violently rip every piece & crash window into the center vortex!
+            const curCx = b.cx0 + b.x;
+            const curCy = b.cy0 + b.y;
+            const dx = holeX - curCx;
+            const dy = holeY - curCy;
+            const pull = 12.5 + mdState.singularity * 18;
+            // Swirl tangentially while pulling inward
+            b.vx += (dx * pull - dy * 3.8) * dt;
+            b.vy += (dy * pull + dx * 3.8) * dt;
+            b.vx *= 0.91;
+            b.vy *= 0.91;
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+            b.rot += (b.vrot + (i % 2 === 0 ? 480 : -480)) * dt;
+            b.scale = Math.max(0.02, b.scale - dt * 1.18);
+            b.el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) rotate(${b.rot.toFixed(1)}deg) scale(${b.scale.toFixed(3)})`;
+            b.el.style.opacity = Math.max(0, b.scale * 1.15).toFixed(2);
+          } else if (b.active) {
+            b.vy += grav * dt;
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+            b.rot += b.vrot * dt;
+
+            // Bounce off bottom floor with sparks & thud!
+            if (b.y > b.floorY) {
+              b.y = b.floorY;
+              if (Math.abs(b.vy) > 190 && b.bounced < 3) {
+                b.vy = -b.vy * 0.42;
+                b.vx *= 0.72;
+                b.vrot *= 0.68;
+                b.bounced++;
+                spawnMdSparks(b.cx0 + b.x, vhCur - 8, b.bounced === 1 ? 14 : 6, '#FF5763');
+                if (mdAudio && b.bounced === 1) mdAudio.thud(Math.min(1.2, Math.abs(b.vy) / 500));
+              } else {
+                b.vy = 0;
+                b.vx *= 0.85;
+                b.vrot *= 0.82;
+              }
+            }
+            // Keep roughly inside side walls so pile-up stays visible!
+            if (b.cx0 + b.x < 30 || b.cx0 + b.x > vwCur - 30) {
+              b.vx = -b.vx * 0.55;
+            }
+            b.el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) rotate(${b.rot.toFixed(1)}deg)`;
+          }
+        }
+
+        // 4) Draw 144fps Chaos Canvas: VRAM macroblocks, RGB scan-tears, hex rain, fracture cracks, singularity & sparks
+        mdCtx.clearRect(0, 0, cw, ch);
+
+        // Red radial danger vignette
+        const vigAlpha = mdState.phase >= 3 ? 0.52 : (mdState.phase >= 2 ? 0.34 : 0.18);
+        const vg = mdCtx.createRadialGradient(cw * 0.5, ch * 0.5, cw * 0.18, cw * 0.5, ch * 0.5, cw * 0.72);
+        vg.addColorStop(0, 'rgba(0,0,0,0)');
+        vg.addColorStop(1, `rgba(210, 14, 34, ${vigAlpha})`);
+        mdCtx.fillStyle = vg;
+        mdCtx.fillRect(0, 0, cw, ch);
+
+        // Corrupted RDNA4 VRAM Macroblocks & horizontal RGB scanline tears
+        const tearCount = Math.floor(4 + mdState.vramAmt * 26);
+        for (let i = 0; i < tearCount; i++) {
+          const y = Math.random() * ch;
+          const h = 1.5 + Math.random() * (mdState.vramAmt > 0.7 ? 16 : 6);
+          const x = Math.random() * cw * 0.5;
+          const w = cw * (0.25 + Math.random() * 0.85);
+          const palette = ['rgba(255,46,67,0.55)', 'rgba(56,189,248,0.48)', 'rgba(217,70,239,0.46)', 'rgba(52,211,153,0.42)', 'rgba(255,255,255,0.38)'];
+          mdCtx.fillStyle = palette[i % palette.length];
+          mdCtx.fillRect(x, y, w, h);
+        }
+
+        if (mdState.vramAmt > 0.35) {
+          const blockCount = Math.floor(mdState.vramAmt * 38);
+          for (let i = 0; i < blockCount; i++) {
+            const bw = 12 + Math.random() * 68;
+            const bh = 6 + Math.random() * 28;
+            mdCtx.fillStyle = i % 4 === 0
+              ? 'rgba(0,0,0,0.85)'
+              : (i % 4 === 1 ? 'rgba(255,46,67,0.68)' : (i % 4 === 2 ? 'rgba(56,189,248,0.58)' : 'rgba(192,38,211,0.58)'));
+            mdCtx.fillRect(Math.random() * cw, Math.random() * ch, bw, bh);
+          }
+        }
+
+        // Falling hex / segfault memory dump streams
+        mdCtx.font = '700 10px "JetBrains Mono", monospace';
+        mdCtx.fillStyle = 'rgba(255, 87, 99, 0.58)';
+        for (let i = 0; i < mdHexDrops.length; i++) {
+          const d = mdHexDrops[i];
+          d.y += d.vy * dt * (1 + mdState.vramAmt * 1.4);
+          if (d.y > ch + 20) { d.y = -15; d.x = Math.random() * cw; }
+          mdCtx.fillText(d.txt, d.x, d.y);
+        }
+
+        // Expanding glowing screen-shatter cracks & black-hole singularity core (Phase 2.5 -> 3)
+        if (mdState.singularity > 0.01) {
+          mdState.singularity = Math.min(1, mdState.singularity + dt * 1.05);
+          const s = mdState.singularity;
+          const cx = cw * 0.5;
+          const cy = ch * 0.5;
+
+          // Spiderweb fracture cracks radiating from center
+          mdCtx.save();
+          mdCtx.lineWidth = 1.4 + s * 1.6;
+          mdCtx.strokeStyle = `rgba(255, 225, 230, ${(0.45 + s * 0.5).toFixed(2)})`;
+          mdCtx.shadowColor = '#FF2E43';
+          mdCtx.shadowBlur = 12;
+          for (let c = 0; c < mdCracks.length; c++) {
+            const pts = mdCracks[c].pts;
+            const maxSeg = Math.max(2, Math.floor(pts.length * Math.min(1, s * 1.35)));
+            mdCtx.beginPath();
+            mdCtx.moveTo(pts[0].x, pts[0].y);
+            for (let k = 1; k < maxSeg; k++) mdCtx.lineTo(pts[k].x, pts[k].y);
+            mdCtx.stroke();
+          }
+          mdCtx.restore();
+
+          // Dark singularity event horizon + blazing crimson/cyan accretion ring
+          const holeR = Math.max(8, (22 + s * Math.min(cw, ch) * 0.24));
+          const ringGrad = mdCtx.createRadialGradient(cx, cy, holeR * 0.55, cx, cy, holeR * 1.85);
+          ringGrad.addColorStop(0, 'rgba(0, 0, 0, 0.98)');
+          ringGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0.96)');
+          ringGrad.addColorStop(0.72, 'rgba(255, 46, 67, 0.92)');
+          ringGrad.addColorStop(0.84, 'rgba(56, 189, 248, 0.55)');
+          ringGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          mdCtx.fillStyle = ringGrad;
+          mdCtx.beginPath();
+          mdCtx.arc(cx, cy, holeR * 1.85, 0, Math.PI * 2);
+          mdCtx.fill();
+        }
+
+        // Update & draw physics sparks
+        for (let i = mdSparks.length - 1; i >= 0; i--) {
+          const sp = mdSparks[i];
+          sp.life -= dt;
+          if (sp.life <= 0) { mdSparks.splice(i, 1); continue; }
+          if (mdState.phase === 3) {
+            sp.vx += (cw * 0.5 - sp.x) * 9 * dt;
+            sp.vy += (ch * 0.5 - sp.y) * 9 * dt;
+          } else {
+            sp.vy += 680 * dt;
+          }
+          sp.x += sp.vx * dt;
+          sp.y += sp.vy * dt;
+          mdCtx.globalAlpha = Math.max(0, sp.life / sp.maxLife);
+          mdCtx.fillStyle = sp.color;
+          mdCtx.fillRect(sp.x, sp.y, sp.size * 1.8, sp.size);
+        }
+        mdCtx.globalAlpha = 1;
+      }
+
+      mdRafId = requestAnimationFrame(tick);
     }
 
     function restoreFromMeltdown(early = false) {
       mdTimers.forEach((id) => clearTimeout(id));
       mdTimers = [];
       if (mdGlitchInterval) { clearInterval(mdGlitchInterval); mdGlitchInterval = null; }
+      if (mdRafId) { cancelAnimationFrame(mdRafId); mdRafId = null; }
+
+      mdState.phase = 0;
+      mdState.shake = 0;
+      mdState.vramAmt = 0;
+      mdState.singularity = 0;
+      mdBodies = [];
+      mdSparks = [];
+
+      if (mdAudio) {
+        mdAudio.bootChime();
+        mdAudio.close();
+        mdAudio = null;
+      }
 
       // Restore every corrupted text node verbatim
       mdSavedTexts.forEach(({ el, html }) => { el.innerHTML = html; });
       mdSavedTexts = [];
 
-      // Restore every fallen DOM element cleanly
+      // Restore every detached / shaken DOM element cleanly
       mdSavedEls.forEach(({ el, transform, transition, opacity }) => {
         el.style.transition = transition;
         el.style.transform = transform;
@@ -4892,25 +5036,35 @@ Verified: <span class="ok">${UV_FLAG}</span>
       mdSavedEls = [];
 
       if (meltdownFx) meltdownFx.innerHTML = '';
-      document.body.classList.remove('meltdown-active', 'meltdown-shake', 'meltdown-glitch');
+      if (mdCanvas) { mdCanvas.width = 0; mdCanvas.height = 0; }
+      if (mdThermalHud) mdThermalHud.classList.remove('show');
+      if (mdBlackout) mdBlackout.classList.remove('open');
+      document.body.classList.remove(
+        'meltdown-active', 'meltdown-glitch', 'meltdown-nofonts', 'meltdown-wireframe', 'meltdown-invert'
+      );
       if (panicScreen) {
         panicScreen.classList.remove('open');
         panicScreen.setAttribute('aria-hidden', 'true');
       }
+      if (panicTraceEl) panicTraceEl.innerHTML = '';
+      if (panicRecoveryEl) panicRecoveryEl.style.opacity = '0';
+
       if (mdCrtFlash) {
         mdCrtFlash.classList.remove('tear', 'boot');
         void mdCrtFlash.offsetWidth;
         mdCrtFlash.classList.add('boot');
-        setTimeout(() => mdCrtFlash.classList.remove('boot'), 400);
+        setTimeout(() => mdCrtFlash.classList.remove('boot'), 460);
       }
 
       termInput.disabled = false;
       meltdownRunning = false;
       lenis.start();
 
-      const msg = meltdownCount > 1
-        ? `<span class="ok">[BTRFS]</span> Snapshot <b>@omux-clean</b> restored again (#${meltdownCount}). Honestly, I respect the chaos.`
-        : `<span class="ok">[BTRFS]</span> Snapshot <b>@omux-clean</b> restored in ${early ? '0.18s (manual reboot)' : '0.42s'}.\nNice try. You really thought I wouldn't keep snapshots?`;
+      const msg = meltdownCount >= 3
+        ? `<span class="ok">[BTRFS]</span> Snapshot <b>@omux-clean</b> restored (#${meltdownCount}). My 9070 XT fans are literally begging you to stop.`
+        : meltdownCount === 2
+          ? `<span class="ok">[BTRFS]</span> Snapshot <b>@omux-clean</b> restored again (#2). Honestly, I respect the chaos.`
+          : `<span class="ok">[BTRFS]</span> Snapshot <b>@omux-clean</b> restored in ${early ? '0.18s (manual reboot)' : '0.42s'}.\nNice try. You really thought a CachyOS user wouldn't keep Btrfs snapshots?`;
       appendTerm(msg);
       termInput.focus({ preventScroll: true });
     }
@@ -4921,6 +5075,13 @@ Verified: <span class="ok">${UV_FLAG}</span>
       });
     }
 
+    window.addEventListener('keydown', (e) => {
+      if (meltdownRunning && panicScreen && panicScreen.classList.contains('open') && (e.key === 'Enter' || e.key === 'Escape')) {
+        e.preventDefault();
+        restoreFromMeltdown(true);
+      }
+    });
+
     function startMeltdown(withSudo) {
       if (meltdownRunning) return;
       meltdownRunning = true;
@@ -4930,6 +5091,9 @@ Verified: <span class="ok">${UV_FLAG}</span>
       lenis.stop();
       termInput.disabled = true;
       termInput.blur();
+
+      mdAudio = createMeltdownAudio();
+      if (mdAudio) mdAudio.startBed();
 
       const contactSec = document.getElementById('contact');
       const glitchTargets = [
@@ -4949,115 +5113,268 @@ Verified: <span class="ok">${UV_FLAG}</span>
         contactSec.querySelector('.site-footer'),
         document.querySelector('.chrome-header')
       ].filter(Boolean);
-      mdSavedEls = dropTargets.map((el) => ({
+
+      const termBox = document.getElementById('term-panel');
+      const allTracked = [contactSec, ...dropTargets, ...(termBox ? [termBox] : [])];
+      mdSavedEls = allTracked.map((el) => ({
         el,
         transform: el.style.transform,
         transition: el.style.transition,
         opacity: el.style.opacity
       }));
-      const termBox = document.getElementById('term-panel');
-      if (termBox) {
-        mdSavedEls.push({
-          el: termBox,
-          transform: termBox.style.transform,
-          transition: termBox.style.transition,
-          opacity: termBox.style.opacity
-        });
-      }
 
-      // Phase 0: Dread
-      if (withSudo) appendTerm(`<span class="dim">[sudo] password for omux: ********</span>`);
-      if (meltdownCount > 1) appendTerm(`<b>[WARN]</b> Really? Again? Fine, unmounting reality...`);
-      else appendTerm(`<b>[WARN]</b> --no-preserve-root bypassed. Unlinking '/' ...`);
-
-      const rmLogs = [
-        { t: 380,  line: `removed '/etc/omux/fonts.conf'` },
-        { t: 700,  line: `removed '/usr/share/themes/crimson.css'` },
-        { t: 1050, line: `removed '/usr/lib/physics/gravity.so'` },
-        { t: 1420, line: `removed '/dev/dri/radeon-rx9070xt'` },
-        { t: 1800, line: `removed '/srv/www/pcbuilder.ma.cache'` },
-        { t: 2180, line: `removed '/var/dom/contact.section'` },
-        { t: 2560, line: `<b>[CRIT]</b> removed '/boot/vmlinuz-linux-cachyos'` },
-        { t: 2920, line: `<b>[FATAL]</b> init (PID 1) killed — SIGSEGV at 0x00000005` }
-      ];
-      rmLogs.forEach((item) => scheduleMd(() => appendTerm(item.line), item.t));
-
-      // Phase 1: Scanlines, chromatic split, screen tremor & live text corruption
-      scheduleMd(() => {
-        document.body.classList.add('meltdown-active', 'meltdown-glitch', 'meltdown-shake');
-        mdGlitchInterval = setInterval(() => {
-          mdSavedTexts.forEach(({ el, html }) => {
-            // Corrupt only text content cleanly (we restore exact innerHTML on reboot!)
-            const plain = el.textContent;
-            if (plain) el.textContent = corruptString(plain);
-          });
-        }, 120);
-      }, 650);
-
-      // Phase 2: Gravity collapse — real DOM elements unhinge & tumble off screen + ghost tags flash!
-      const tags = [
-        { t: 980,  txt: 'ERR_FONT_UNLINKED', x: 10, y: 18 },
-        { t: 1320, txt: '0xDEAD0005 // SIGSEGV', x: 56, y: 14 },
-        { t: 1700, txt: '<section#contact> DETACHED', x: 18, y: 66 },
-        { t: 2100, txt: 'GPU_RING_HANG // RDNA4', x: 52, y: 74 },
-        { t: 2500, txt: 'VFS: ROOTFS GONE', x: 30, y: 42 }
-      ];
-      tags.forEach((g) => scheduleMd(() => spawnGhostTag(g.txt, g.x, g.y), g.t));
-
-      dropTargets.forEach((el, idx) => {
-        scheduleMd(() => {
-          const rot = (idx % 2 === 0 ? 1 : -1) * (14 + (idx * 7) % 28);
-          const dx = (idx % 2 === 0 ? -1 : 1) * (24 + (idx * 13) % 60);
-          el.style.transition = 'transform 1.15s cubic-bezier(0.55, 0.055, 0.675, 0.19), opacity 0.9s ease-in';
-          el.style.transform = `translate3d(${dx}px, 115vh, 0) rotate(${rot}deg)`;
-          el.style.opacity = '0.25';
-        }, 1100 + idx * 145);
+      // Snapshot bounding rects BEFORE any chaos transforms so physics bounce floor is pixel-exact!
+      const vh = window.innerHeight;
+      mdBodies = dropTargets.map((el) => {
+        const r = el.getBoundingClientRect();
+        return {
+          el,
+          isPopup: false,
+          active: false,
+          x: 0, y: 0, vx: 0, vy: 0, rot: 0, vrot: 0, scale: 1,
+          cx0: r.left + r.width * 0.5,
+          cy0: r.top + r.height * 0.5,
+          floorY: Math.max(40, vh - r.bottom - 10),
+          bounced: 0
+        };
       });
 
-      // Terminal itself slips off its hinge near the end of collapse
-      scheduleMd(() => {
-        if (termBox) {
-          termBox.style.transition = 'transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)';
-          termBox.style.transform = 'translate3d(-10px, 26px, 0) rotate(-4.5deg)';
-        }
-      }, 2400);
+      let termBody = null;
+      if (termBox) {
+        const tr = termBox.getBoundingClientRect();
+        termBody = {
+          el: termBox,
+          isPopup: false,
+          active: false,
+          x: 0, y: 0, vx: 0, vy: 0, rot: 0, vrot: 0, scale: 1,
+          cx0: tr.left + tr.width * 0.5,
+          cy0: tr.top + tr.height * 0.5,
+          floorY: Math.max(25, vh - tr.bottom - 8),
+          bounced: 0
+        };
+        mdBodies.push(termBody);
+      }
 
-      // Phase 3: Violent CRT horizontal tear flash -> CachyOS Kernel Panic screen
+      mdState.phase = 1;
+      mdState.shake = 1.5;
+      mdState.vramAmt = 0.08;
+      mdState.singularity = 0;
+      mdState.tempC = 56;
+      document.body.classList.add('meltdown-active');
+      if (mdThermalHud) mdThermalHud.classList.add('show');
+      startMdCanvasAndPhysics();
+
+      // ACT 0: Accelerating rm -rf / unlink cascade (28 rapid-fire lines!)
+      if (withSudo) appendTerm(`<span class="dim">[sudo] password for omux: ********</span>`);
+      if (meltdownCount > 1) appendTerm(`<b>[WARN]</b> Again?! Disabling thermal trip &amp; unmounting reality...`);
+      else appendTerm(`<b>[WARN]</b> --no-preserve-root bypassed. Recursive unlink on '/' ...`);
+
+      const rmQueue = [
+        `removed '/etc/omux/fonts.conf'`,
+        `removed '/usr/share/fonts/Anton-Regular.woff2'`,
+        `removed '/usr/share/themes/crimson.css'`,
+        `removed '/usr/lib/css/colors.so'`,
+        `removed '/usr/lib/css/layout-flexbox.ko'`,
+        `removed '/usr/lib/physics/gravity.so'`,
+        `removed '/usr/lib/physics/bolts.so'`,
+        `removed '/usr/bin/kwin_wayland'`,
+        `removed '/srv/www/pcbuilder.ma/cache'`,
+        `removed '/srv/projects/hanging-posters'`,
+        `removed '/home/omux/.zshrc'`,
+        `removed '/home/omux/.vault/flag.enc'`,
+        `removed '/var/dom/header.nav'`,
+        `removed '/var/dom/contact.section'`,
+        `removed '/sys/class/hwmon/rx9070xt/fan1_target'`,
+        `<b>[ERR]</b>  RADEON RX 9070 XT: thermal throttle DISABLED (114°C)`,
+        `removed '/dev/dri/radeon-rx9070xt/vram0'`,
+        `removed '/dev/dri/radeon-rx9070xt/ring0'`,
+        `<b>[ERR]</b>  GPU RING 0 HUNG — VRAM ECC CORRUPTION`,
+        `removed '/proc/self/maps'`,
+        `removed '/lib/modules/6.12.6-cachyos/btrfs.ko'`,
+        `removed '/boot/initramfs-linux-cachyos.img'`,
+        `<b>[CRIT]</b> removed '/boot/vmlinuz-linux-cachyos'`,
+        `<b>[FATAL]</b> VFS: unable to mount root fs on nvme0n1p2`,
+        `<b>[FATAL]</b> init (PID 1) killed — SIGSEGV at 0xDEAD0005`
+      ];
+
+      let accMs = 210;
+      rmQueue.forEach((line, idx) => {
+        const step = Math.max(48, 185 - idx * 6.5);
+        accMs += step;
+        scheduleMd(() => {
+          appendTerm(line);
+          if (mdAudio) mdAudio.tick(420 + idx * 36);
+        }, accMs);
+      });
+
+      // ACT 1: Subsystems visibly die as their exact files are unlinked!
       scheduleMd(() => {
+        // Fonts deleted!
+        document.body.classList.add('meltdown-nofonts', 'meltdown-glitch');
+        mdState.shake = 5;
+        mdState.vramAmt = 0.25;
+        if (mdAudio) mdAudio.glitch(0.11, 0.3);
+      }, 430);
+
+      scheduleMd(() => {
+        // Crimson theme deleted -> raw wireframe + brief color inversion!
+        document.body.classList.add('meltdown-wireframe', 'meltdown-invert');
+        mdState.shake = 8;
+        mdState.vramAmt = 0.42;
+        if (mdAudio) mdAudio.glitch(0.14, 0.34);
+        scheduleMd(() => document.body.classList.remove('meltdown-invert'), 170);
+
+        mdGlitchInterval = setInterval(() => {
+          mdSavedTexts.forEach(({ el }) => {
+            const plain = el.textContent;
+            if (plain) el.textContent = corruptString(plain, mdState.phase >= 2 ? 0.52 : 0.32);
+          });
+        }, 85);
+      }, 820);
+
+      // ACT 2: REAL RIGID-BODY EXPLOSION + FLOOR BOUNCE + CASCADING CRASH WINDOWS!
+      scheduleMd(() => {
+        mdState.phase = 2;
+        mdState.shake = 12;
+        mdState.vramAmt = 0.58;
+        dropTargets.forEach((el, idx) => {
+          scheduleMd(() => {
+            const b = mdBodies[idx];
+            if (!b) return;
+            b.active = true;
+            // Blast upward + sideways spin before crashing & bouncing on the floor!
+            b.vx = (idx % 2 === 0 ? -1 : 1) * (160 + Math.random() * 340);
+            b.vy = -(260 + Math.random() * 440);
+            b.vrot = (idx % 2 === 0 ? -1 : 1) * (95 + Math.random() * 240);
+            el.style.transition = 'none';
+            spawnMdSparks(b.cx0, b.cy0, 10, '#FF5763');
+            if (mdAudio) mdAudio.glitch(0.05, 0.22);
+          }, idx * 82);
+        });
+      }, 1220);
+
+      // Diagonal cascade of authentic Wayland / Kernel / GPU crash modals!
+      const crashWindows = [
+        { t: 1380, title: 'kwin_wayland — CRASH', head: 'DRM_IOCTL_MODE_ATOMIC FAILED', det: 'GPU ring 0 stalled after /dev/dri unlink', x: 6,  y: 12 },
+        { t: 1620, title: 'RDNA4 ECC FAULT',      head: 'RX 9070 XT: VRAM PAGE CORRUPT', det: '0x0000DEAD -> framebuffer tearing active', x: 14, y: 20 },
+        { t: 1860, title: 'DOM_ALLOC_OOM',        head: 'SECTION#CONTACT DETACHED', det: 'physics/gravity.so missing — freefall', x: 24, y: 28 },
+        { t: 2080, title: 'SYSTEMD [PID 1]',      head: 'ATTEMPTED TO KILL INIT!', det: 'SIGSEGV in __x64_sys_unlinkat+0x42', x: 48, y: 14 },
+        { t: 2280, title: 'VFS ROOTFS GONE',      head: '/dev/nvme0n1p2 UNLINKED', det: 'Emergency Btrfs watchdog armed...', x: 56, y: 24 },
+        { t: 2460, title: 'THERMAL_TRIP // 118C', head: 'FAN CONTROLLER UNMOUNTED', det: '7800X3D + 9070XT emergency halt pending', x: 38, y: 42 },
+        { t: 2630, title: 'FATAL // 0x00000005',  head: 'REALITY.SO NOT FOUND', det: 'Abandoning viewport integrity', x: 18, y: 52 },
+        { t: 2780, title: 'KERNEL WATCHDOG',      head: 'ALL CORES HARD LOCKUP', det: 'Initiating violent framebuffer dump', x: 52, y: 58 }
+      ];
+      crashWindows.forEach((cw) => scheduleMd(() => {
+        const clampedX = window.innerWidth < 680 ? Math.min(cw.x, 18) : cw.x;
+        spawnCrashWindow(cw.title, cw.head, cw.det, clampedX, cw.y);
+      }, cw.t));
+
+      // Terminal itself takes a direct hit: left hinge snaps, then drops & slams the floor!
+      scheduleMd(() => {
+        if (termBox && termBody) {
+          mdState.shake = 17;
+          document.body.classList.add('meltdown-invert');
+          scheduleMd(() => document.body.classList.remove('meltdown-invert'), 130);
+          spawnMdSparks(termBody.cx0 + 110, termBody.cy0 - 110, 22, '#38BDF8');
+          if (mdAudio) { mdAudio.thud(1.3); mdAudio.glitch(0.14, 0.36); }
+          termBox.style.transition = 'transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)';
+          termBox.style.transform = 'translate3d(-14px, 34px, 0) rotate(-11deg)';
+        }
+      }, 2480);
+
+      scheduleMd(() => {
+        if (termBox && termBody) {
+          termBox.style.transition = 'none';
+          termBody.x = -14; termBody.y = 34; termBody.rot = -11;
+          termBody.vx = 110; termBody.vy = -120; termBody.vrot = 68;
+          termBody.active = true;
+        }
+      }, 2950);
+
+      // ACT 3: VRAM ARTIFACT OVERLOAD + SHATTER CRACKS + BLACK-HOLE SINGULARITY IMPLOSION!
+      scheduleMd(() => {
+        mdState.phase = 3;
+        mdState.shake = 22;
+        mdState.vramAmt = 1.0;
+        mdState.singularity = 0.05;
+        if (mdAudio) mdAudio.glitch(0.25, 0.4);
+        // Burst sparks from screen center as cracks spiderweb outward!
+        spawnMdSparks(window.innerWidth * 0.5, window.innerHeight * 0.5, 34, '#FFFFFF');
+      }, 3450);
+
+      // ACT 4: VIOLENT 2-STAGE CRT COLLAPSE TO PINPOINT + 480ms DEAD BLACK SILENCE
+      scheduleMd(() => {
+        mdState.phase = 4;
         if (mdGlitchInterval) { clearInterval(mdGlitchInterval); mdGlitchInterval = null; }
-        document.body.classList.remove('meltdown-shake');
+        if (mdRafId) { cancelAnimationFrame(mdRafId); mdRafId = null; }
+        if (contactSec) contactSec.style.transform = '';
+        if (mdThermalHud) mdThermalHud.classList.remove('show');
+        if (mdBlackout) mdBlackout.classList.add('open');
+        if (mdAudio) mdAudio.crtOff();
+
         if (mdCrtFlash) {
           mdCrtFlash.classList.remove('tear', 'boot');
           void mdCrtFlash.offsetWidth;
           mdCrtFlash.classList.add('tear');
         }
-      }, 3450);
+      }, 4580);
 
+      // ACT 5: LIVE-STREAMING CACHYOS KERNEL PANIC TTY + BTRFS RECOVERY
       scheduleMd(() => {
+        if (mdBlackout) mdBlackout.classList.remove('open');
         if (panicScreen) {
           panicScreen.classList.add('open');
           panicScreen.setAttribute('aria-hidden', 'false');
         }
+        if (panicTraceEl) panicTraceEl.innerHTML = '';
+        if (panicRecoveryEl) panicRecoveryEl.style.opacity = '0';
         if (panicBarFill) panicBarFill.style.width = '0%';
         if (panicPct) panicPct.textContent = '0%';
+        if (panicTempEl) panicTempEl.textContent = 'GPU 121°C · FAN 100%';
         if (panicStep) panicStep.textContent = 'mounting subvolume @omux-clean...';
 
-        const steps = [
-          { t: 300,  p: 18, txt: 'verifying Btrfs checksums...' },
-          { t: 850,  p: 42, txt: 'restoring /usr/share/themes/crimson.css...' },
-          { t: 1450, p: 68, txt: 're-hanging /srv/projects/posters...' },
-          { t: 2100, p: 89, txt: 'reinitializing /dev/dri/rx9070xt...' },
-          { t: 2700, p: 100, txt: 'snapshot verified — rebooting UI...' }
+        const traceLines = [
+          `<span class="pt-dim">[  14.092814]</span> EXT4/BTRFS-fs error (device nvme0n1p2): unlinkat('/')`,
+          `<span class="pt-dim">[  14.101102]</span> amdgpu 0000:03:00.0: RX 9070 XT ring gfx_0.0.0 timeout (121°C)`,
+          `<span class="pt-dim">[  14.104321]</span> VFS: Root filesystem unlinked out from under running portfolio`,
+          `<span class="pt-red">[  14.118002] ---[ end Kernel panic - not syncing: Attempted to kill init! exitcode=0x00000009 ]---</span>`,
+          `<span class="pt-dim">[  14.118004]</span> CPU: 7 PID: 1 Comm: systemd Tainted: G        OE  6.12.6-2-cachyos #1`,
+          `<span class="pt-dim">[  14.118009]</span> Hardware name: OMUX-RIG / Ryzen 7 7800X3D + Radeon RX 9070 XT`,
+          `<span class="pt-dim">[  14.118015]</span> Call Trace:`,
+          `<span class="pt-dim">[  14.118018]</span>  &lt;TASK&gt;`,
+          `<span class="pt-dim">[  14.118021]</span>  panic+0x1b4/0x380`,
+          `<span class="pt-dim">[  14.118025]</span>  do_exit.cold+0x15/0xa0`,
+          `<span class="pt-dim">[  14.118029]</span>  <span class="pt-red">__x64_sys_unlinkat+0x42/0x90</span>  <span class="pt-ok">/* bold move, rm -rf / */</span>`,
+          `<span class="pt-dim">[  14.118033]</span>  &lt;/TASK&gt;`
         ];
-        steps.forEach((st) => scheduleMd(() => {
-          if (panicBarFill) panicBarFill.style.width = st.p + '%';
-          if (panicPct) panicPct.textContent = st.p + '%';
-          if (panicStep) panicStep.textContent = st.txt;
-        }, st.t));
 
-        // Phase 4: Clean automatic reboot back to pristine site
-        scheduleMd(() => restoreFromMeltdown(false), 3250);
-      }, 3820);
+        traceLines.forEach((ln, idx) => {
+          scheduleMd(() => {
+            if (panicTraceEl) {
+              panicTraceEl.innerHTML += (idx ? '\n' : '') + ln;
+            }
+          }, idx * 45);
+        });
+
+        scheduleMd(() => {
+          if (panicRecoveryEl) panicRecoveryEl.style.opacity = '1';
+          const steps = [
+            { t: 180,  p: 19, temp: 'GPU 96°C · FAN 85%', txt: 'verifying immutable Btrfs checksums...' },
+            { t: 720,  p: 44, temp: 'GPU 72°C · FAN 60%', txt: 'restoring /usr/share/themes/crimson.css & fonts...' },
+            { t: 1280, p: 71, temp: 'GPU 54°C · FAN 40%', txt: 're-bolting /srv/projects/hanging-posters & DOM...' },
+            { t: 1850, p: 92, temp: 'GPU 45°C · FAN 30%', txt: 'reinitializing /dev/dri/radeon-rx9070xt...' },
+            { t: 2380, p: 100, temp: 'GPU 43°C · NOMINAL', txt: 'snapshot @omux-clean verified — rebooting UI...' }
+          ];
+          steps.forEach((st) => scheduleMd(() => {
+            if (panicBarFill) panicBarFill.style.width = st.p + '%';
+            if (panicPct) panicPct.textContent = st.p + '%';
+            if (panicTempEl) panicTempEl.textContent = st.temp;
+            if (panicStep) panicStep.textContent = st.txt;
+          }, st.t));
+
+          scheduleMd(() => restoreFromMeltdown(false), 2950);
+        }, 560);
+      }, 5300);
     }
 
     function runShellCommand(raw) {
