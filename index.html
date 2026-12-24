@@ -2417,7 +2417,7 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v3.5</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v3.6</span>
     </footer>
   </section>
 
@@ -2707,7 +2707,7 @@
     const drawerDots = document.getElementById('dr-dots');
     const quickModal = document.getElementById('quick-modal');
     let overlayOpen = false;
-    const drawerRailSync = { active: false, targetSy: 0 };
+    const drawerRailSync = { active: false, targetSy: 0, releaseTimer: null };
 
     function triggerCardSwing(idx, dir) {
       const units = document.querySelectorAll('.hang-unit');
@@ -2753,10 +2753,15 @@
       const drawerW = (forDrawer && vw > 760) ? Math.min(650, vw * 0.95) : 0;
       const visibleW = Math.max(300, vw - drawerW);
       const centerInTrack = u.offsetLeft + u.offsetWidth * 0.5;
-      const desiredSlide = clamp(centerInTrack - visibleW * 0.5, 0, metrics.maxSlide);
-      const boardP = metrics.maxSlide > 0 ? desiredSlide / metrics.maxSlide : 0;
+      // Allow gliding past normal maxSlide by drawerW while drawer is open so Cards 05 & 06
+      // NEVER get trapped behind the 650px right pop-up on desktop!
+      const maxAllow = forDrawer ? (metrics.maxSlide + drawerW) : metrics.maxSlide;
+      const desiredSlide = clamp(centerInTrack - visibleW * 0.5, 0, maxAllow);
+      const scrollSlide = clamp(desiredSlide, 0, metrics.maxSlide);
+      const boardP = metrics.maxSlide > 0 ? scrollSlide / metrics.maxSlide : 0;
       return {
         trackX: -desiredSlide,
+        restTrackX: -scrollSlide,
         sy: metrics.boardTop + boardP * metrics.boardRange
       };
     }
@@ -2764,9 +2769,12 @@
     function closeAllOverlays() {
       const hadSync = drawerRailSync.active;
       const finalSy = drawerRailSync.targetSy;
-      drawerRailSync.active = false;
+      const restX = drawerRailSync.restTrackX;
+      if (drawerRailSync.releaseTimer) {
+        clearTimeout(drawerRailSync.releaseTimer);
+        drawerRailSync.releaseTimer = null;
+      }
       overlayOpen = false;
-      boardTrack.classList.remove('rail-gliding');
       updateActiveCardHighlight(-1);
       backdrop.classList.remove('open');
       drawer.classList.remove('open');
@@ -2775,9 +2783,26 @@
       quickModal.setAttribute('aria-hidden', 'true');
       lenis.start();
       if (hadSync) {
-        // Align native + Lenis scroll cleanly AFTER starting Lenis so closing never snaps back!
         window.scrollTo(0, finalSy);
         lenis.scrollTo(finalSy, { immediate: true });
+        // If we over-scrolled past maxSlide to keep Card 05/06 clear of the drawer,
+        // glide smoothly into its natural resting rail position as the drawer exits!
+        if (typeof restX === 'number' && Math.abs(lastBoardX - restX) > 2) {
+          boardTrack.classList.add('rail-gliding');
+          boardTrack.style.transform = `translate3d(${restX.toFixed(2)}px, 0, 0)`;
+          lastBoardX = restX;
+          drawerRailSync.releaseTimer = setTimeout(() => {
+            drawerRailSync.active = false;
+            boardTrack.classList.remove('rail-gliding');
+            drawerRailSync.releaseTimer = null;
+          }, 300);
+        } else {
+          drawerRailSync.active = false;
+          boardTrack.classList.remove('rail-gliding');
+        }
+      } else {
+        drawerRailSync.active = false;
+        boardTrack.classList.remove('rail-gliding');
       }
     }
 
@@ -2854,12 +2879,21 @@
       if (!boardHidden) {
         const tgt = computeCardTarget(idx, true);
         if (tgt) {
+          if (drawerRailSync.releaseTimer) {
+            clearTimeout(drawerRailSync.releaseTimer);
+            drawerRailSync.releaseTimer = null;
+          }
           drawerRailSync.active = true;
           drawerRailSync.targetSy = tgt.sy;
+          drawerRailSync.restTrackX = tgt.restTrackX;
+          if (Math.abs(lastBoardY) > 1) {
+            boardLayer.style.transform = 'translate3d(0, 0, 0)';
+            lastBoardY = 0;
+          }
           boardTrack.classList.add('rail-gliding');
           boardTrack.style.transform = `translate3d(${tgt.trackX.toFixed(2)}px, 0, 0)`;
           lastBoardX = tgt.trackX;
-          if (boardHudFill) boardHudFill.style.transform = `scaleX(${(metrics.maxSlide > 0 ? clamp(-tgt.trackX / metrics.maxSlide, 0, 1) : 0).toFixed(4)})`;
+          if (boardHudFill) boardHudFill.style.transform = `scaleX(${(metrics.maxSlide > 0 ? clamp(-tgt.restTrackX / metrics.maxSlide, 0, 1) : 0).toFixed(4)})`;
           if (boardHudCount) {
             lastHudCard = idx + 1;
             boardHudCount.textContent = `0${idx + 1} / 0${dossierKeys.length}`;
@@ -2924,7 +2958,7 @@
       if (!drawer.classList.contains('open') || !e.changedTouches || !e.changedTouches.length) return;
       const dx = e.changedTouches[0].clientX - drTouchX;
       const dy = e.changedTouches[0].clientY - drTouchY;
-      if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.25) {
         if (dx < 0) document.getElementById('dr-next').click();
         else document.getElementById('dr-prev').click();
       }
