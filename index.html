@@ -120,12 +120,13 @@
       align-items: center;
       pointer-events: none;
       color: var(--ink);
-      transition: color 0.12s ease;
+      background: linear-gradient(180deg, rgba(245, 244, 240, 0.96) 0%, rgba(245, 244, 240, 0.88) 64%, rgba(245, 244, 240, 0) 100%);
+      transition: color 0.14s ease;
     }
 
     .chrome-header.on-dark {
       color: #FFFFFF;
-      background: linear-gradient(180deg, rgba(8, 9, 13, 0.86) 0%, rgba(8, 9, 13, 0) 100%);
+      background: linear-gradient(180deg, rgba(8, 9, 13, 0.92) 0%, rgba(8, 9, 13, 0.72) 62%, rgba(8, 9, 13, 0) 100%);
     }
 
     .chrome-brand {
@@ -3063,7 +3064,7 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v6.6</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v6.7</span>
     </footer>
   </section>
 
@@ -7559,7 +7560,7 @@ ${nextNote}`;
       if (uvActive) drawUvBeam(false);
 
       // 4) SCOPED THEME INVERSION — flips to dark ink right as bone-white portal reaches the top bar!
-      const inBoard = exitP >= 0.66 && contactRelTop > 56;
+      const inBoard = exitP >= 0.72 && contactRelTop > 56;
       const inContact = contactRelTop <= 56;
       const inDarkTunnel = p > 0.09 && !inBoard && !inContact;
       const wantDark = inDarkTunnel || inContact;
