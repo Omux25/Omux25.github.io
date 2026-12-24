@@ -547,12 +547,12 @@
     .finale-caption span { color: var(--crimson-glow); }
 
     /* =========================================================
-       SECTION 2: #board (PURE FIXED GPU-TRANSFORMED LAYER — ZERO position:sticky SMEARING!)
+       SECTION 2: #board (ALWAYS LOCKED AT top:0 — CLEAN CROSSFADE, ZERO VERTICAL SMEAR!)
     ========================================================= */
     #board {
       position: relative;
       z-index: 1;
-      height: 190vh;
+      height: 220vh;
       pointer-events: none;
     }
 
@@ -564,22 +564,26 @@
       z-index: 25;
       overflow: hidden;
       background: var(--paper);
-      border-top: 4px solid var(--crimson);
       display: flex;
       align-items: center;
-      transform: translate3d(0, 100vh, 0);
+      opacity: 0;
       visibility: hidden;
-      will-change: transform;
+      pointer-events: none;
+      will-change: opacity;
     }
 
-    /* Architectural top rail bar so hanging wires are ALWAYS visibly bolted to a real track */
+    #board-layer.active {
+      pointer-events: auto;
+    }
+
+    /* Architectural top rail bar locked permanently at y = 0 (wires ALWAYS anchored to top edge!) */
     #board-layer::after {
       content: "";
       position: absolute;
       top: 0;
       left: 0;
       right: 0;
-      height: 5px;
+      height: 4px;
       background: linear-gradient(90deg, var(--ink) 0%, var(--crimson) 30%, var(--ink) 100%);
       z-index: 10;
       pointer-events: none;
@@ -1454,7 +1458,7 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · STATIC GITHUB PAGES · 0 MAD/MO</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v2.6</span>
     </footer>
   </section>
 
@@ -1566,13 +1570,15 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
     const canvas = document.getElementById('world-canvas');
     let renderer = null;
     try {
+      // alpha: true prevents Chromium/Wayland/Mesa RDNA4 from promoting WebGL to a buggy hardware underlay plane!
       renderer = new THREE.WebGLRenderer({
         canvas,
         antialias: true,
-        alpha: false,
+        alpha: true,
         stencil: false,
         powerPreference: 'high-performance'
       });
+      renderer.setClearColor(0x08090d, 1);
     } catch (e) {
       renderer = null;
     }
@@ -2252,9 +2258,10 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
 
     let portalHidden = false;
     let boardHidden = true;
+    let boardInteractive = false;
     let lastOnDark = false;
     let lastBoardX = -99999;
-    let lastBoardY = -99999;
+    let lastBoardOp = -1;
     let lastVoxelSnap = -1;
     const beatHidden = beats.map(() => true);
     const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
@@ -2356,31 +2363,40 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
         }
       }
 
-      // 3) PURE FIXED GPU-TRANSFORMED #board-layer (ZERO position:sticky — 0% compositor smearing!)
+      // 3) PINNED #board-layer CROSSFADE (locked permanently at y=0 — 0% vertical movement, mathematically impossible to streak!)
       const vh = window.innerHeight;
-      const showBoard = boardRelTop < vh + 2 && contactRelTop > -2;
-      if (!showBoard) {
+      const enterOp = norm(sy, metrics.boardTop - vh * 0.45, metrics.boardTop);
+      const exitOp = 1 - norm(sy, metrics.contactTop - vh * 0.85, metrics.contactTop - vh * 0.25);
+      const boardOp = Math.min(enterOp, exitOp);
+
+      if (boardOp <= 0.005) {
         if (!boardHidden) {
           boardLayer.style.visibility = 'hidden';
+          boardLayer.style.opacity = '0';
+          boardLayer.classList.remove('active');
           boardHidden = true;
+          boardInteractive = false;
+          lastBoardOp = 0;
         }
       } else {
         if (boardHidden) {
           boardLayer.style.visibility = 'visible';
           boardHidden = false;
         }
-        let boardY = 0;
-        if (boardRelTop > 0) {
-          boardY = boardRelTop;
-        } else if (contactRelTop < vh) {
-          boardY = contactRelTop - vh;
+        if (Math.abs(boardOp - lastBoardOp) > 0.004) {
+          boardLayer.style.opacity = boardOp.toFixed(3);
+          lastBoardOp = boardOp;
         }
-        if (Math.abs(boardY - lastBoardY) > 0.05) {
-          boardLayer.style.transform = `translate3d(0, ${boardY.toFixed(2)}px, 0)`;
-          lastBoardY = boardY;
+        const wantActive = boardOp > 0.5;
+        if (wantActive !== boardInteractive) {
+          boardLayer.classList.toggle('active', wantActive);
+          boardInteractive = wantActive;
         }
 
-        const boardP = clamp((sy - metrics.boardTop) / metrics.boardRange, 0, 1);
+        // Smooth horizontal glide across all 6 cards while #board-layer is opaque
+        const glideStart = metrics.boardTop;
+        const glideEnd = Math.max(glideStart + 1, metrics.contactTop - vh * 0.78);
+        const boardP = clamp((sy - glideStart) / (glideEnd - glideStart), 0, 1);
         const boardX = -boardP * metrics.maxSlide;
         if (Math.abs(boardX - lastBoardX) > 0.04) {
           boardTrack.style.transform = `translate3d(${boardX.toFixed(2)}px, 0, 0)`;
@@ -2389,7 +2405,7 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
       }
 
       // 4) SCOPED THEME INVERSION — toggle ONLY on 2 tiny fixed elements (NEVER <html> root recalc!)
-      const inBoard = boardRelTop <= 56 && contactRelTop > 56;
+      const inBoard = boardOp > 0.45;
       const inContact = contactRelTop <= 56;
       const inDarkTunnel = p > 0.075 && !inBoard && !inContact;
       const wantDark = inDarkTunnel || inContact;
