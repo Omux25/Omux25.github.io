@@ -192,7 +192,7 @@
     ========================================================= */
     #flight {
       position: relative;
-      height: 1180vh;
+      height: 620vh;
       z-index: 10;
     }
 
@@ -555,7 +555,7 @@
       position: relative;
       z-index: 25;
       background: var(--paper);
-      height: 380vh;
+      height: 230vh;
     }
 
     .board-sticky {
@@ -1465,10 +1465,10 @@
     // 1. LENIS SMOOTH SCROLL (SINGLE UNIFIED RAF + ANCHOR ROUTING)
     // =========================================================================
     const lenis = new Lenis({
-      duration: 1.05,
+      duration: 0.85,
       smoothWheel: true,
-      wheelMultiplier: 1.0,
-      touchMultiplier: 1.4
+      wheelMultiplier: 1.65,
+      touchMultiplier: 1.5
     });
 
     document.querySelectorAll('a[href^="#"]').forEach((link) => {
@@ -2173,9 +2173,9 @@ Discord  : omux25 · Email: salmaneworks@gmail.com`,
       railThumb.style.top = (globalP * 100).toFixed(2) + '%';
 
       // Smooth damped pendulum sway for hanging cards
-      const rawVel = clamp(sy - lastScrollY, -65, 65);
+      const rawVel = clamp(sy - lastScrollY, -75, 75);
       lastScrollY = sy;
-      const targetSway = clamp(-rawVel * 0.14, -7.5, 7.5);
+      const targetSway = clamp(-rawVel * 0.11, -7.5, 7.5);
       const decay = 1 - Math.exp(-dt * 9);
       swayDeg += (targetSway - swayDeg) * decay;
       if (Math.abs(swayDeg) < 0.02 && Math.abs(targetSway) < 0.02) swayDeg = 0;
