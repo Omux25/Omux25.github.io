@@ -1557,6 +1557,20 @@
 
     .term-out b { color: var(--crimson-glow); }
     .term-out .ok { color: #34D399; font-weight: 700; }
+    .term-out .term-banner {
+      display: block;
+      margin: 5px 0 6px;
+      padding: 8px 12px;
+      border: 1px solid rgba(52, 211, 153, 0.52);
+      border-left: 3px solid #34D399;
+      border-radius: 5px;
+      background: rgba(52, 211, 153, 0.08);
+      color: #34D399;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1.45;
+      white-space: normal;
+    }
     .term-out .dim { color: #7B8396; }
     .term-out .cmd-echo { color: #FFFFFF; font-weight: 700; margin-top: 8px; display: block; }
 
@@ -3064,7 +3078,7 @@
 
     <footer class="site-footer">
       <span>OMUX // SALMANE EL HJOUJI · CASABLANCA, MA</span>
-      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v6.7</span>
+      <span>CACHYOS · GITHUB PAGES · 0 MAD/MO · BUILD v6.8</span>
     </footer>
   </section>
 
@@ -4441,14 +4455,7 @@ Verify either flag with <b>submit &lt;flag&gt;</b>.`;
           const nextHint = full
             ? `\n<span class="ok">[2/2] CLEARANCE GRANTED</span> — <b>/root/off_the_record.txt</b> unlocked · run <b>open 00</b> · proof: <b>OMUX-ROOT-05</b>`
             : `\n<span class="dim">[TRACE] Something else is written on these walls — try turning off the lights.</span>`;
-          if (window.innerWidth < 560) {
-            return `<span class="ok">[ CTF 1/2 · ROOT ACCESS GRANTED! ]</span>
-Verified: <span class="ok">${REAL_FLAG}</span>${nextHint}`;
-          }
-          return `<span class="ok">╔══════════════════════════════════════╗
-║   CTF 1/2 · ROOT ACCESS GRANTED!     ║
-╚══════════════════════════════════════╝</span>
-Verified: <span class="ok">${REAL_FLAG}</span>${nextHint}`;
+          return `<span class="term-banner">CTF 1/2 · ROOT ACCESS GRANTED</span>Verified: <span class="ok">${REAL_FLAG}</span>${nextHint}`;
         }
         if (candidate === UV_FLAG) {
           uvSolved = true;
@@ -4458,15 +4465,7 @@ Verified: <span class="ok">${REAL_FLAG}</span>${nextHint}`;
           const nextNote = full
             ? `<span class="ok">[2/2] CLEARANCE GRANTED</span> — <b>/root/off_the_record.txt</b> unlocked · run <b>open 00</b> · proof: <b>OMUX-ROOT-05</b>`
             : `<span class="dim">[1/2] Blacklight cleared. Crack the hidden Linux vault in /home/omux for full 2/2 clearance.</span>`;
-          if (window.innerWidth < 560) {
-            return `<span class="ok">[ BLACKLIGHT PROTOCOL CLEARED! ]</span>
-Verified: <span class="ok">${UV_FLAG}</span>
-${nextNote}`;
-          }
-          return `<span class="ok">╔══════════════════════════════════════╗
-║  BLACKLIGHT PROTOCOL · SIGNAL CLEAR! ║
-╚══════════════════════════════════════╝</span>
-Verified: <span class="ok">${UV_FLAG}</span>
+          return `<span class="term-banner">CTF 2/2 · BLACKLIGHT PROTOCOL CLEAR</span>Verified: <span class="ok">${UV_FLAG}</span>
 ${nextNote}`;
         }
         return `<b>[DENIED]</b> Wrong flag. Keep digging.`;
